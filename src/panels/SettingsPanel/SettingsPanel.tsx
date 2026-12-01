@@ -6,6 +6,8 @@ import { APP_VERSION } from '../../types'
 import { TagManager } from './TagManager'
 import { BackupSection } from './BackupSection'
 import { AtesAreasSection } from './AtesAreasSection'
+import { useMunterStore } from '../../store/munter'
+import { SPLIT_THRESHOLD_MAX_M, SPLIT_THRESHOLD_MIN_M } from '../../features/munter/munter'
 
 const MAPTILER_KEYS_URL = 'https://cloud.maptiler.com/account/keys/'
 
@@ -20,6 +22,8 @@ export function SettingsPanel() {
   const setOverlayOpacity = useUiStore((s) => s.setOverlayOpacity)
   const navigationAidEnabled = useUiStore((s) => s.navigationAidEnabled)
   const setNavigationAidEnabled = useUiStore((s) => s.setNavigationAidEnabled)
+  const munterThreshold = useMunterStore((s) => s.thresholdM)
+  const setMunterThreshold = useMunterStore((s) => s.setThresholdM)
 
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState(false)
@@ -142,6 +146,31 @@ export function SettingsPanel() {
             onChange={(e) => setNavigationAidEnabled(e.target.checked)}
           />
           <span>Show centre crosshair and position readout</span>
+        </label>
+      </section>
+
+      <section className={styles.section}>
+        <h3>Time calculator</h3>
+        <label className={styles.field}>
+          <span>Leg split threshold (m)</span>
+          <input
+            type="number"
+            aria-label="Leg split threshold"
+            min={SPLIT_THRESHOLD_MIN_M}
+            max={SPLIT_THRESHOLD_MAX_M}
+            step={5}
+            // Keyed so a clamped value replaces what was typed.
+            key={munterThreshold}
+            defaultValue={munterThreshold}
+            onBlur={(e) => setMunterThreshold(Number(e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') setMunterThreshold(Number(e.currentTarget.value))
+            }}
+          />
+          <span className={styles.subtle}>
+            Routes and tracks split into uphill and downhill legs at their high and low points.
+            Climbs or drops smaller than this are ignored.
+          </span>
         </label>
       </section>
 

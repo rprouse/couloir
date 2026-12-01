@@ -20,6 +20,18 @@ export const ROUTES_LINE_LAYER_ID = 'routes-line'
 export const TRACKS_SOURCE_ID = 'tracks-source'
 export const TRACKS_LINE_LAYER_ID = 'tracks-line'
 
+// Time calculator (Phase 14): a GPX file loaded into the calculator but not in
+// the library, and the leg under the pointer, coloured by grade. Literal hex
+// matching --color-accent (climbing) and --color-accent-cool (descending).
+export const MUNTER_SOURCE_ID = 'munter-source'
+export const MUNTER_LINE_LAYER_ID = 'munter-line'
+export const MUNTER_HIGHLIGHT_LAYER_ID = 'munter-highlight'
+export const MUNTER_UP_COLOR = '#E05C2A'
+export const MUNTER_DOWN_COLOR = '#2A7BE0'
+export const MUNTER_LINE_COLOR = '#FFFFFF'
+export const MUNTER_LINE_WIDTH = 2.5
+export const MUNTER_HIGHLIGHT_WIDTH = 6
+
 export const WAYPOINTS_SOURCE_ID = 'waypoints-source'
 export const WAYPOINTS_SYMBOLS_LAYER_ID = 'waypoints-symbols'
 // Scale of every wp:<icon>:<HEX> marker on the map: waypoints and ATES
@@ -145,6 +157,8 @@ export const COULOIR_OVERLAY_LAYER_IDS: readonly string[] = [
   ROUTES_GLOW_LAYER_ID,
   ROUTES_LINE_LAYER_ID,
   TRACKS_LINE_LAYER_ID,
+  MUNTER_LINE_LAYER_ID,
+  MUNTER_HIGHLIGHT_LAYER_ID,
   WAYPOINTS_SYMBOLS_LAYER_ID,
   ...PHOTOS_LAYER_IDS,
 ]

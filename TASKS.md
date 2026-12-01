@@ -127,7 +127,17 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 
 - [x] 13.1 Freezing level from Open-Meteo (GEM pressure levels, ported from the esp32_avalanche display), fetched for the map centre
 - [x] 13.2 `freezing://` overlay tiles, Freezing option in the terrain control, legend with a forecast-hour slider (now to +72 h)
-- [ ] 13.3 Browser QA
+- [x] 13.3 Browser QA
+
+### Phase 14 — Munter Time Calculator  ·  Plan: [`2026-11-30-couloir-phase-14-munter-calculator.md`](docs/superpowers/plans/2026-11-30-couloir-phase-14-munter-calculator.md)
+
+- [x] 14.1 Munter maths: rates, leg time, splitting a line into legs, totals, profile series
+- [x] 14.2 Calculator store with browser-persisted legs, breaks, start time and split threshold
+- [x] 14.3 Calculator panel: legs, results, track comparison, GPX load and add to library, coloured profile
+- [x] 14.4 Entry points: sidebar Time button, Estimate time on route/track, threshold in Settings
+- [x] 14.5 Map highlight for the hovered leg and a loaded GPX line
+- [x] 14.6 Docs
+- [ ] 14.7 Browser QA
 
 ---
 

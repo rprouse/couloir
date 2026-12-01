@@ -17,7 +17,7 @@ const NAMES = [
   'dangerous', 'delete', 'directions_car', 'download', 'downhill_skiing',
   'edit', 'emergency', 'fence', 'flag', 'hiking', 'landscape', 'landslide', 'local_fire_department', 'local_parking',
   'location_on', 'nordic_walking', 'photo_camera', 'route', 'severe_cold',
-  'sledding', 'snowing', 'snowshoeing', 'star', 'visibility', 'warning',
+  'sledding', 'snowing', 'snowshoeing', 'star', 'timer', 'visibility', 'warning',
   'water_drop',
 ]
 

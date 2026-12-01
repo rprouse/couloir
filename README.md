@@ -28,6 +28,13 @@ Couloir is **self-hosted and single-user**. A small server, one Docker container
 - **Convert** a route into a track or back, keeping its geometry, stats, tags and history.
 - **Download as GPX** to take a line into Gaia, CalTopo, a Garmin or a phone.
 
+### Time calculator
+
+- **Munter-method estimates** for skiing, hiking and bushwhacking, with breaks, a start time and a finish time.
+- Type in your own uphill and downhill legs, open it from any route or track, or load a GPX file (and add it to the library if you like).
+- Routes and tracks split into legs at their high and low points; change any leg's travel mode. Tracks compare the estimate with their actual moving and elapsed time.
+- An elevation profile with climbs and descents in different colours. Hover a leg to see it on the map.
+
 ### Waypoints
 
 - Click the map to place one, or type its coordinates (decimal degrees, comma or space separated, with or without N/S/E/W). Drag it to move it later.
@@ -159,7 +166,7 @@ src/
 
 ## Status and roadmap
 
-The MVP (Phases 1–6) is complete, along with the slope angle overlay (Phase 7), the move to a self-hosted server (Phase 8), the aspect overlay (Phase 9), waypoint icons and colours (Phase 10), photo markers with bearing arrows (Phase 11) ATES terrain ratings (Phase 12) and the freezing level overlay (Phase 13). Next up, tracked as issues:
+The MVP (Phases 1–6) is complete, along with the slope angle overlay (Phase 7), the move to a self-hosted server (Phase 8), the aspect overlay (Phase 9), waypoint icons and colours (Phase 10), photo markers with bearing arrows (Phase 11) ATES terrain ratings (Phase 12), the freezing level overlay (Phase 13) and the Munter time calculator (Phase 14). Next up, tracked as issues:
 
 - [#7](https://github.com/rprouse/couloir/issues/7) Upgrade `maplibre-gl` 4.7 → 6.x (clears a critical `npm audit` advisory)
 - [#9](https://github.com/rprouse/couloir/issues/9) Offline map tile caching for field use

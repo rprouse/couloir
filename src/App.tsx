@@ -17,6 +17,8 @@ import { PlacementBanner } from './panels/PlacementBanner/PlacementBanner'
 import { AboutDialog } from './panels/About/AboutDialog'
 import { MOBILE_QUERY, useMediaQuery } from './hooks/useMediaQuery'
 import { useUiStore } from './store/ui'
+import { useMunterStore } from './store/munter'
+import { MunterPanel } from './features/munter/MunterPanel'
 
 export default function App() {
   useEscapeKey()
@@ -30,6 +32,9 @@ export default function App() {
   const panelOpen = useUiStore((s) => s.panel.mode !== 'idle')
   const placementActive = useUiStore((s) => s.placement.mode !== 'idle')
   const setSidebarCollapsed = useUiStore((s) => s.setSidebarCollapsed)
+  const panel = useUiStore((s) => s.panel)
+  const munterOpen = useMunterStore((s) => s.open)
+  const closeMunter = useMunterStore((s) => s.close)
 
   // Phone: start with the sheet closed so the map is unobstructed, and close
   // it whenever the detail sheet opens or placement starts, so sheets never
@@ -38,8 +43,14 @@ export default function App() {
     if (isMobile) setSidebarCollapsed(true)
   }, [isMobile, setSidebarCollapsed])
   useEffect(() => {
-    if (isMobile && (panelOpen || placementActive)) setSidebarCollapsed(true)
-  }, [isMobile, panelOpen, placementActive, setSidebarCollapsed])
+    if (isMobile && (panelOpen || placementActive || munterOpen)) setSidebarCollapsed(true)
+  }, [isMobile, panelOpen, placementActive, munterOpen, setSidebarCollapsed])
+
+  // The time calculator sits in the detail panel's place. Opening another
+  // entity (a click on the map, a search result) closes it to show the panel.
+  useEffect(() => {
+    closeMunter()
+  }, [panel, closeMunter])
 
   // Stable callback so LayerPanel/dropzone don't re-bind on every render.
   // If the handle isn't ready (StrictMode double-render edge), the prompt
@@ -79,7 +90,7 @@ export default function App() {
             {toast}
           </div>
         )}
-        <DetailPanel />
+        {munterOpen ? <MunterPanel promptDuplicate={promptDuplicate} /> : <DetailPanel />}
       </div>
       <DuplicatePrompt onReady={setPromptHandle} />
       <AboutDialog />

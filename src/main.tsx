@@ -13,6 +13,7 @@ import { useTagsStore } from './store/tags'
 import { useAtesAreasStore } from './store/atesAreas'
 import { useUiStore } from './store/ui'
 import { useSettingsStore } from './store/settings'
+import { useMunterStore } from './store/munter'
 import { installDevConsole } from './dev/devConsole'
 import { registerOverlayProtocols } from './map/slope/overlayProtocol'
 import { browserCodec } from './map/slope/browserCodec'
@@ -27,6 +28,7 @@ async function bootstrap(): Promise<void> {
   // Hydrate localStorage-backed slices synchronously before first render.
   useSettingsStore.getState().hydrateFromStorage()
   useUiStore.getState().hydrateFromStorage()
+  useMunterStore.getState().hydrateFromStorage()
   // Fall back to the server's Maptiler key when this browser has none, so a
   // new computer doesn't land on the welcome screen.
   await useSettingsStore.getState().loadServerKey()
