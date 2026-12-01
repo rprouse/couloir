@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { act } from 'react'
 import userEvent from '@testing-library/user-event'
+import { useMunterStore } from '../../store/munter'
 import { RouteDetail } from './RouteDetail'
 import { useRoutesStore } from '../../store/routes'
 import { useTracksStore } from '../../store/tracks'
@@ -81,6 +82,14 @@ describe('RouteDetail', () => {
     render(<RouteDetail routeId="r1" mode="view" />)
     await user.click(screen.getByRole('button', { name: /^Edit$/ }))
     expect(useUiStore.getState().panel.mode).toBe('edit')
+  })
+
+  it('Estimate time opens the time calculator on this route', async () => {
+    useMunterStore.setState(useMunterStore.getInitialState())
+    render(<RouteDetail routeId="r1" mode="view" />)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Estimate time' }))
+    expect(useMunterStore.getState().open).toBe(true)
+    expect(useMunterStore.getState().source).toEqual({ kind: 'route', id: 'r1' })
   })
 
   it('edit form Save persists changes and returns to view', async () => {

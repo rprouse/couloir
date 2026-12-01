@@ -16,6 +16,7 @@ import { FreezingLevelSync } from './layers/FreezingLevelSync'
 import { AtesLayer } from './layers/AtesLayer'
 import { RoutesLayer } from './layers/RoutesLayer'
 import { TracksLayer } from './layers/TracksLayer'
+import { MunterLayer } from './layers/MunterLayer'
 import { WaypointsLayer } from './layers/WaypointsLayer'
 import { PhotosLayer } from './layers/PhotosLayer'
 import { ProfileHoverMarker } from './layers/ProfileHoverMarker'
@@ -180,6 +181,7 @@ export function MapView() {
       <AtesLayer />
       <RoutesLayer />
       <TracksLayer />
+      <MunterLayer />
       <WaypointsLayer />
       <PhotosLayer />
       <PhotoPositionMarker />

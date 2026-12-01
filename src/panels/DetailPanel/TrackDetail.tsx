@@ -16,6 +16,7 @@ import { TagPills } from './TagPills'
 import { ConfirmDelete } from './ConfirmDelete'
 import { Metric } from './Metric'
 import { IconButton } from './IconButton'
+import { useMunterStore } from '../../store/munter'
 import { trackToGpx, gpxFilename } from '../../utils/gpxWrite'
 import { downloadText } from '../../utils/download'
 import { debug } from '../../utils/debug'
@@ -37,6 +38,7 @@ function TrackView({ track }: { track: Track }): JSX.Element {
   const editCurrent = useUiStore((s) => s.editCurrent)
   const closePanel = useUiStore((s) => s.closePanel)
   const remove = useTracksStore((s) => s.remove)
+  const openMunter = useMunterStore((s) => s.openLine)
 
   const handleDelete = async () => {
     try {
@@ -69,6 +71,7 @@ function TrackView({ track }: { track: Track }): JSX.Element {
               downloadText(trackToGpx(track), gpxFilename(track.name, 'track'), 'application/gpx+xml')
             }
           />
+          <IconButton icon="timer" label="Estimate time" onClick={() => openMunter('track', track.id)} />
           <IconButton icon="edit" label="Edit" onClick={() => editCurrent()} />
           <ConfirmDelete onConfirm={handleDelete} />
         </div>

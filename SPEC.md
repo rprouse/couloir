@@ -103,6 +103,16 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 - Edit metadata and reposition the pin (drag it in edit mode, or type coordinates).
 - Delete photo and blob.
 
+### Time Calculator
+
+- Munter-method travel time: (distance in km + elevation change in m / 100) ÷ rate, with fixed rates for Hiking (4 up, 6 down), Skiing (4, 10) and Bushwhacking (2, 2). Metric only.
+- A panel on the right of the map, opened three ways: from the sidebar (type in uphill and downhill legs), from any route or track (Estimate time), or by loading a GPX file in the calculator, which can then be added to the library.
+- Routes and tracks are split into uphill and downhill legs at their high and low points, ignoring climbs and drops smaller than a threshold set in Settings (default 30 m). Each leg's travel mode and grade can be changed.
+- Breaks and a start time give a total and an estimated finish.
+- For a track with timestamps: calculated against actual moving time and elapsed time.
+- An elevation profile with climbs and descents in different colours. Hovering a leg or the profile highlights that leg on the map.
+- Manual legs, breaks, start time and the threshold are remembered in the browser; nothing is saved to the library.
+
 ### Settings
 
 - Maptiler API key input and persistence (localStorage), falling back to a key configured on the server (`MAPTILER_KEY`) so new computers need no setup. Invalid or revoked keys are surfaced explicitly: a non-2xx style fetch on startup opens the Settings panel with the key field focused, and runtime tile errors above a threshold show a non-modal banner.

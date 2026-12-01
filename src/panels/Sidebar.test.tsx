@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Sidebar } from './Sidebar'
 import { useUiStore } from '../store/ui'
+import { useMunterStore } from '../store/munter'
 
 describe('Sidebar', () => {
   beforeEach(() => {
@@ -15,6 +16,14 @@ describe('Sidebar', () => {
     expect(screen.getByRole('button', { name: /layers/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /search/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /settings/i })).toBeInTheDocument()
+  })
+
+  it('the Time button opens the calculator on manual legs', async () => {
+    useMunterStore.setState({ ...useMunterStore.getInitialState(), source: { kind: 'route', id: 'r1' } })
+    render(<Sidebar panels={{}} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: /time/i }))
+    expect(useMunterStore.getState().open).toBe(true)
+    expect(useMunterStore.getState().source).toEqual({ kind: 'manual' })
   })
 
   it('shows the Couloir title with the site icon', () => {

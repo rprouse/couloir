@@ -3,12 +3,27 @@ import userEvent from '@testing-library/user-event'
 import { SettingsPanel } from './SettingsPanel'
 import { useSettingsStore } from '../../store/settings'
 import { useUiStore } from '../../store/ui'
+import { useMunterStore } from '../../store/munter'
 
 describe('SettingsPanel', () => {
   beforeEach(() => {
     localStorage.clear()
     useSettingsStore.setState({ maptilerKey: null, maptilerKeySource: null, serverMaptilerKey: null })
     useUiStore.setState(useUiStore.getInitialState())
+  })
+
+  it('sets the time calculator leg split threshold, clamped', () => {
+    useMunterStore.setState(useMunterStore.getInitialState())
+    render(<SettingsPanel />)
+    const input = screen.getByLabelText('Leg split threshold')
+    expect(input).toHaveValue(30)
+    fireEvent.change(input, { target: { value: '50' } })
+    fireEvent.blur(input)
+    expect(useMunterStore.getState().thresholdM).toBe(50)
+    fireEvent.change(screen.getByLabelText('Leg split threshold'), { target: { value: '1' } })
+    fireEvent.keyDown(screen.getByLabelText('Leg split threshold'), { key: 'Enter' })
+    expect(useMunterStore.getState().thresholdM).toBe(5)
+    expect(screen.getByLabelText('Leg split threshold')).toHaveValue(5)
   })
 
   it('labels a key supplied by the server', () => {

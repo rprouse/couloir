@@ -13,6 +13,7 @@ import { TagPicker } from '../../components/TagPicker/TagPicker'
 import { ConfirmDelete } from './ConfirmDelete'
 import { Metric } from './Metric'
 import { IconButton } from './IconButton'
+import { useMunterStore } from '../../store/munter'
 import { routeToGpx, gpxFilename } from '../../utils/gpxWrite'
 import { downloadText } from '../../utils/download'
 import { LineTypeField, type LineType } from './LineTypeField'
@@ -35,6 +36,7 @@ function RouteView({ route }: { route: Route }): JSX.Element {
   const editCurrent = useUiStore((s) => s.editCurrent)
   const closePanel = useUiStore((s) => s.closePanel)
   const remove = useRoutesStore((s) => s.remove)
+  const openMunter = useMunterStore((s) => s.openLine)
 
   const handleDelete = async () => {
     try {
@@ -60,6 +62,7 @@ function RouteView({ route }: { route: Route }): JSX.Element {
               downloadText(routeToGpx(route), gpxFilename(route.name, 'route'), 'application/gpx+xml')
             }
           />
+          <IconButton icon="timer" label="Estimate time" onClick={() => openMunter('route', route.id)} />
           <IconButton icon="edit" label="Edit" onClick={() => editCurrent()} />
           <ConfirmDelete onConfirm={handleDelete} />
         </div>

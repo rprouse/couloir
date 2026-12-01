@@ -1,5 +1,6 @@
 import styles from './Sidebar.module.css'
 import { useUiStore, type SidebarTab } from '../store/ui'
+import { useMunterStore } from '../store/munter'
 import { ReactNode } from 'react'
 import { MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery'
 
@@ -20,6 +21,8 @@ export function Sidebar({ panels }: SidebarProps) {
   const toggleSidebar = useUiStore((s) => s.toggleSidebar)
   const setSidebarCollapsed = useUiStore((s) => s.setSidebarCollapsed)
   const setAboutOpen = useUiStore((s) => s.setAboutOpen)
+  const munterOpen = useMunterStore((s) => s.open)
+  const openMunter = useMunterStore((s) => s.openManual)
   const isMobile = useMediaQuery(MOBILE_QUERY)
 
   const onTab = (tab: SidebarTab) => {
@@ -58,6 +61,16 @@ export function Sidebar({ panels }: SidebarProps) {
             <span className={styles.tabLabel}>{tab.label}</span>
           </button>
         ))}
+        {/* Not a tab: opens the time calculator over the map, on manual legs. */}
+        <button
+          type="button"
+          className={styles.tabButton}
+          aria-pressed={munterOpen}
+          onClick={openMunter}
+        >
+          <span aria-hidden="true" className={styles.tabIcon}>⏱</span>
+          <span className={styles.tabLabel}>Time</span>
+        </button>
         {/* Not a tab: opens the About dialog over the map. */}
         <button type="button" className={styles.tabButton} onClick={() => setAboutOpen(true)}>
           <span aria-hidden="true" className={styles.tabIcon}>ⓘ</span>
