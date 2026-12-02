@@ -13,6 +13,7 @@ import {
 import { TagPicker } from '../../components/TagPicker/TagPicker'
 import { ElevationProfile } from '../../components/ElevationProfile/ElevationProfile'
 import { TagPills } from './TagPills'
+import { FolderEdit, FolderView } from './FolderField'
 import { ConfirmDelete } from './ConfirmDelete'
 import { Metric } from './Metric'
 import { IconButton } from './IconButton'
@@ -99,6 +100,8 @@ function TrackView({ track }: { track: Track }): JSX.Element {
         <ElevationProfile geojson={track.geojson} />
       </section>
 
+      <FolderView folderId={track.folder_id} />
+
       <section className={shared.section}>
         <h3>Tags</h3>
         <TagPills tagIds={track.tags} />
@@ -120,6 +123,7 @@ function TrackEdit({ track }: { track: Track }): JSX.Element {
   const [description, setDescription] = useState(track.description)
   const [color, setColor] = useState(track.color)
   const [tags, setTags] = useState<string[]>(track.tags)
+  const [folderId, setFolderId] = useState<string | null>(track.folder_id)
   const [lineType, setLineType] = useState<LineType>('track')
   const converting = lineType === 'route'
 
@@ -131,6 +135,7 @@ function TrackEdit({ track }: { track: Track }): JSX.Element {
     setDescription(track.description)
     setColor(track.color)
     setTags(track.tags)
+    setFolderId(track.folder_id)
     setLineType('track')
   }, [track.id, track.updated_at])
 
@@ -141,11 +146,11 @@ function TrackEdit({ track }: { track: Track }): JSX.Element {
     if (!canSave) return
     try {
       if (converting) {
-        const route = await convertTrackToRoute({ ...track, name: name.trim(), description, tags })
+        const route = await convertTrackToRoute({ ...track, name: name.trim(), description, tags, folder_id: folderId })
         openEntity('route', route.id)
         return
       }
-      await update(track.id, { name: name.trim(), description, color, tags })
+      await update(track.id, { name: name.trim(), description, color, tags, folder_id: folderId })
       openEntity('track', track.id)
     } catch (err) {
       debug('track save failed', err)
@@ -196,6 +201,8 @@ function TrackEdit({ track }: { track: Track }): JSX.Element {
           </label>
         )}
       </section>
+
+      <FolderEdit value={folderId} onChange={setFolderId} />
 
       <section className={shared.section}>
         <h3>Tags</h3>

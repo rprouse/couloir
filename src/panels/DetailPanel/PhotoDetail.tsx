@@ -11,6 +11,7 @@ import { parsePhotoForm, valuesFromPhoto, type PhotoFormValues } from './photoFo
 import { PhotoFields } from './PhotoFields'
 import { PhotoPositionFields } from './PhotoPositionFields'
 import { TagPills } from './TagPills'
+import { FolderEdit, FolderView } from './FolderField'
 import { TagPicker } from '../../components/TagPicker/TagPicker'
 import { ConfirmDelete } from './ConfirmDelete'
 import { IconButton } from './IconButton'
@@ -116,6 +117,8 @@ function PhotoView({ photo }: { photo: Photo }): JSX.Element {
         </p>
       </section>
 
+      <FolderView folderId={photo.folder_id} />
+
       <section className={shared.section}>
         <h3>Tags</h3>
         <TagPills tagIds={photo.tags} />
@@ -133,12 +136,14 @@ function PhotoEdit({ photo }: { photo: Photo }): JSX.Element {
 
   const [values, setValues] = useState<PhotoFormValues>(() => valuesFromPhoto(photo))
   const [tags, setTags] = useState<string[]>(photo.tags)
+  const [folderId, setFolderId] = useState<string | null>(photo.folder_id)
   const [error, setError] = useState<string | null>(null)
 
   // Re-sync if the photo is replaced upstream (e.g. a future sync arrival).
   useEffect(() => {
     setValues(valuesFromPhoto(photo))
     setTags(photo.tags)
+    setFolderId(photo.folder_id)
   }, [photo.id, photo.updated_at])
 
   // Edit entered without a seeded position (e.g. a direct editCurrent()):
@@ -154,7 +159,7 @@ function PhotoEdit({ photo }: { photo: Photo }): JSX.Element {
     if (!parsed || lat === null || lng === null) return
     setError(null)
     try {
-      await update(photo.id, { ...parsed, lat, lng, tags })
+      await update(photo.id, { ...parsed, lat, lng, tags, folder_id: folderId })
       openEntity('photo', photo.id)
     } catch (err) {
       debug('photo save failed', err)
@@ -181,6 +186,8 @@ function PhotoEdit({ photo }: { photo: Photo }): JSX.Element {
         <p className={styles.subtle}>Drag the pin on the map or type coordinates.</p>
         <PhotoPositionFields />
       </section>
+
+      <FolderEdit value={folderId} onChange={setFolderId} />
 
       <section className={shared.section}>
         <h3>Tags</h3>

@@ -6,6 +6,9 @@ import { useTagsStore } from '../../store/tags'
 import { setStorage } from '../../storage/provider'
 import { InMemoryStorageProvider } from '../../storage/memory'
 import { WaypointCreate } from './WaypointCreate'
+import { useFoldersStore } from '../../store/folders'
+import { getStorage } from '../../storage/provider'
+import { buildFolder } from '../../storage/contract'
 
 function reset() {
   act(() => {
@@ -101,5 +104,21 @@ describe('WaypointCreate', () => {
     fireEvent.click(screen.getByRole('button', { name: /save/i }))
     await waitFor(() => expect(useWaypointsStore.getState().waypoints).toHaveLength(1))
     expect(useWaypointsStore.getState().waypoints[0].tags).toEqual(['tag1'])
+  })
+
+  it('files the new waypoint into the "New items go to" folder', async () => {
+    const folder = buildFolder({ id: 'f1', name: 'Island Lake' })
+    await getStorage().saveFolder(folder)
+    act(() => {
+      useFoldersStore.setState({ folders: [folder] })
+      useUiStore.setState({ importFolderId: 'f1' })
+    })
+    render(<WaypointCreate />)
+    expect(screen.getByRole('combobox', { name: 'Folder' })).toHaveValue('f1')
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Gate' } })
+    fireEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(useWaypointsStore.getState().waypoints).toHaveLength(1))
+    expect(useWaypointsStore.getState().waypoints[0].folder_id).toBe('f1')
+    act(() => useUiStore.setState({ importFolderId: null }))
   })
 })

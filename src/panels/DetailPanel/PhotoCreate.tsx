@@ -12,6 +12,8 @@ import { parsePhotoForm, type PhotoFormValues } from './photoForm'
 import { PhotoFields } from './PhotoFields'
 import { PhotoPositionFields } from './PhotoPositionFields'
 import { TagPicker } from '../../components/TagPicker/TagPicker'
+import { FolderEdit } from './FolderField'
+import { resolveImportFolderId } from '../../store/folders'
 import { debug } from '../../utils/debug'
 
 function initialValues(pending: PendingPhoto | null): PhotoFormValues {
@@ -41,6 +43,7 @@ export function PhotoCreate(): JSX.Element {
 
   const [values, setValues] = useState<PhotoFormValues>(() => initialValues(pending))
   const [tags, setTags] = useState<string[]>([])
+  const [folderId, setFolderId] = useState<string | null>(resolveImportFolderId)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const previewUrl = useObjectUrl(pending?.blob ?? null)
@@ -75,7 +78,7 @@ export function PhotoCreate(): JSX.Element {
           height: pending.height,
           file_size_bytes: pending.blob.size,
           tags,
-          folder_id: null,
+          folder_id: folderId,
           hidden: false,
         },
         pending.blob,
@@ -113,6 +116,8 @@ export function PhotoCreate(): JSX.Element {
         </p>
         <PhotoPositionFields />
       </section>
+
+      <FolderEdit value={folderId} onChange={setFolderId} />
 
       <section className={shared.section}>
         <h3>Tags</h3>

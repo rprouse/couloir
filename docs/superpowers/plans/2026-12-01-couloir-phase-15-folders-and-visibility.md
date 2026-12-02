@@ -100,7 +100,7 @@ index of the folder.
 - [x] 15.4 Backup bundle v3
 - [x] 15.5 Folders store, visibility selectors, map layers
 - [x] 15.6 Library tree in the Layers tab
-- [ ] 15.7 Filing items: forms, "New items go to", import paths
+- [x] 15.7 Filing items: forms, "New items go to", import paths
 - [ ] 15.8 Search shows folders and reveals hidden items
 - [ ] 15.9 Docs
 - [ ] 15.10 Browser QA (user)
@@ -290,24 +290,29 @@ so neither task could pass alone.
 
 ### 15.7 Filing items: forms, "New items go to", import paths
 
-- [ ] Add `importFolderId: string | null` to the UI store, persisted as
+- [x] Add `importFolderId: string | null` to the UI store, persisted as
       `couloir_import_folder`. Fall back to null if the folder is deleted (the
       folders store clears it in `remove`).
-- [ ] "New items go to" dropdown under the Layers action buttons, listing
+- [x] "New items go to" dropdown under the Layers action buttons, listing
       Unfiled plus the folders.
-- [ ] `src/components/FolderSelect/FolderSelect.tsx`: a select of Unfiled plus
+- [x] `src/components/FolderSelect/FolderSelect.tsx`: a select of Unfiled plus
       the folders, plus "New folder…", which asks for a name inline, creates
       the folder, and selects it.
-- [ ] Add a Folder field to the edit forms in `RouteDetail`, `TrackDetail`,
+- [x] Add a Folder field to the edit forms in `RouteDetail`, `TrackDetail`,
       `WaypointDetail` and `PhotoDetail`/`PhotoFields`, and to `WaypointCreate`
       and `PhotoCreate` (default `importFolderId`). The view mode shows the
       folder name.
-- [ ] GPX import (`gpxImport.ts` deps / `ImportButton`, `dropRouting.ts`) and
+- [x] GPX import (`gpxImport.ts` deps / `ImportButton`, `dropRouting.ts`) and
       Munter "Add to library" set `folder_id = importFolderId` and
       `hidden = false` on new items. **Replace** on a duplicate keeps the
       existing item's folder and `hidden`; **New copy** uses `importFolderId`.
-- [ ] Tests: each import path files into the selected folder; Replace keeps the
+- [x] Tests: each import path files into the selected folder; Replace keeps the
       folder; editing the folder in each detail form saves it.
+- [x] As built: the stale-id guard is `resolveImportFolderId()` in
+      `store/folders.ts`; every create path reads the folder through it. All
+      GPX paths (picker, drop, Munter) share `runImport`, which passes
+      `folderId` to `importGpxFiles`. The Folder section in the detail panels
+      is `FolderView` / `FolderEdit` (`DetailPanel/FolderField.tsx`).
 
 ### 15.8 Search shows folders and reveals hidden items
 

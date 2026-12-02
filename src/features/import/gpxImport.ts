@@ -33,6 +33,9 @@ export interface ImportDeps {
   replaceRoute: (id: string, patch: RoutePatch) => Promise<unknown>
   replaceTrack: (id: string, patch: TrackPatch) => Promise<unknown>
   promptDuplicate: (args: DuplicatePromptArgs) => Promise<DuplicateDecision>
+  // Folder for new routes and tracks (null = Unfiled). Replacing a duplicate
+  // keeps the existing item's folder; a new copy goes here.
+  folderId: string | null
 }
 
 export interface ImportSummary {
@@ -76,7 +79,7 @@ export async function importGpxFiles(
             stickyChoice ?? (await consumePrompt(existing, parsed, i))
           await applyRouteChoice(choice, existing, parsed, hash)
         } else {
-          await deps.saveRoute(toRouteInput(parsed, hash))
+          await deps.saveRoute(toRouteInput(parsed, hash, deps.folderId))
           summary.routesImported++
         }
       } else {
@@ -86,7 +89,7 @@ export async function importGpxFiles(
             stickyChoice ?? (await consumePrompt(existing, parsed, i))
           await applyTrackChoice(choice, existing, parsed, hash)
         } else {
-          await deps.saveTrack(toTrackInput(parsed, hash))
+          await deps.saveTrack(toTrackInput(parsed, hash, deps.folderId))
           summary.tracksImported++
         }
       }
@@ -132,7 +135,7 @@ export async function importGpxFiles(
       return
     }
     // 'new-copy'
-    await deps.saveRoute(toRouteInput(parsed, hash))
+    await deps.saveRoute(toRouteInput(parsed, hash, deps.folderId))
     summary.routesImported++
   }
 
@@ -152,12 +155,12 @@ export async function importGpxFiles(
       summary.tracksReplaced++
       return
     }
-    await deps.saveTrack(toTrackInput(parsed, hash))
+    await deps.saveTrack(toTrackInput(parsed, hash, deps.folderId))
     summary.tracksImported++
   }
 }
 
-function toRouteInput(parsed: ParsedGpx, hash: string): NewRouteInput {
+function toRouteInput(parsed: ParsedGpx, hash: string, folderId: string | null): NewRouteInput {
   if (parsed.kind !== 'route') throw new Error('toRouteInput called with non-route')
   return {
     user_id: 'local',
@@ -173,12 +176,12 @@ function toRouteInput(parsed: ParsedGpx, hash: string): NewRouteInput {
     elevation_gain_m: parsed.elevation_gain_m,
     elevation_loss_m: parsed.elevation_loss_m,
     tags: [],
-    folder_id: null,
+    folder_id: folderId,
     hidden: false,
   }
 }
 
-function toTrackInput(parsed: ParsedGpx, hash: string): NewTrackInput {
+function toTrackInput(parsed: ParsedGpx, hash: string, folderId: string | null): NewTrackInput {
   if (parsed.kind !== 'track') throw new Error('toTrackInput called with non-track')
   return {
     user_id: 'local',
@@ -195,7 +198,7 @@ function toTrackInput(parsed: ParsedGpx, hash: string): NewTrackInput {
     moving_time_s: parsed.moving_time_s,
     recorded_at: parsed.recorded_at,
     tags: [],
-    folder_id: null,
+    folder_id: folderId,
     hidden: false,
   }
 }

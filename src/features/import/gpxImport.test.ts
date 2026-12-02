@@ -76,6 +76,7 @@ const baseDeps: () => ImportDeps = () => ({
   replaceRoute: vi.fn().mockResolvedValue(undefined),
   replaceTrack: vi.fn().mockResolvedValue(undefined),
   promptDuplicate: async () => ({ choice: 'skip', applyToAll: false }),
+  folderId: null,
 })
 
 describe('importGpxFiles', () => {
@@ -123,6 +124,29 @@ describe('importGpxFiles', () => {
     expect(summary.routesImported).toBe(1)
     expect(summary.duplicatesSkipped).toBe(0)
     expect(deps.saveRoute).toHaveBeenCalledOnce()
+  })
+
+  it('files new routes and tracks into the chosen folder', async () => {
+    const deps = { ...baseDeps(), folderId: 'f1' }
+    await importGpxFiles([fakeFile('a.gpx'), fakeFile('my-track.gpx')], deps)
+    expect(deps.saveRoute).toHaveBeenCalledWith(expect.objectContaining({ folder_id: 'f1', hidden: false }))
+    expect(deps.saveTrack).toHaveBeenCalledWith(expect.objectContaining({ folder_id: 'f1', hidden: false }))
+  })
+
+  it('keeps the existing folder and switch when replacing, and files a new copy', async () => {
+    const replace = { ...baseDeps(), folderId: 'f1' }
+    replace.lookupRouteByHash = async () => minimalRoute
+    replace.promptDuplicate = async () => ({ choice: 'replace', applyToAll: false })
+    await importGpxFiles([fakeFile('dup.gpx')], replace)
+    const patch = vi.mocked(replace.replaceRoute).mock.calls[0][1]
+    expect(patch).not.toHaveProperty('folder_id')
+    expect(patch).not.toHaveProperty('hidden')
+
+    const copy = { ...baseDeps(), folderId: 'f1' }
+    copy.lookupRouteByHash = async () => minimalRoute
+    copy.promptDuplicate = async () => ({ choice: 'new-copy', applyToAll: false })
+    await importGpxFiles([fakeFile('dup.gpx')], copy)
+    expect(copy.saveRoute).toHaveBeenCalledWith(expect.objectContaining({ folder_id: 'f1' }))
   })
 
   it('honors applyToAll across remaining files in the drop', async () => {

@@ -1,4 +1,5 @@
-import { useFoldersStore } from './folders'
+import { resolveImportFolderId, useFoldersStore } from './folders'
+import { useUiStore } from './ui'
 import { useRoutesStore } from './routes'
 import { useTracksStore } from './tracks'
 import { useWaypointsStore } from './waypoints'
@@ -126,5 +127,22 @@ describe('folders store', () => {
     expect(useWaypointsStore.getState().waypoints[0].folder_id).toBeNull()
     expect(usePhotosStore.getState().photos[0].folder_id).toBeNull()
     expect((await getStorage().getFolders()).map((f) => f.name)).toEqual(['Kept'])
+  })
+
+  it('resolveImportFolderId drops a folder that no longer exists', async () => {
+    const folder = await useFoldersStore.getState().create('Island Lake')
+    useUiStore.getState().setImportFolderId(folder.id)
+    expect(resolveImportFolderId()).toBe(folder.id)
+    useUiStore.getState().setImportFolderId('gone')
+    expect(resolveImportFolderId()).toBeNull()
+    useUiStore.getState().setImportFolderId(null)
+  })
+
+  it('remove clears the new-items folder when it was the one deleted', async () => {
+    const folder = await useFoldersStore.getState().create('Island Lake')
+    useUiStore.getState().setImportFolderId(folder.id)
+    await useFoldersStore.getState().remove(folder.id)
+    expect(useUiStore.getState().importFolderId).toBeNull()
+    expect(localStorage.getItem('couloir_import_folder')).toBeNull()
   })
 })

@@ -11,6 +11,7 @@ import { WaypointBadge } from '../../icons/WaypointBadge'
 import { WaypointStyleFields } from './WaypointStyleFields'
 import { formatElevationM, isValidHex } from '../../utils/format'
 import { TagPills } from './TagPills'
+import { FolderEdit, FolderView } from './FolderField'
 import { TagPicker } from '../../components/TagPicker/TagPicker'
 import { ConfirmDelete } from './ConfirmDelete'
 import { Metric } from './Metric'
@@ -88,6 +89,8 @@ function WaypointView({ wp }: { wp: Waypoint }): JSX.Element {
         </p>
       </section>
 
+      <FolderView folderId={wp.folder_id} />
+
       <section className={shared.section}>
         <h3>Tags</h3>
         <TagPills tagIds={wp.tags} />
@@ -114,6 +117,7 @@ function WaypointEdit({ wp }: { wp: Waypoint }): JSX.Element {
   const [color, setColor] = useState<string>(wp.color ?? '')
   const [icon, setIcon] = useState<WaypointIcon | null>(wp.icon)
   const [tags, setTags] = useState<string[]>(wp.tags)
+  const [folderId, setFolderId] = useState<string | null>(wp.folder_id)
   const [coords, setCoords] = useState(formatLatLng(wp.lat, wp.lng))
   const [elevationTyped, setElevationTyped] = useState(false)
   const map = useMap()
@@ -129,6 +133,7 @@ function WaypointEdit({ wp }: { wp: Waypoint }): JSX.Element {
     setColor(wp.color ?? '')
     setIcon(wp.icon)
     setTags(wp.tags)
+    setFolderId(wp.folder_id)
     setElevationTyped(false)
   }, [wp.id, wp.updated_at])
 
@@ -180,6 +185,7 @@ function WaypointEdit({ wp }: { wp: Waypoint }): JSX.Element {
         color: color === '' ? null : color,
         icon,
         tags,
+        folder_id: folderId,
       })
       openEntity('waypoint', wp.id)
     } catch (err) {
@@ -248,6 +254,8 @@ function WaypointEdit({ wp }: { wp: Waypoint }): JSX.Element {
           onColorChange={setColor}
         />
       </section>
+
+      <FolderEdit value={folderId} onChange={setFolderId} />
 
       <section className={shared.section}>
         <h3>Tags</h3>

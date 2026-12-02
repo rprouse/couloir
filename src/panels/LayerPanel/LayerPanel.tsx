@@ -10,6 +10,7 @@ import { usePhotosStore } from '../../store/photos'
 import { selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { TagFilterMenu } from './TagFilterMenu'
 import { FolderTree } from './FolderTree'
+import { FolderSelect } from '../../components/FolderSelect/FolderSelect'
 import { DEFAULTS } from '../../types'
 
 interface RowDef {
@@ -40,6 +41,8 @@ export function LayerPanel({ promptDuplicate }: Props) {
   const visibility = useUiStore((s) => s.layerVisibility)
   const toggleLayer = useUiStore((s) => s.toggleLayer)
   const startWaypointPlacement = useUiStore((s) => s.startWaypointPlacement)
+  const importFolderId = useUiStore((s) => s.importFolderId)
+  const setImportFolderId = useUiStore((s) => s.setImportFolderId)
   const routes    = useRoutesStore((s) => s.routes)
   const tracks    = useTracksStore((s) => s.tracks)
   const waypoints = useWaypointsStore((s) => s.waypoints)
@@ -78,6 +81,10 @@ export function LayerPanel({ promptDuplicate }: Props) {
           Add Waypoint
         </button>
         <AddPhotoButton />
+      </div>
+      <div className={styles.importFolder}>
+        <label htmlFor="import-folder">New items go to</label>
+        <FolderSelect id="import-folder" value={importFolderId} onChange={setImportFolderId} label="New items go to" />
       </div>
       <ul className={styles.rows}>
         {ROWS.map((row) => {

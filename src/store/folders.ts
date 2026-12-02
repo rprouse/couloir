@@ -7,6 +7,7 @@ import { useRoutesStore } from './routes'
 import { useTracksStore } from './tracks'
 import { useWaypointsStore } from './waypoints'
 import { usePhotosStore } from './photos'
+import { useUiStore } from './ui'
 
 // Phase 15 folders: one level of named groups (usually an area). Kept sorted
 // the way storage lists them: sort_order, then name ignoring case, then id.
@@ -30,6 +31,16 @@ interface FoldersState {
   move: (id: string, direction: -1 | 1) => Promise<void>
   /** Delete the folder; its items become Unfiled in storage and in the entity stores. */
   remove: (id: string) => Promise<void>
+}
+
+/**
+ * The folder new items go to, or null (Unfiled) when none is chosen or the
+ * chosen one no longer exists. Always read it through here: saving an item
+ * with a folder id that isn't in the database breaks its foreign key.
+ */
+export function resolveImportFolderId(): string | null {
+  const id = useUiStore.getState().importFolderId
+  return id !== null && useFoldersStore.getState().folders.some((f) => f.id === id) ? id : null
 }
 
 export function sortFolders(folders: readonly Folder[]): Folder[] {
@@ -110,6 +121,7 @@ export const useFoldersStore = create<FoldersState>((set, get) => {
     remove: async (id) => {
       await getStorage().deleteFolder(id)
       set((s) => ({ folders: s.folders.filter((f) => f.id !== id) }))
+      if (useUiStore.getState().importFolderId === id) useUiStore.getState().setImportFolderId(null)
       const unfile = <T extends { folder_id: string | null }>(items: T[]): T[] =>
         items.some((e) => e.folder_id === id)
           ? items.map((e) => (e.folder_id === id ? { ...e, folder_id: null } : e))

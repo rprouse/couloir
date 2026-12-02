@@ -73,3 +73,19 @@
 .actions button:hover {
   background: var(--color-bg-1);
 }
+
+.importFolder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 13px;
+  color: var(--color-text-dim);
+}
+
+.importFolder label {
+  white-space: nowrap;
+}
+
+.importFolder > :last-child {
+  flex: 1;
+}

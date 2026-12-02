@@ -11,6 +11,7 @@ import { ElevationProfile } from '../../components/ElevationProfile/ElevationPro
 import { TagPills } from './TagPills'
 import { TagPicker } from '../../components/TagPicker/TagPicker'
 import { ConfirmDelete } from './ConfirmDelete'
+import { FolderEdit, FolderView } from './FolderField'
 import { Metric } from './Metric'
 import { IconButton } from './IconButton'
 import { useMunterStore } from '../../store/munter'
@@ -97,6 +98,8 @@ function RouteView({ route }: { route: Route }): JSX.Element {
         <ElevationProfile geojson={route.geojson} />
       </section>
 
+      <FolderView folderId={route.folder_id} />
+
       <section className={shared.section}>
         <h3>Tags</h3>
         <TagPills tagIds={route.tags} />
@@ -120,6 +123,7 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
   const [ates, setAtes] = useState<ATES | ''>(route.ates ?? '')
   const [tech, setTech] = useState<TechnicalDifficulty | ''>(route.technical_difficulty ?? '')
   const [tags, setTags] = useState<string[]>(route.tags)
+  const [folderId, setFolderId] = useState<string | null>(route.folder_id)
   const [lineType, setLineType] = useState<LineType>('route')
   const converting = lineType === 'track'
 
@@ -132,6 +136,7 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
     setAtes(route.ates ?? '')
     setTech(route.technical_difficulty ?? '')
     setTags(route.tags)
+    setFolderId(route.folder_id)
     setLineType('route')
   }, [route.id, route.updated_at])
 
@@ -142,7 +147,7 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
     if (!canSave) return
     try {
       if (converting) {
-        const track = await convertRouteToTrack({ ...route, name: name.trim(), description, tags })
+        const track = await convertRouteToTrack({ ...route, name: name.trim(), description, tags, folder_id: folderId })
         openEntity('track', track.id)
         return
       }
@@ -153,6 +158,7 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
         ates: ates === '' ? null : ates,
         technical_difficulty: tech === '' ? null : tech,
         tags,
+        folder_id: folderId,
       })
       openEntity('route', route.id)
     } catch (err) {
@@ -231,6 +237,8 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
           </>
         )}
       </section>
+
+      <FolderEdit value={folderId} onChange={setFolderId} />
 
       <section className={shared.section}>
         <h3>Tags</h3>

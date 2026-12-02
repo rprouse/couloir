@@ -3,6 +3,7 @@ import { sha256Hex } from '../../utils/hash'
 import { parseGpx } from '../../utils/gpx'
 import { useRoutesStore } from '../../store/routes'
 import { useTracksStore } from '../../store/tracks'
+import { resolveImportFolderId } from '../../store/folders'
 import { getStorage } from '../../storage/provider'
 import { importGpxFiles, type DuplicateDecision, type DuplicatePromptArgs } from './gpxImport'
 import { showImportSummaryToast } from './importToast'
@@ -54,6 +55,7 @@ export async function runImport(
     replaceRoute: useRoutesStore.getState().update,
     replaceTrack: useTracksStore.getState().update,
     promptDuplicate,
+    folderId: resolveImportFolderId(),
   })
   showImportSummaryToast(summary)
 }

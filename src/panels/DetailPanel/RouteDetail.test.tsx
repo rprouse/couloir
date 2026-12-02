@@ -7,6 +7,8 @@ import { useRoutesStore } from '../../store/routes'
 import { useTracksStore } from '../../store/tracks'
 import { useUiStore } from '../../store/ui'
 import { useTagsStore } from '../../store/tags'
+import { useFoldersStore } from '../../store/folders'
+import { buildFolder } from '../../storage/contract'
 import { InMemoryStorageProvider } from '../../storage/memory'
 import { setStorage, clearStorage, getStorage } from '../../storage/provider'
 import { DEFAULTS, type Route } from '../../types'
@@ -163,5 +165,42 @@ describe('RouteDetail', () => {
     expect(useRoutesStore.getState().routes).toHaveLength(0)
     expect(await getStorage().getRoute('r1')).toBeNull()
     expect(useUiStore.getState().panel).toEqual({ mode: 'view', entityType: 'track', entityId: 'r1' })
+  })
+
+  describe('folder', () => {
+    beforeEach(async () => {
+      const folder = buildFolder({ id: 'f1', name: 'Island Lake' })
+      await getStorage().saveFolder(folder)
+      useFoldersStore.setState({ folders: [folder] })
+    })
+
+    it('view mode shows the folder name, or Unfiled', () => {
+      const { unmount } = render(<RouteDetail routeId="r1" mode="view" />)
+      expect(screen.getByText('Unfiled')).toBeInTheDocument()
+      unmount()
+      useRoutesStore.setState({ routes: [{ ...baseRoute, folder_id: 'f1' }] })
+      render(<RouteDetail routeId="r1" mode="view" />)
+      expect(screen.getByText('Island Lake')).toBeInTheDocument()
+    })
+
+    it('edit files the route into a folder', async () => {
+      const user = userEvent.setup()
+      render(<RouteDetail routeId="r1" mode="edit" />)
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Folder' }), 'Island Lake')
+      await user.click(screen.getByRole('button', { name: /^Save$/ }))
+      await waitFor(async () => expect((await getStorage().getRoute('r1'))?.folder_id).toBe('f1'))
+      expect(useRoutesStore.getState().routes[0].folder_id).toBe('f1')
+    })
+
+    it('converting to a track keeps the folder chosen in the form', async () => {
+      useTracksStore.setState({ tracks: [], loading: false, error: null })
+      const user = userEvent.setup()
+      render(<RouteDetail routeId="r1" mode="edit" />)
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Folder' }), 'Island Lake')
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'track')
+      await user.click(screen.getByRole('button', { name: /^Save$/ }))
+      await waitFor(() => expect(useTracksStore.getState().tracks).toHaveLength(1))
+      expect(useTracksStore.getState().tracks[0].folder_id).toBe('f1')
+    })
   })
 })
