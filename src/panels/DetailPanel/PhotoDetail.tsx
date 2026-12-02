@@ -117,7 +117,7 @@ function PhotoView({ photo }: { photo: Photo }): JSX.Element {
         </p>
       </section>
 
-      <FolderView folderId={photo.folder_id} />
+      <FolderView entityType="photo" entityId={photo.id} folderId={photo.folder_id} />
 
       <section className={shared.section}>
         <h3>Tags</h3>

@@ -8,6 +8,8 @@ import { useTagsStore } from '../../store/tags'
 import { InMemoryStorageProvider } from '../../storage/memory'
 import { setStorage, clearStorage, getStorage } from '../../storage/provider'
 import type { Photo } from '../../types'
+import { useFoldersStore } from '../../store/folders'
+import { buildFolder } from '../../storage/contract'
 
 const input = {
   user_id: 'local', name: 'Lone Tree', description: 'North face from the ridge',
@@ -108,5 +110,16 @@ describe('PhotoDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Steep' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect((await getStorage().getPhoto(photo.id))?.tags).toEqual(['tag1']))
+  })
+
+  it('view mode files the photo into a folder straight away', async () => {
+    const folder = buildFolder({ id: 'f1', name: 'Island Lake' })
+    await getStorage().saveFolder(folder)
+    act(() => useFoldersStore.setState({ folders: [folder] }))
+    render(<PhotoDetail photoId={photo.id} mode="view" />)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Folder' }), { target: { value: 'f1' } })
+    await waitFor(async () => expect((await getStorage().getPhoto(photo.id))?.folder_id).toBe('f1'))
+    expect(usePhotosStore.getState().photos[0].folder_id).toBe('f1')
+    act(() => useFoldersStore.setState({ folders: [] }))
   })
 })

@@ -100,7 +100,7 @@ function TrackView({ track }: { track: Track }): JSX.Element {
         <ElevationProfile geojson={track.geojson} />
       </section>
 
-      <FolderView folderId={track.folder_id} />
+      <FolderView entityType="track" entityId={track.id} folderId={track.folder_id} />
 
       <section className={shared.section}>
         <h3>Tags</h3>

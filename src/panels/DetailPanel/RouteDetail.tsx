@@ -98,7 +98,7 @@ function RouteView({ route }: { route: Route }): JSX.Element {
         <ElevationProfile geojson={route.geojson} />
       </section>
 
-      <FolderView folderId={route.folder_id} />
+      <FolderView entityType="route" entityId={route.id} folderId={route.folder_id} />
 
       <section className={shared.section}>
         <h3>Tags</h3>

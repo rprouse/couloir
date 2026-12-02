@@ -39,7 +39,7 @@ button in the detail panels.
 
 - [x] 16.1 `moveToFolder` and the Move menu on tree rows
 - [x] 16.2 Drag and drop between folders
-- [ ] 16.3 Folder picker that saves in the detail panels' view mode
+- [x] 16.3 Folder picker that saves in the detail panels' view mode
 - [ ] 16.4 Docs
 - [ ] 16.5 Browser QA (user)
 
@@ -87,10 +87,10 @@ button in the detail panels.
 
 ### 16.3 Folder picker that saves in view mode
 
-- [ ] `FolderView` becomes a `FolderSelect` that calls a `onMove(folderId)`
+- [x] `FolderView` becomes a `FolderSelect` that calls a `onMove(folderId)`
       prop; each detail panel passes
       `(f) => moveToFolder(type, entity.id, f)` and shows a failure inline.
-- [ ] Tests (`RouteDetail.test.tsx`, plus one other type): changing the
+- [x] Tests (`RouteDetail.test.tsx`, plus one other type): changing the
       picker in view mode files the item without entering Edit.
 
 ### 16.4 Docs
