@@ -8,6 +8,8 @@ import { queryElevation } from '../../map/terrain'
 import { WAYPOINT_CATEGORIES } from '../../types'
 import type { WaypointCategory } from '../../types'
 import { TagPicker } from '../../components/TagPicker/TagPicker'
+import { FolderEdit } from './FolderField'
+import { resolveImportFolderId } from '../../store/folders'
 import type { WaypointIcon } from '../../icons/waypointIcons'
 import { isValidHex } from '../../utils/format'
 import { WaypointStyleFields } from './WaypointStyleFields'
@@ -47,6 +49,7 @@ export function WaypointCreate(): JSX.Element {
   const [icon, setIcon] = useState<WaypointIcon | null>(null)
   const [color, setColor] = useState<string>('')
   const [tags, setTags] = useState<string[]>([])
+  const [folderId, setFolderId] = useState<string | null>(resolveImportFolderId)
   const [coords, setCoords] = useState(
     seedLat !== null && seedLng !== null ? formatLatLng(seedLat, seedLng) : '',
   )
@@ -90,6 +93,8 @@ export function WaypointCreate(): JSX.Element {
         color: color === '' ? null : color,
         icon,
         tags,
+        folder_id: folderId,
+        hidden: false,
       })
       openEntity('waypoint', wp.id)
     } catch (err) {
@@ -158,6 +163,8 @@ export function WaypointCreate(): JSX.Element {
           onColorChange={setColor}
         />
       </section>
+
+      <FolderEdit value={folderId} onChange={setFolderId} />
 
       <section className={shared.section}>
         <h3>Tags</h3>

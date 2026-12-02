@@ -19,6 +19,8 @@ const line = {
   elevation_gain_m: 100,
   elevation_loss_m: 0,
   tags: [] as string[],
+  folder_id: 'f1' as string | null,
+  hidden: true,
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z',
 }
@@ -60,6 +62,11 @@ describe('routeToTrack / trackToRoute', () => {
     })
     expect(r).not.toHaveProperty('duration_s')
     expect(r).not.toHaveProperty('recorded_at')
+  })
+
+  it('keeps the folder and the map switch both ways', () => {
+    expect(routeToTrack(route)).toMatchObject({ folder_id: 'f1', hidden: true })
+    expect(trackToRoute(track)).toMatchObject({ folder_id: 'f1', hidden: true })
   })
 })
 

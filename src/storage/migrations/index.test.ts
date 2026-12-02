@@ -20,6 +20,17 @@ describe('MIGRATIONS', () => {
     expect(sql).toMatch(/ALTER TABLE waypoints ADD COLUMN icon TEXT\s*;/i)
   })
 
+  it('migration 5 creates folders and adds folder_id + hidden to every entity table', () => {
+    const sql = MIGRATIONS.find((m) => m.version === 5)?.sql ?? ''
+    expect(sql).toMatch(/CREATE TABLE folders\s*\(/i)
+    for (const table of ['routes', 'tracks', 'waypoints', 'photos']) {
+      expect(sql).toMatch(new RegExp(
+        `ALTER TABLE ${table}\\s+ADD COLUMN folder_id TEXT REFERENCES folders\\(id\\) ON DELETE SET NULL;`, 'i',
+      ))
+      expect(sql).toMatch(new RegExp(`ALTER TABLE ${table}\\s+ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;`, 'i'))
+    }
+  })
+
   it('migration 4 creates the ates_areas table', () => {
     const sql = MIGRATIONS.find((m) => m.version === 4)?.sql ?? ''
     expect(sql).toMatch(/CREATE TABLE ates_areas\s*\(/i)

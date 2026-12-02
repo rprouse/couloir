@@ -3,6 +3,7 @@ import type {
   EntityTagRow,
   EntityType,
   ExportBundle,
+  Folder,
   Photo,
   Route,
   Tag,
@@ -242,6 +243,27 @@ export class HttpStorageProvider implements StorageProvider {
     await this.send(`/api/ates-areas/${segment(id)}`, { method: 'DELETE' })
   }
 
+  // --- Folders --------------------------------------------------------------
+
+  getFolders(): Promise<Folder[]> {
+    return this.getJson('/api/folders')
+  }
+
+  async saveFolder(folder: Folder): Promise<void> {
+    await this.send(`/api/folders/${segment(folder.id)}`, jsonInit('PUT', folder))
+  }
+
+  async deleteFolder(id: string): Promise<void> {
+    await this.send(`/api/folders/${segment(id)}`, { method: 'DELETE' })
+  }
+
+  // --- Map visibility -------------------------------------------------------
+
+  async setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void> {
+    if (ids.length === 0) return
+    await this.send(`/api/hidden/${segment(entityType)}`, jsonInit('PUT', { ids, hidden }))
+  }
+
   // --- Backup ---------------------------------------------------------------
 
   // Assembled client-side from the list endpoints; the server has no export
@@ -251,13 +273,14 @@ export class HttpStorageProvider implements StorageProvider {
     photos: Map<string, Blob>
     thumbs: Map<string, Blob>
   }> {
-    const [routes, tracks, waypoints, photos, tags, ates_areas] = await Promise.all([
+    const [routes, tracks, waypoints, photos, tags, ates_areas, folders] = await Promise.all([
       this.getRoutes(),
       this.getTracks(),
       this.getWaypoints(),
       this.getPhotos(),
       this.getTags(),
       this.getAtesAreas(),
+      this.getFolders(),
     ])
 
     const bundle: ExportBundle = {
@@ -273,6 +296,7 @@ export class HttpStorageProvider implements StorageProvider {
         ['route', routes], ['track', tracks], ['waypoint', waypoints], ['photo', photos],
       ]),
       ates_areas,
+      folders,
     }
 
     const photoBlobs = new Map<string, Blob>()

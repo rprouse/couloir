@@ -18,6 +18,8 @@ interface RoutesState {
   insert: (route: Route) => Promise<void>
   update: (id: string, patch: Partial<Omit<Route, 'id' | 'created_at'>>) => Promise<Route>
   remove: (id: string) => Promise<void>
+  /** The items' own map switch. Writes storage first; updated_at is untouched (view state). */
+  setHidden: (ids: string[], hidden: boolean) => Promise<void>
 }
 
 export const useRoutesStore = create<RoutesState>((set, get) => ({
@@ -60,5 +62,14 @@ export const useRoutesStore = create<RoutesState>((set, get) => ({
   remove: async (id) => {
     await getStorage().deleteRoute(id)
     set((s) => ({ routes: s.routes.filter((r) => r.id !== id) }))
+  },
+
+  setHidden: async (ids, hidden) => {
+    if (ids.length === 0) return
+    await getStorage().setHidden('route', ids, hidden)
+    const wanted = new Set(ids)
+    set((s) => ({
+      routes: s.routes.map((e) => (wanted.has(e.id) && e.hidden !== hidden ? { ...e, hidden } : e)),
+    }))
   },
 }))

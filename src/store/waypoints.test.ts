@@ -14,6 +14,8 @@ const baseInput = {
   color: null,
   icon: null,
   tags: [],
+  folder_id: null,
+  hidden: false,
 } satisfies Omit<Waypoint, 'id' | 'created_at' | 'updated_at'>
 
 describe('waypoints store', () => {

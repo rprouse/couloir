@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception'
 import { serveStatic } from '@hono/node-server/serve-static'
 import type { StorageProvider } from '../src/storage/interface'
 import { SCHEMA_VERSION } from '../src/storage/migrations'
-import type { AtesArea, EntityType, ExportBundle, Photo, Route, Tag, Track, Waypoint } from '../src/types'
+import type { AtesArea, EntityType, ExportBundle, Folder, Photo, Route, Tag, Track, Waypoint } from '../src/types'
 import { logError } from './log'
 
 export interface AppConfig {
@@ -221,6 +221,30 @@ export function createApp({ storage, config, staticDir, databaseSnapshot }: {
       badRequest('tagIds must be an array of strings')
     }
     await storage.setEntityTags(type, idParam(c), tagIds)
+    return c.body(null, 204)
+  })
+
+  // --- Folders and map visibility --------------------------------------------
+
+  app.get('/api/folders', async (c) => c.json(await storage.getFolders()))
+  app.put('/api/folders/:id', async (c) => {
+    await storage.saveFolder(entityFor<Folder>(await jsonBody(c), idParam(c)))
+    return c.body(null, 204)
+  })
+  app.delete('/api/folders/:id', async (c) => {
+    await storage.deleteFolder(idParam(c))
+    return c.body(null, 204)
+  })
+  app.put('/api/hidden/:type', async (c) => {
+    const type = c.req.param('type') as EntityType
+    if (!ENTITY_TYPES.includes(type)) badRequest(`invalid entity type: ${type}`)
+    const body = (await jsonBody(c)) as { ids?: unknown; hidden?: unknown } | null
+    const ids = body?.ids
+    if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) {
+      badRequest('ids must be an array of strings')
+    }
+    if (typeof body?.hidden !== 'boolean') badRequest('hidden must be a boolean')
+    await storage.setHidden(type, ids.map(checkId), body.hidden)
     return c.body(null, 204)
   })
 

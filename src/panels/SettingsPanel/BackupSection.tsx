@@ -7,6 +7,7 @@ import { useWaypointsStore } from '../../store/waypoints'
 import { usePhotosStore } from '../../store/photos'
 import { useTagsStore } from '../../store/tags'
 import { useAtesAreasStore } from '../../store/atesAreas'
+import { useFoldersStore } from '../../store/folders'
 import { backupFilename, estimateBackupBytes, writeBackup } from '../../features/backup/writeBackup'
 import { fileChunks, readBackup } from '../../features/backup/readBackup'
 import { prepareImport, summarizeBundle, type PreparedImport } from '../../features/backup/prepareImport'
@@ -74,7 +75,7 @@ export function BackupSection(): JSX.Element {
       await Promise.all([
         useRoutesStore.getState().load(), useTracksStore.getState().load(),
         useWaypointsStore.getState().load(), usePhotosStore.getState().load(), useTagsStore.getState().load(),
-        useAtesAreasStore.getState().load(),
+        useAtesAreasStore.getState().load(), useFoldersStore.getState().load(),
       ])
       const notes = [
         prepared.regeneratedThumbs > 0 ? `${prepared.regeneratedThumbs} thumbnails rebuilt` : '',

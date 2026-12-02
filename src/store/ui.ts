@@ -17,6 +17,10 @@ const ATES_ENABLED_KEY = 'couloir_ates_enabled'
 const ATES_OPACITY_KEY = 'couloir_ates_opacity'
 const TERRAIN_CONTROL_COLLAPSED_KEY = 'couloir_terrain_control_collapsed'
 const BASEMAP_CONTROL_COLLAPSED_KEY = 'couloir_basemap_control_collapsed'
+const FOLDERS_EXPANDED_KEY = 'couloir_folders_expanded'
+const IMPORT_FOLDER_KEY = 'couloir_import_folder'
+// The Layers tree's key for the Unfiled group (folder ids are UUIDs).
+export const UNFILED_KEY = 'unfiled'
 const VALID_BASEMAPS: ReadonlySet<Basemap> = new Set(['satellite', 'hybrid', 'outdoor', 'winter'])
 const MIN = 1
 const MAX = 3
@@ -107,6 +111,17 @@ interface UiState {
   // Same null-until-chosen default as the terrain box.
   basemapControlCollapsed: boolean | null
   setBasemapControlCollapsed: (collapsed: boolean) => void
+
+  // Phase 15: which groups of the Layers tree are expanded (folder ids, plus
+  // UNFILED_KEY). Persisted per browser; collapsed by default.
+  expandedFolders: string[]
+  toggleFolderExpanded: (key: string) => void
+
+  // Phase 15: the folder new items are filed into (imports, new waypoints and
+  // photos); null = Unfiled. Persisted per browser. Read it through
+  // resolveImportFolderId() (store/folders.ts), which drops a stale id.
+  importFolderId: string | null
+  setImportFolderId: (id: string | null) => void
 
   // The About dialog, opened from the sidebar.
   aboutOpen: boolean
@@ -215,6 +230,17 @@ export const useUiStore = create<UiState>((set, get) => {
       if (rawBasemapCollapsed === 'true' || rawBasemapCollapsed === 'false') {
         set({ basemapControlCollapsed: rawBasemapCollapsed === 'true' })
       }
+      const rawImportFolder = localStorage.getItem(IMPORT_FOLDER_KEY)
+      if (rawImportFolder) set({ importFolderId: rawImportFolder })
+      const rawExpanded = localStorage.getItem(FOLDERS_EXPANDED_KEY)
+      if (rawExpanded !== null) {
+        try {
+          const parsed: unknown = JSON.parse(rawExpanded)
+          if (Array.isArray(parsed) && parsed.every((k) => typeof k === 'string')) {
+            set({ expandedFolders: parsed })
+          }
+        } catch { /* unparseable: keep the default */ }
+      }
     },
 
     // ----- Phase 2 fields: panel + placement -----
@@ -321,6 +347,21 @@ export const useUiStore = create<UiState>((set, get) => {
     },
 
     // ----- Terrain control box -----
+    importFolderId: null,
+    setImportFolderId: (id) => {
+      if (id === null) localStorage.removeItem(IMPORT_FOLDER_KEY)
+      else localStorage.setItem(IMPORT_FOLDER_KEY, id)
+      set({ importFolderId: id })
+    },
+
+    expandedFolders: [],
+    toggleFolderExpanded: (key) => {
+      const current = get().expandedFolders
+      const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key]
+      localStorage.setItem(FOLDERS_EXPANDED_KEY, JSON.stringify(next))
+      set({ expandedFolders: next })
+    },
+
     terrainControlCollapsed: null,
     setTerrainControlCollapsed: (collapsed) => {
       localStorage.setItem(TERRAIN_CONTROL_COLLAPSED_KEY, String(collapsed))

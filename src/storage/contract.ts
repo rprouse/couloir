@@ -1,5 +1,5 @@
 import type { StorageProvider } from './interface'
-import type { AtesArea, Photo, Route, Tag, Track, Waypoint } from '../types'
+import type { AtesArea, Folder, Photo, Route, Tag, Track, Waypoint } from '../types'
 import { BUNDLE_VERSION } from '../types'
 
 // Behaviour every StorageProvider must share, run against each implementation
@@ -45,6 +45,8 @@ export function buildRoute(overrides: Partial<Route> = {}): Route {
     elevation_gain_m: 20,
     elevation_loss_m: 0,
     tags: [],
+    folder_id: null,
+    hidden: false,
     created_at: now,
     updated_at: now,
     ...overrides,
@@ -69,6 +71,8 @@ export function buildTrack(overrides: Partial<Track> = {}): Track {
     moving_time_s: 540,
     recorded_at: now,
     tags: [],
+    folder_id: null,
+    hidden: false,
     created_at: now,
     updated_at: now,
     ...overrides,
@@ -89,6 +93,8 @@ export function buildWaypoint(overrides: Partial<Waypoint> = {}): Waypoint {
     color: null,
     icon: null,
     tags: [],
+    folder_id: null,
+    hidden: false,
     created_at: now,
     updated_at: now,
     ...overrides,
@@ -112,6 +118,8 @@ export function buildPhoto(overrides: Partial<Photo> = {}): Photo {
     file_size_bytes: 123456,
     taken_at: now,
     tags: [],
+    folder_id: null,
+    hidden: false,
     created_at: now,
     updated_at: now,
     ...overrides,
@@ -124,6 +132,20 @@ export function buildTag(overrides: Partial<Tag> = {}): Tag {
     name: 'Steep',
     color: '#FF8800',
     created_at: '2026-05-06T12:00:00.000Z',
+    ...overrides,
+  }
+}
+
+export function buildFolder(overrides: Partial<Folder> = {}): Folder {
+  const now = '2026-05-06T12:00:00.000Z'
+  return {
+    id: 'folder-1',
+    user_id: 'local',
+    name: 'Island Lake',
+    visible: true,
+    sort_order: 0,
+    created_at: now,
+    updated_at: now,
     ...overrides,
   }
 }
@@ -466,6 +488,191 @@ export function storageContract(name: string, options: StorageContractOptions): 
       })
     })
 
+    describe('filing (folder_id, hidden)', () => {
+      it('reads a new entity back Unfiled and visible', async () => {
+        await storage.saveRoute(buildRoute())
+        const fetched = await storage.getRoute('route-1')
+        expect(fetched?.folder_id).toBeNull()
+        expect(fetched?.hidden).toBe(false)
+      })
+
+      it('round-trips hidden on every entity type', async () => {
+        await storage.saveRoute(buildRoute({ hidden: true }))
+        await storage.saveTrack(buildTrack({ hidden: true }))
+        await storage.saveWaypoint(buildWaypoint({ hidden: true }))
+        await storage.savePhoto(buildPhoto({ hidden: true }), new Blob(['a']), new Blob(['b']))
+        expect((await storage.getRoute('route-1'))?.hidden).toBe(true)
+        expect((await storage.getTrack('track-1'))?.hidden).toBe(true)
+        expect((await storage.getWaypoint('wp-1'))?.hidden).toBe(true)
+        expect((await storage.getPhoto('photo-1'))?.hidden).toBe(true)
+        expect((await storage.getRoutes())[0].hidden).toBe(true)
+      })
+
+      it('keeps hidden when photo metadata is edited', async () => {
+        const photo = buildPhoto({ hidden: true })
+        await storage.savePhoto(photo, new Blob(['a']), new Blob(['b']))
+        await storage.updatePhotoMetadata({ ...photo, name: 'Renamed' })
+        expect((await storage.getPhoto(photo.id))?.hidden).toBe(true)
+      })
+
+      it('imports a pre-folder bundle (no folder_id / hidden keys) Unfiled and visible', async () => {
+        const exported = await storage.exportAll()
+        const { folder_id: _f, hidden: _h, ...legacyRoute } = buildRoute()
+        const { folder_id: _f2, hidden: _h2, ...legacyWaypoint } = buildWaypoint()
+        // A ZIP from before migration 5 has neither key; the casts through
+        // unknown model that older bundle shape.
+        const bundle = {
+          ...exported.bundle,
+          routes: [legacyRoute as unknown as Route],
+          waypoints: [legacyWaypoint as unknown as Waypoint],
+        }
+
+        const fresh = await open()
+        await fresh.importAll(bundle, exported.photos, exported.thumbs)
+        for (const e of [await fresh.getRoute('route-1'), await fresh.getWaypoint('wp-1')]) {
+          expect(e?.folder_id).toBeNull()
+          expect(e?.hidden).toBe(false)
+        }
+      })
+    })
+
+    describe('folders', () => {
+      it('returns an empty list initially', async () => {
+        expect(await storage.getFolders()).toEqual([])
+      })
+
+      it('saves and reads a folder round-trip', async () => {
+        const folder = buildFolder({ visible: false, sort_order: 3 })
+        await storage.saveFolder(folder)
+        expect(await storage.getFolders()).toEqual([folder])
+      })
+
+      it('replaces a folder saved again with the same id', async () => {
+        await storage.saveFolder(buildFolder())
+        await storage.saveFolder(buildFolder({ name: 'Renamed', updated_at: '2026-06-01T00:00:00.000Z' }))
+        const all = await storage.getFolders()
+        expect(all).toHaveLength(1)
+        expect(all[0].name).toBe('Renamed')
+      })
+
+      it('lists by sort_order, then name ignoring case, then id', async () => {
+        await storage.saveFolder(buildFolder({ id: 'c', name: 'zulu', sort_order: 0 }))
+        await storage.saveFolder(buildFolder({ id: 'b', name: 'Alpha', sort_order: 1 }))
+        await storage.saveFolder(buildFolder({ id: 'a', name: 'alpha', sort_order: 1 }))
+        await storage.saveFolder(buildFolder({ id: 'd', name: 'Bravo', sort_order: 1 }))
+        expect((await storage.getFolders()).map((f) => f.id)).toEqual(['c', 'a', 'b', 'd'])
+      })
+
+      it('does not share state with the caller', async () => {
+        const folder = buildFolder()
+        await storage.saveFolder(folder)
+        folder.name = 'Mutated'
+        const [read] = await storage.getFolders()
+        read.name = 'Mutated too'
+        expect((await storage.getFolders())[0].name).toBe('Island Lake')
+      })
+
+      it('round-trips an item filed in a folder, on every entity type', async () => {
+        await storage.saveFolder(buildFolder())
+        await storage.saveRoute(buildRoute({ folder_id: 'folder-1' }))
+        await storage.saveTrack(buildTrack({ folder_id: 'folder-1' }))
+        await storage.saveWaypoint(buildWaypoint({ folder_id: 'folder-1' }))
+        await storage.savePhoto(buildPhoto({ folder_id: 'folder-1' }), new Blob(['a']), new Blob(['b']))
+        expect((await storage.getRoute('route-1'))?.folder_id).toBe('folder-1')
+        expect((await storage.getTrack('track-1'))?.folder_id).toBe('folder-1')
+        expect((await storage.getWaypoint('wp-1'))?.folder_id).toBe('folder-1')
+        expect((await storage.getPhoto('photo-1'))?.folder_id).toBe('folder-1')
+      })
+
+      it('moves a photo between folders through updatePhotoMetadata', async () => {
+        await storage.saveFolder(buildFolder({ id: 'f1' }))
+        await storage.saveFolder(buildFolder({ id: 'f2', name: 'Other' }))
+        const photo = buildPhoto({ folder_id: 'f1' })
+        await storage.savePhoto(photo, new Blob(['a']), new Blob(['b']))
+        await storage.updatePhotoMetadata({ ...photo, folder_id: 'f2' })
+        expect((await storage.getPhoto(photo.id))?.folder_id).toBe('f2')
+        await storage.updatePhotoMetadata({ ...photo, folder_id: null })
+        expect((await storage.getPhoto(photo.id))?.folder_id).toBeNull()
+      })
+
+      it('deleteFolder makes its items Unfiled and leaves other folders alone', async () => {
+        await storage.saveFolder(buildFolder({ id: 'f1' }))
+        await storage.saveFolder(buildFolder({ id: 'f2', name: 'Other' }))
+        await storage.saveRoute(buildRoute({ id: 'r1', folder_id: 'f1', hidden: true }))
+        await storage.saveRoute(buildRoute({ id: 'r2', folder_id: 'f2' }))
+        await storage.saveTrack(buildTrack({ folder_id: 'f1' }))
+        await storage.saveWaypoint(buildWaypoint({ folder_id: 'f1' }))
+        await storage.savePhoto(buildPhoto({ folder_id: 'f1' }), new Blob(['a']), new Blob(['b']))
+
+        await storage.deleteFolder('f1')
+
+        expect((await storage.getFolders()).map((f) => f.id)).toEqual(['f2'])
+        const r1 = await storage.getRoute('r1')
+        expect(r1?.folder_id).toBeNull()
+        expect(r1?.hidden).toBe(true)  // the item's own switch survives
+        expect((await storage.getRoute('r2'))?.folder_id).toBe('f2')
+        expect((await storage.getTrack('track-1'))?.folder_id).toBeNull()
+        expect((await storage.getWaypoint('wp-1'))?.folder_id).toBeNull()
+        expect((await storage.getPhoto('photo-1'))?.folder_id).toBeNull()
+      })
+
+      it('deleting an unknown folder is a no-op', async () => {
+        await storage.saveFolder(buildFolder())
+        await storage.deleteFolder('nope')
+        expect(await storage.getFolders()).toHaveLength(1)
+      })
+    })
+
+    describe('setHidden', () => {
+      it('changes only the listed ids and keeps updated_at', async () => {
+        const before = '2026-05-06T12:00:00.000Z'
+        await storage.saveRoute(buildRoute({ id: 'r1', updated_at: before }))
+        await storage.saveRoute(buildRoute({ id: 'r2', updated_at: before }))
+        await storage.saveRoute(buildRoute({ id: 'r3', updated_at: before }))
+
+        await storage.setHidden('route', ['r1', 'r3'], true)
+
+        const routes = await storage.getRoutes()
+        expect(routes.map((r) => [r.id, r.hidden])).toEqual([['r1', true], ['r2', false], ['r3', true]])
+        expect(routes.every((r) => r.updated_at === before)).toBe(true)
+
+        await storage.setHidden('route', ['r1'], false)
+        expect((await storage.getRoute('r1'))?.hidden).toBe(false)
+        expect((await storage.getRoute('r3'))?.hidden).toBe(true)
+      })
+
+      it('works on every entity type and does not cross types', async () => {
+        await storage.saveRoute(buildRoute({ id: 'same' }))
+        await storage.saveTrack(buildTrack({ id: 'same' }))
+        await storage.saveWaypoint(buildWaypoint())
+        await storage.savePhoto(buildPhoto(), new Blob(['a']), new Blob(['b']))
+
+        await storage.setHidden('track', ['same'], true)
+        await storage.setHidden('waypoint', ['wp-1'], true)
+        await storage.setHidden('photo', ['photo-1'], true)
+
+        expect((await storage.getRoute('same'))?.hidden).toBe(false)
+        expect((await storage.getTrack('same'))?.hidden).toBe(true)
+        expect((await storage.getWaypoint('wp-1'))?.hidden).toBe(true)
+        expect((await storage.getPhoto('photo-1'))?.hidden).toBe(true)
+      })
+
+      it('ignores unknown ids and accepts an empty list', async () => {
+        await storage.saveRoute(buildRoute())
+        await storage.setHidden('route', ['route-1', 'missing'], true)
+        await storage.setHidden('route', [], false)
+        expect(await storage.getRoutes()).toHaveLength(1)
+        expect((await storage.getRoute('route-1'))?.hidden).toBe(true)
+      })
+
+      it('handles more ids than one SQL parameter chunk', async () => {
+        await storage.saveRoute(buildRoute({ id: 'last' }))
+        const ids = [...Array.from({ length: 1200 }, (_, i) => `missing-${i}`), 'last']
+        await storage.setHidden('route', ids, true)
+        expect((await storage.getRoute('last'))?.hidden).toBe(true)
+      })
+    })
+
     describe('tags', () => {
       it('saves and reads tags sorted by name', async () => {
         await storage.saveTag(buildTag({ id: 'b', name: 'Mellow' }))
@@ -503,6 +710,7 @@ export function storageContract(name: string, options: StorageContractOptions): 
         expect(bundle.bundle_version).toBe(BUNDLE_VERSION)
         expect(bundle.routes).toEqual([])
         expect(bundle.ates_areas).toEqual([])
+        expect(bundle.folders).toEqual([])
         expect(bundle.entity_tags).toEqual([])
         expect(photos.size).toBe(0)
         expect(thumbs.size).toBe(0)
@@ -558,6 +766,63 @@ export function storageContract(name: string, options: StorageContractOptions): 
         const fresh = await open()
         await fresh.importAll(bundle, exported.photos, exported.thumbs)
         expect((await fresh.getWaypoint('wp-1'))?.icon).toBeNull()
+      })
+
+      it('round-trips folders, folder_id and hidden through export+import', async () => {
+        const folder = buildFolder({ visible: false, sort_order: 2 })
+        await storage.saveFolder(folder)
+        const route = buildRoute({ folder_id: folder.id, hidden: true })
+        const photo = buildPhoto({ folder_id: folder.id })
+        await storage.saveRoute(route)
+        await storage.savePhoto(photo, new Blob(['a']), new Blob(['b']))
+        const exported = await storage.exportAll()
+        expect(exported.bundle.folders).toEqual([folder])
+
+        const fresh = await open()
+        await fresh.importAll(exported.bundle, exported.photos, exported.thumbs)
+        expect(await fresh.getFolders()).toEqual([folder])
+        expect(await fresh.getRoute(route.id)).toEqual(route)
+        expect(await fresh.getPhoto(photo.id)).toEqual(photo)
+      })
+
+      it('imports an item whose folder is in neither the bundle nor the store as Unfiled', async () => {
+        const exported = await storage.exportAll()
+        const bundle = {
+          ...exported.bundle,
+          routes: [buildRoute({ folder_id: 'gone' })],
+          waypoints: [buildWaypoint({ folder_id: 'gone' })],
+        }
+        const fresh = await open()
+        await fresh.importAll(bundle, exported.photos, exported.thumbs)
+        expect((await fresh.getRoute('route-1'))?.folder_id).toBeNull()
+        expect((await fresh.getWaypoint('wp-1'))?.folder_id).toBeNull()
+      })
+
+      it('keeps an item filed in a folder that only the store has', async () => {
+        await storage.saveFolder(buildFolder())
+        const exported = await storage.exportAll()
+        const bundle = { ...exported.bundle, folders: [], routes: [buildRoute({ folder_id: 'folder-1' })] }
+        await storage.importAll(bundle, exported.photos, exported.thumbs)
+        expect((await storage.getRoute('route-1'))?.folder_id).toBe('folder-1')
+      })
+
+      it('importAll replaces a folder only when the bundle copy is newer', async () => {
+        await storage.saveFolder(buildFolder({ name: 'Local', updated_at: '2026-06-01T00:00:00.000Z' }))
+        const exported = await storage.exportAll()
+        const older = buildFolder({ name: 'Older', updated_at: '2026-05-01T00:00:00.000Z' })
+        await storage.importAll({ ...exported.bundle, folders: [older] }, exported.photos, exported.thumbs)
+        expect((await storage.getFolders())[0].name).toBe('Local')
+
+        const newer = buildFolder({ name: 'Newer', updated_at: '2026-07-01T00:00:00.000Z' })
+        await storage.importAll({ ...exported.bundle, folders: [newer] }, exported.photos, exported.thumbs)
+        expect((await storage.getFolders())[0].name).toBe('Newer')
+      })
+
+      it('imports a v2 bundle (no folders key) without touching existing folders', async () => {
+        await storage.saveFolder(buildFolder())
+        const { folders: _folders, ...v2 } = (await storage.exportAll()).bundle
+        await storage.importAll({ ...v2, bundle_version: 2 }, new Map(), new Map())
+        expect(await storage.getFolders()).toHaveLength(1)
       })
 
       it('round-trips ATES areas through export+import', async () => {

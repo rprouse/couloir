@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { InMemoryStorageProvider } from '../src/storage/memory'
 import {
-  buildAtesArea, buildPhoto, buildRoute, buildTag, buildTrack, buildWaypoint,
+  buildAtesArea, buildFolder, buildPhoto, buildRoute, buildTag, buildTrack, buildWaypoint,
 } from '../src/storage/contract'
 import type { StorageProvider } from '../src/storage/interface'
 import { SCHEMA_VERSION } from '../src/storage/migrations'
@@ -263,6 +263,36 @@ describe('tags', () => {
     expect((await put('/api/entity-tags/route/route-1', { tagIds: 't1' })).status).toBe(400)
     expect((await put('/api/entity-tags/route/route-1', { tagIds: [1] })).status).toBe(400)
     expect((await put('/api/entity-tags/route/route-1', {})).status).toBe(400)
+  })
+})
+
+describe('folders and map visibility', () => {
+  it('saves, lists and deletes folders', async () => {
+    const folder = buildFolder()
+    expect((await put('/api/folders/folder-1', folder)).status).toBe(204)
+    expect(await (await app.request('/api/folders')).json()).toEqual([folder])
+    expect((await app.request('/api/folders/folder-1', { method: 'DELETE' })).status).toBe(204)
+    expect(await storage.getFolders()).toEqual([])
+  })
+
+  it('refuses a folder whose id is invalid or does not match the URL', async () => {
+    expect((await put('/api/folders/..%2Fx', buildFolder({ id: '../x' }))).status).toBe(400)
+    expect((await put('/api/folders/other', buildFolder())).status).toBe(400)
+  })
+
+  it('sets hidden on a list of items', async () => {
+    await storage.saveRoute(buildRoute())
+    expect((await put('/api/hidden/route', { ids: ['route-1'], hidden: true })).status).toBe(204)
+    expect((await storage.getRoute('route-1'))?.hidden).toBe(true)
+  })
+
+  it('validates the entity type, the id list and the flag', async () => {
+    expect((await put('/api/hidden/glacier', { ids: [], hidden: true })).status).toBe(400)
+    expect((await put('/api/hidden/route', { ids: 'route-1', hidden: true })).status).toBe(400)
+    expect((await put('/api/hidden/route', { ids: [1], hidden: true })).status).toBe(400)
+    expect((await put('/api/hidden/route', { ids: ['../x'], hidden: true })).status).toBe(400)
+    expect((await put('/api/hidden/route', { ids: ['route-1'], hidden: 'yes' })).status).toBe(400)
+    expect((await put('/api/hidden/route', { ids: ['route-1'] })).status).toBe(400)
   })
 })
 

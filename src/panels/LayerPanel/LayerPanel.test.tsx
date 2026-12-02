@@ -8,6 +8,8 @@ import { useTracksStore } from '../../store/tracks'
 import { useWaypointsStore } from '../../store/waypoints'
 import { usePhotosStore } from '../../store/photos'
 import { useTagsStore } from '../../store/tags'
+import { useFoldersStore } from '../../store/folders'
+import { buildFolder } from '../../storage/contract'
 import type { Photo, Route, Track } from '../../types'
 
 const stubPrompt = async () =>
@@ -28,6 +30,8 @@ const fakeRoute = (id: string): Route => ({
   elevation_gain_m: 0,
   elevation_loss_m: 0,
   tags: [],
+  folder_id: null,
+  hidden: false,
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z',
 })
@@ -48,6 +52,8 @@ const fakeTrack = (id: string): Track => ({
   moving_time_s: null,
   recorded_at: null,
   tags: [],
+  folder_id: null,
+  hidden: false,
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z',
 })
@@ -61,6 +67,17 @@ describe('LayerPanel', () => {
     usePhotosStore.setState({ photos: [], loading: false, error: null })
     useTagsStore.setState({ tags: [], loading: false, error: null })
     useUiStore.setState({ tagFilters: { routes: [], tracks: [], waypoints: [], photos: [] } })
+  })
+
+  it('remembers the "New items go to" folder', async () => {
+    const user = userEvent.setup()
+    useFoldersStore.setState({ folders: [buildFolder({ id: 'f1', name: 'Island Lake' })] })
+    render(<LayerPanel promptDuplicate={stubPrompt} />)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'New items go to' }), 'Island Lake')
+    expect(useUiStore.getState().importFolderId).toBe('f1')
+    expect(localStorage.getItem('couloir_import_folder')).toBe('f1')
+    useUiStore.getState().setImportFolderId(null)
+    useFoldersStore.setState({ folders: [] })
   })
 
   it('renders an Add Photo button', () => {
@@ -148,6 +165,8 @@ describe('LayerPanel', () => {
             color: null,
             icon: null,
             tags: [],
+            folder_id: null,
+            hidden: false,
             created_at: '2026-01-01T00:00:00.000Z',
             updated_at: '2026-01-01T00:00:00.000Z',
           },
@@ -174,6 +193,8 @@ describe('LayerPanel', () => {
             color: null,
             icon: null,
             tags: [],
+            folder_id: null,
+            hidden: false,
             created_at: '2026-01-01T00:00:00.000Z',
             updated_at: '2026-01-01T00:00:00.000Z',
           },

@@ -5,7 +5,7 @@ import { readBackup, BackupFormatError } from './readBackup'
 import { prepareImport } from './prepareImport'
 import type { Photo, Route } from '../../types'
 import { BUNDLE_VERSION } from '../../types'
-import { buildAtesArea } from '../../storage/contract'
+import { buildAtesArea, buildFolder } from '../../storage/contract'
 
 const ts = '2026-02-14T12:00:00.000Z'
 const route: Route = {
@@ -13,11 +13,13 @@ const route: Route = {
   geojson: { type: 'LineString', coordinates: [[-116, 49.5, 1500], [-116.01, 49.51, 1600]] },
   source_hash: 'h', source_filename: null, color: '#E05C2A', ates: null, technical_difficulty: null,
   distance_m: 1, elevation_gain_m: 100, elevation_loss_m: 0, tags: ['t1'], created_at: ts, updated_at: ts,
+  folder_id: null, hidden: false,
 }
 const photo: Photo = {
   id: 'p1', user_id: 'local', name: 'IMG', description: '', lat: 49.5, lng: -116, elevation_m: null,
   bearing: 90, blob_ref: 'photos/p1.jpg', width: 10, height: 10, file_size_bytes: 4, taken_at: null,
   tags: [], created_at: ts, updated_at: ts,
+  folder_id: null, hidden: false,
 }
 
 async function seeded(): Promise<InMemoryStorageProvider> {
@@ -146,6 +148,43 @@ describe('backup', () => {
     await target.importAll(prepared.bundle, prepared.photos, prepared.thumbs)
     expect((await target.getRoute('r1'))?.name).toBe('Lone Tree')
     expect(await target.getAtesAreas()).toEqual([])
+  })
+
+  it('restores a v2 backup, which has no folders, Unfiled and visible', async () => {
+    const { folder_id: _f, hidden: _h, ...v2Route } = route
+    const zip = zipSync({
+      'manifest.json': strToU8(JSON.stringify({ bundle_version: 2, app_version: 'x', exported_at: ts, photo_count: 0, total_size_bytes: 0 })),
+      'metadata.json': strToU8(JSON.stringify({ bundle_version: 2, app_version: 'x', exported_at: ts, routes: [v2Route], tracks: [], waypoints: [], photos: [], tags: [], entity_tags: [], ates_areas: [] })),
+    })
+    const prepared = await prepareImport(await readBackup(iterate([zip])), fakeThumb)
+    const target = new InMemoryStorageProvider()
+    await target.init()
+    await target.importAll(prepared.bundle, prepared.photos, prepared.thumbs)
+    expect(await target.getRoute('r1')).toMatchObject({ folder_id: null, hidden: false })
+    expect(await target.getFolders()).toEqual([])
+  })
+
+  it('round-trips folders and filed items through the ZIP', async () => {
+    const source = await seeded()
+    await source.saveFolder(buildFolder({ id: 'f1' }))
+    await source.saveRoute({ ...route, folder_id: 'f1', hidden: true })
+    const sink = memorySink()
+    await writeBackup(source, sink)
+
+    const prepared = await prepareImport(await readBackup(iterate(sink.chunks)), fakeThumb)
+    const target = new InMemoryStorageProvider()
+    await target.init()
+    await target.importAll(prepared.bundle, prepared.photos, prepared.thumbs)
+    expect((await target.getFolders()).map((f) => f.id)).toEqual(['f1'])
+    expect(await target.getRoute('r1')).toMatchObject({ folder_id: 'f1', hidden: true })
+  })
+
+  it('rejects metadata whose folders is not a list', async () => {
+    const zip = zipSync({
+      'manifest.json': strToU8(JSON.stringify({ bundle_version: BUNDLE_VERSION, app_version: 'x', exported_at: ts, photo_count: 0, total_size_bytes: 0 })),
+      'metadata.json': strToU8(JSON.stringify({ bundle_version: BUNDLE_VERSION, app_version: 'x', exported_at: ts, routes: [], tracks: [], waypoints: [], photos: [], tags: [], entity_tags: [], folders: 'nope' })),
+    })
+    await expect(readBackup(iterate([zip]))).rejects.toThrow(/folders/)
   })
 
   it('rejects metadata whose ates_areas is not a list', async () => {

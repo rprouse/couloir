@@ -13,11 +13,11 @@ const COMMIT = '10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7'
 const VIEWBOX = '0 -960 960 960'
 
 const NAMES = [
-  'arrow_downward', 'backpack', 'cabin', 'camping', 'cell_tower', 'cottage',
-  'dangerous', 'delete', 'directions_car', 'download', 'downhill_skiing',
+  'arrow_downward', 'backpack', 'cabin', 'camping', 'cell_tower', 'chevron_right', 'cottage',
+  'create_new_folder', 'dangerous', 'delete', 'directions_car', 'download', 'downhill_skiing',
   'edit', 'emergency', 'fence', 'flag', 'hiking', 'landscape', 'landslide', 'local_fire_department', 'local_parking',
-  'location_on', 'nordic_walking', 'photo_camera', 'route', 'severe_cold',
-  'sledding', 'snowing', 'snowshoeing', 'star', 'timer', 'visibility', 'warning',
+  'location_on', 'more_horiz', 'nordic_walking', 'photo_camera', 'route', 'severe_cold',
+  'sledding', 'snowing', 'snowshoeing', 'star', 'timer', 'visibility', 'visibility_off', 'warning',
   'water_drop',
 ]
 

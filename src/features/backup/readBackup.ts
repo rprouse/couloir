@@ -52,6 +52,10 @@ export async function readBackup(chunks: AsyncIterable<Uint8Array>): Promise<Par
   if (bundle.ates_areas !== undefined && !Array.isArray(bundle.ates_areas)) {
     throw new BackupFormatError(`The backup's metadata has an invalid "ates_areas".`)
   }
+  // Optional: v1/v2 backups predate folders.
+  if (bundle.folders !== undefined && !Array.isArray(bundle.folders)) {
+    throw new BackupFormatError(`The backup's metadata has an invalid "folders".`)
+  }
 
   const photos = new Map<string, Blob>()
   const thumbs = new Map<string, Blob>()

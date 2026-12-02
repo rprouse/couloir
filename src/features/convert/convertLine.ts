@@ -4,9 +4,10 @@ import { useTracksStore } from '../../store/tracks'
 import { now } from '../../utils/time'
 
 // A route and a track are the same line with different extras. Converting
-// keeps the id, geometry, source, stats, tags and created_at; the colour
-// becomes the new type's default, and fields the new type lacks are dropped
-// (a route's ATES and technical ratings, a track's times).
+// keeps the id, geometry, source, stats, tags, folder, map switch and
+// created_at; the colour becomes the new type's default, and fields the new
+// type lacks are dropped (a route's ATES and technical ratings, a track's
+// times).
 
 export function routeToTrack(route: Route): Track {
   return {
@@ -25,6 +26,8 @@ export function routeToTrack(route: Route): Track {
     moving_time_s: null,
     recorded_at: null,
     tags: route.tags,
+    folder_id: route.folder_id,
+    hidden: route.hidden,
     created_at: route.created_at,
     updated_at: now(),
   }
@@ -46,6 +49,8 @@ export function trackToRoute(track: Track): Route {
     elevation_gain_m: track.elevation_gain_m,
     elevation_loss_m: track.elevation_loss_m,
     tags: track.tags,
+    folder_id: track.folder_id,
+    hidden: track.hidden,
     created_at: track.created_at,
     updated_at: now(),
   }

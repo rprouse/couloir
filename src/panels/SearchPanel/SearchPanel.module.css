@@ -61,6 +61,13 @@
   border-color: var(--color-border);
 }
 
+.folder {
+  color: var(--color-text-dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .snippet,
 .subtle {
   color: var(--color-text-dim);

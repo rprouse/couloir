@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { storageContract, buildRoute, buildWaypoint } from '../src/storage/contract'
 import { SchemaVersionError } from '../src/storage/errors'
-import { SCHEMA_VERSION } from '../src/storage/migrations'
+import { MIGRATIONS, SCHEMA_VERSION } from '../src/storage/migrations'
 import { SqlStorageProvider } from '../src/storage/sqlProvider'
 import { NodeSqlBackend } from './nodeBackend'
 
@@ -63,6 +63,34 @@ describe('NodeSqlBackend', () => {
     await storage.saveWaypoint(buildWaypoint({ icon: 'cabin' }))
     await db.run(`UPDATE waypoints SET icon = 'not_an_icon' WHERE id = 'wp-1'`)
     expect((await storage.getWaypoint('wp-1'))?.icon).toBeNull()
+  })
+
+  it('upgrades a v4 database: existing items become Unfiled and visible', async () => {
+    // Build a v4 database by hand (migrations 1-4 only) holding one route, as
+    // an existing library would be before Phase 15. Migration 1 creates
+    // schema_version.
+    const raw = await backend()
+    await raw.init()
+    for (const m of MIGRATIONS.filter((m) => m.version <= 4)) await raw.run(m.sql)
+    await raw.run(`DELETE FROM schema_version`)
+    await raw.run(`INSERT INTO schema_version (version, applied_at) VALUES (4, 'then')`)
+    const legacy = buildRoute()
+    await raw.run(
+      `INSERT INTO routes (id, user_id, name, description, geojson, source_hash, source_filename,
+         color, ates, technical_difficulty, distance_m, elevation_gain_m, elevation_loss_m,
+         created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [legacy.id, legacy.user_id, legacy.name, legacy.description, JSON.stringify(legacy.geojson),
+        legacy.source_hash, legacy.source_filename, legacy.color, legacy.ates,
+        legacy.technical_difficulty, legacy.distance_m, legacy.elevation_gain_m,
+        legacy.elevation_loss_m, legacy.created_at, legacy.updated_at],
+    )
+    await raw.close()
+
+    const storage = new SqlStorageProvider(await backend())
+    await storage.init()
+    expect(await storage.getRoute(legacy.id)).toEqual(legacy)  // folder_id null, hidden false
+    await storage.close()
   })
 
   it('records the schema version and lays out the data directory', async () => {

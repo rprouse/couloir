@@ -4,7 +4,8 @@ import type { GeoJSONSource } from 'maplibre-gl'
 import { useMap } from '../../hooks/useMap'
 import { useTracksStore } from '../../store/tracks'
 import { useUiStore } from '../../store/ui'
-import { filterByTags } from '../../utils/tags'
+import { useFoldersStore } from '../../store/folders'
+import { hiddenFolderIds, selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { buildTracksGeoJson } from './tracksLayerData'
 import {
   TRACKS_LINE_LAYER_ID,
@@ -17,7 +18,8 @@ export function TracksLayer(): null {
   const map = useMap()
   const tracks = useTracksStore((s) => s.tracks)
   const tagFilter = useUiStore((s) => s.tagFilters.tracks)
-  const shown = useMemo(() => filterByTags(tracks, tagFilter), [tracks, tagFilter])
+  const hiddenFolders = useHiddenFolderIds()
+  const shown = useMemo(() => selectShown(tracks, hiddenFolders, tagFilter), [tracks, hiddenFolders, tagFilter])
   const visible = useUiStore((s) => s.layerVisibility.tracks)
 
   // (1) Add source and layer once the style is ready. addSource/addLayer
@@ -32,8 +34,9 @@ export function TracksLayer(): null {
 
     const install = () => {
       if (map.getSource(TRACKS_SOURCE_ID)) return
-      const initialTracks = filterByTags(
+      const initialTracks = selectShown(
         useTracksStore.getState().tracks,
+        hiddenFolderIds(useFoldersStore.getState().folders),
         useUiStore.getState().tagFilters.tracks,
       )
       const initialVisible = useUiStore.getState().layerVisibility.tracks

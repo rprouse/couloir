@@ -5,7 +5,8 @@ import { useMap } from '../../hooks/useMap'
 import { useWaypointsStore } from '../../store/waypoints'
 import { draftNumber, useUiStore, type PanelState } from '../../store/ui'
 import type { Waypoint } from '../../types'
-import { filterByTags } from '../../utils/tags'
+import { useFoldersStore } from '../../store/folders'
+import { hiddenFolderIds, selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { buildWaypointsGeoJson } from './waypointsLayerData'
 import { buildWaypointIcon } from './wpIcons'
 import { parseWaypointImageId } from '../../icons/waypointIcons'
@@ -49,12 +50,13 @@ export function WaypointsLayer(): null {
   const map = useMap()
   const waypoints = useWaypointsStore((s) => s.waypoints)
   const tagFilter = useUiStore((s) => s.tagFilters.waypoints)
+  const hiddenFolders = useHiddenFolderIds()
   const editingId = useUiStore((s) => editingWaypointId(s.panel))
   const draftLat = useUiStore((s) => (editingWaypointId(s.panel) ? draftNumber(s.panel, 'lat') : null))
   const draftLng = useUiStore((s) => (editingWaypointId(s.panel) ? draftNumber(s.panel, 'lng') : null))
   const shown = useMemo(
-    () => withDraftPosition(filterByTags(waypoints, tagFilter), editingId, draftLat, draftLng),
-    [waypoints, tagFilter, editingId, draftLat, draftLng],
+    () => withDraftPosition(selectShown(waypoints, hiddenFolders, tagFilter), editingId, draftLat, draftLng),
+    [waypoints, hiddenFolders, tagFilter, editingId, draftLat, draftLng],
   )
   const visible = useUiStore((s) => s.layerVisibility.waypoints)
 
@@ -88,8 +90,9 @@ export function WaypointsLayer(): null {
     const install = () => {
       if (map.getSource(WAYPOINTS_SOURCE_ID)) return
 
-      const initialWaypoints = filterByTags(
+      const initialWaypoints = selectShown(
         useWaypointsStore.getState().waypoints,
+        hiddenFolderIds(useFoldersStore.getState().folders),
         useUiStore.getState().tagFilters.waypoints,
       )
       const initialVisible = useUiStore.getState().layerVisibility.waypoints
@@ -157,9 +160,10 @@ export function WaypointsLayer(): null {
       // Live feedback: rebuild GeoJSON from the store + the in-flight point.
       const src = map.getSource(WAYPOINTS_SOURCE_ID)
       if (!src || src.type !== 'geojson') return
-      // Filtered so a drag doesn't briefly show waypoints hidden by the tag filter.
-      const wps = filterByTags(
+      // Filtered so a drag doesn't briefly show waypoints that are off the map.
+      const wps = selectShown(
         useWaypointsStore.getState().waypoints,
+        hiddenFolderIds(useFoldersStore.getState().folders),
         useUiStore.getState().tagFilters.waypoints,
       ).map((w) =>
         w.id === drag.current.id

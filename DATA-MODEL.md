@@ -24,6 +24,18 @@ export type WaypointCategory =
   | 'poi'
   | 'other'
 
+// Phase 15: a named group of routes, tracks, waypoints and photos, usually an
+// area. One level (no nesting); an item is in at most one folder.
+export interface Folder {
+  id: string           // uuid
+  user_id: string      // 'local' until there are multiple users
+  name: string
+  visible: boolean     // the folder's map switch
+  sort_order: number   // ascending; ties sort by name (ignoring case), then id
+  created_at: string
+  updated_at: string
+}
+
 export interface Tag {
   id: string           // uuid
   name: string
@@ -45,6 +57,8 @@ export interface Route {
   distance_m: number   // metres, derived from geometry
   elevation_gain_m: number
   elevation_loss_m: number
+  folder_id: string | null   // Phase 15: the folder it's filed in; null = Unfiled
+  hidden: boolean            // Phase 15: its own map switch (view state; setHidden leaves updated_at alone)
   tags: string[]       // array of tag ids; hydrated from entity_tags by storage layer
   created_at: string   // ISO 8601, set by app via new Date().toISOString()
   updated_at: string   // ISO 8601, set by app on every save
@@ -65,6 +79,8 @@ export interface Track {
   duration_s: number | null      // total elapsed time: last_ts - first_ts
   moving_time_s: number | null   // sum of inter-point dt where speed >= MOVING_SPEED_THRESHOLD_M_S
   recorded_at: string | null     // ISO 8601, from first GPX timestamp
+  folder_id: string | null   // Phase 15: the folder it's filed in; null = Unfiled
+  hidden: boolean            // Phase 15: its own map switch (view state; setHidden leaves updated_at alone)
   tags: string[]
   created_at: string
   updated_at: string
@@ -81,6 +97,8 @@ export interface Waypoint {
   category: WaypointCategory
   color: string | null       // overrides the category colour if set
   icon: WaypointIcon | null  // Material Symbol name; overrides the category icon if set
+  folder_id: string | null   // Phase 15: the folder it's filed in; null = Unfiled
+  hidden: boolean            // Phase 15: its own map switch (view state; setHidden leaves updated_at alone)
   tags: string[]
   created_at: string
   updated_at: string
@@ -105,6 +123,8 @@ export interface Photo {
   file_size_bytes: number
   taken_at: string | null
 
+  folder_id: string | null   // Phase 15: the folder it's filed in; null = Unfiled
+  hidden: boolean            // Phase 15: its own map switch (view state; setHidden leaves updated_at alone)
   tags: string[]
   created_at: string
   updated_at: string
@@ -114,7 +134,7 @@ export interface Photo {
 // is fixed at import.
 export type PhotoMetadataPatch = Partial<Pick<
   Photo,
-  'name' | 'description' | 'lat' | 'lng' | 'elevation_m' | 'bearing' | 'taken_at' | 'tags'
+  'name' | 'description' | 'lat' | 'lng' | 'elevation_m' | 'bearing' | 'taken_at' | 'tags' | 'folder_id'
 >>
 
 // ATES terrain ratings (Phase 12), imported from Avalanche Canada KMZ files.
@@ -152,7 +172,7 @@ export interface AtesArea {
 
 // Backup bundle — written as `metadata.json` inside the ZIP archive
 export interface ExportBundle {
-  bundle_version: number     // BUNDLE_VERSION (2); increment for breaking format changes
+  bundle_version: number     // BUNDLE_VERSION (3); increment for breaking format changes
   app_version: string        // for diagnostics
   exported_at: string        // ISO 8601
   routes: Route[]
@@ -162,6 +182,7 @@ export interface ExportBundle {
   tags: Tag[]
   entity_tags: EntityTagRow[] // serialised junction rows
   ates_areas?: AtesArea[]    // bundle v2; absent from v1 bundles, which restore with no areas
+  folders?: Folder[]         // bundle v3; absent from v1/v2 bundles, whose items restore Unfiled and visible
 }
 
 export interface EntityTagRow {
@@ -300,6 +321,22 @@ CREATE TABLE ates_areas (
   imported_at     TEXT NOT NULL,
   updated_at      TEXT NOT NULL
 );
+
+-- src/storage/migrations/5.sql (Phase 15)
+-- Folders and per-item map visibility.
+CREATE TABLE folders (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  visible     INTEGER NOT NULL DEFAULT 1,
+  sort_order  INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+-- On routes, tracks, waypoints and photos alike:
+ALTER TABLE routes ADD COLUMN folder_id TEXT REFERENCES folders(id) ON DELETE SET NULL;
+ALTER TABLE routes ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX idx_routes_folder ON routes(folder_id);
 ```
 
 **Notes**:
@@ -307,6 +344,8 @@ CREATE TABLE ates_areas (
 - No `photo_routes` or `photo_tracks` tables. Photos relate to routes and tracks visually, by spatial proximity on the map; there are no explicit links.
 - No `idx_waypoints_lat_lng` or `idx_photos_lat_lng` indexes. The current read pattern is "load all rows" and B-tree indexes on independent dimensions don't accelerate spatial queries. Re-introduce an `rtree` virtual table if viewport-based filtering is added later.
 - All timestamps are ISO 8601 strings, set by the app via `new Date().toISOString()` at insert and update time. There are no SQL `DEFAULT (datetime('now'))` defaults — a row inserted without explicit timestamps is a bug, not a fallback case.
+- `folder_id` is a real foreign key (`ON DELETE SET NULL`), so an item can only point at a folder that exists. `deleteFolder` also clears `folder_id` explicitly before deleting the row, and `importAll` files an item Unfiled when its folder is in neither the bundle nor the database.
+- `hidden` is view state: `setHidden` changes it without touching `updated_at`, so switching items on and off never wins a backup merge or looks like an edit.
 - `entity_tags` has a foreign key on `tag_id` (cleaned up automatically when a tag is deleted) but **no foreign key on `entity_id`** — it would have to span four tables. The storage layer is responsible for deleting matching `entity_tags` rows when an entity is deleted: each of `deleteRoute`/`deleteTrack`/`deleteWaypoint`/`deletePhoto` runs `DELETE FROM entity_tags WHERE entity_type = ? AND entity_id = ?` in the same transaction as the entity row delete.
 
 ---
@@ -449,6 +488,8 @@ Migration `2.sql` (Phase 5) collapses the photo subject/camera split into a sing
 Migration `3.sql` (Phase 10) adds the nullable `waypoints.icon` column. Existing rows get `NULL` and keep their category icon; ZIP bundles exported before it carry no `icon` key and import as `NULL`.
 
 Migration `4.sql` (Phase 12) adds the `ates_areas` table. The ZIP backup format goes to `BUNDLE_VERSION` 2 with an `ates_areas` list in `metadata.json`; version 1 bundles have no such key and restore without touching existing areas.
+
+Migration `5.sql` (Phase 15) adds the `folders` table and `folder_id` + `hidden` on all four entity tables; existing rows become Unfiled and visible. The ZIP format goes to `BUNDLE_VERSION` 3 with a `folders` list; v1/v2 bundles have no such key (nor `folder_id` / `hidden` on items) and restore Unfiled and visible.
 
 ---
 

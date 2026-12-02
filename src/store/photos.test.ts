@@ -16,6 +16,8 @@ const baseInput = {
   file_size_bytes: 1024,
   taken_at: null,
   tags: [],
+  folder_id: null,
+  hidden: false,
 } satisfies Omit<Photo, 'id' | 'created_at' | 'updated_at' | 'blob_ref'>
 
 describe('photos store', () => {

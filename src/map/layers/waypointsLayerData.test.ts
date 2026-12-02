@@ -13,6 +13,8 @@ const baseWaypoint = (over: Partial<Waypoint> = {}): Waypoint => ({
   color: null,
   icon: null,
   tags: [],
+  folder_id: null,
+  hidden: false,
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z',
   ...over,

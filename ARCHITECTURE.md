@@ -76,6 +76,7 @@ couloir/
 │   │   ├── photos.ts          # Photo slice
 │   │   ├── tags.ts            # Tag slice
 │   │   ├── atesAreas.ts       # Imported ATES areas: load, importFile, remove
+│   │   ├── folders.ts         # Folders: create, rename, switch, show only, move, remove; resolveImportFolderId
 │   │   └── ui.ts              # Panel state, placement state, layer toggles, etc.
 │   ├── icons/
 │   │   ├── waypointIcons.ts   # Waypoint icon catalogue, swatches, style resolution, marker image ids
@@ -198,6 +199,13 @@ export interface StorageProvider {
   saveAtesArea(area: AtesArea): Promise<void>   // insert or replace by id
   deleteAtesArea(id: string): Promise<void>
 
+  // Folders (Phase 15): one level; items point at a folder through folder_id (null = Unfiled)
+  getFolders(): Promise<Folder[]>               // sort_order, then name ignoring case, then id
+  saveFolder(folder: Folder): Promise<void>     // insert or replace by id
+  deleteFolder(id: string): Promise<void>       // its items become Unfiled, never deleted
+  // Map visibility: sets `hidden` on items of one type, leaving updated_at alone
+  setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void>
+
   // Backup
   exportAll(): Promise<{ bundle: ExportBundle; photos: Map<string, Blob>; thumbs: Map<string, Blob> }>
   importAll(bundle: ExportBundle, photos: Map<string, Blob>, thumbs: Map<string, Blob>): Promise<void>
@@ -258,6 +266,8 @@ One route per `StorageProvider` method. Writes return `204`; missing entities an
 | GET / PUT / DELETE | `/api/tags[/:id]` | |
 | GET / PUT / DELETE | `/api/ates-areas[/:id]` | list (with geometry) / upsert / delete |
 | PUT | `/api/entity-tags/:type/:id` | `{ tagIds }` |
+| GET / PUT / DELETE | `/api/folders[/:id]` | list / upsert / delete (items become Unfiled) |
+| PUT | `/api/hidden/:type` | `{ ids, hidden }`: set the map switch on items of one type |
 | POST | `/api/import` | backup restore: multipart `bundle` + `full:{id}` / `thumb:{id}` files |
 | GET | `/api/backup/db` | a fresh database snapshot as a download |
 
@@ -357,8 +367,8 @@ The error banner is dismissable but reappears if errors continue.
 
 Zustand is used for all application state. The store is divided into slices:
 
-- **routes, tracks, waypoints, photos, tags, atesAreas**: mirror the storage layer. Each slice loads on app startup, and mutations call through to the storage provider then update local state.
-- **ui**: panel state, placement state, layer visibility toggles, active basemap, terrain exaggeration, terrain overlay choice (off/slope/aspect/freezing) and its opacity, the ATES switch and its opacity, error banner state.
+- **routes, tracks, waypoints, photos, tags, atesAreas, folders**: mirror the storage layer. Each slice loads on app startup (and again after a restore), and mutations call through to the storage provider then update local state.
+- **ui**: panel state, placement state, layer visibility toggles, tag filters, the Layers tree's expanded groups and the "New items go to" folder (both per browser), active basemap, terrain exaggeration, terrain overlay choice (off/slope/aspect/freezing) and its opacity, the ATES switch and its opacity, error banner state.
 
 ### Panel and placement state
 
@@ -398,7 +408,24 @@ The map subscribes only to `PlacementState` (cursor and click handling). The det
 
 `ui.tagFilters` holds a list of tag IDs per layer (`routes`, `tracks`, `waypoints`, `photos`). An entity passes when it carries **any** of the selected tags (OR semantics); an empty list means no filter. Filtering runs in JS (`filterByTags`) before each layer builds its GeoJSON, not through MapLibre filter expressions. Deleting a tag prunes it from every filter.
 
-Global search ignores tag filters. Clicking a search result turns the entity's layer on if it is hidden, frames the entity on the map and opens its detail panel. A hit that is tag-filtered out still opens and is framed, but does not render on the map (accepted for the MVP).
+Global search ignores tag filters. Clicking a search result turns the entity's layer on if it is hidden, switches the item and its folder back on (`revealItem`), frames the entity on the map and opens its detail panel. A hit that is tag-filtered out still opens and is framed, but does not render on the map (accepted for the MVP).
+
+### Folders and map visibility
+
+Phase 15. Routes, tracks, waypoints and photos can be filed in one folder each (`folder_id`, null = Unfiled). Folders are one level deep. An item is drawn only when all of these hold:
+
+```
+category switch on (ui.layerVisibility, the layer's layout visibility)
+AND folder on (folder.visible; Unfiled is always on)
+AND item on (!item.hidden)
+AND passes the category's tag filter
+```
+
+The switches are independent: turning a folder off leaves its items' `hidden` flags alone, so turning it back on restores what was hidden item by item. `selectShown()` (`src/features/folders/visibility.ts`) applies the folder, item and tag conditions; every map layer and the Layers-tab counts use it, never `filterByTags` alone. `offMapReason()` gives the Layers tree the reason an item isn't drawn, broadest first (category, folder, item, tag).
+
+**Show all / Hide all** inside a folder (`src/features/folders/folderActions.ts`) write every item's own switch across all four types, ignoring tag filters and category switches, with one `setHidden` request per type. Show all also turns the folder on; Hide all leaves the folder's switch alone, so switching a few items back on shows just those. The tree offers them in each folder's menu, and inline while a folder is mixed.
+
+The Layers tab lists folders (then Unfiled) with their items (`src/panels/LayerPanel/FolderTree.tsx`): a map switch per folder and item, shown-of-total counts, and a menu with Rename, Zoom to folder, Show only this folder, Show/Hide all items, Move up/down and Delete. New items (GPX imports by any path, waypoints, photos) are filed into the "New items go to" folder, read through `resolveImportFolderId()`, which drops an id whose folder no longer exists so a save can't break the foreign key. Replacing a duplicate GPX keeps the existing item's folder.
 
 ### Global ESC key handler
 
@@ -515,7 +542,7 @@ PhotosLayer    → source: 'photos-source' (unclustered)
                  └── 'photos-dots'   (circle layer, blue with white ring, radius grows with zoom)
 ```
 
-Each layer uses a GeoJSON source. When data changes in the Zustand store, the layer updates the source data via `map.getSource(id).setData(geojson)`.
+Each layer uses a GeoJSON source. When data changes in the Zustand store, the layer updates the source data via `map.getSource(id).setData(geojson)`. The data is `selectShown(items, hiddenFolderIds, tagFilter)` (see Folders and map visibility); the category switch is the layer's own `visibility` layout property.
 
 Waypoint markers are drawn on demand. Each feature carries an `image` property naming its marker as `wp:<icon>:<HEX>` (e.g. `wp:cabin:22C55E`), from `resolveWaypointStyle()`: the waypoint's own `icon`/`color`, else its category's. The symbol layer's `icon-image` is `['get', 'image']`. When MapLibre meets an image it doesn't have, it fires `styleimagemissing`, and `WaypointsLayer` parses the id and registers a disc in that colour with the white Material Symbol glyph (`buildWaypointIcon`, drawn at 2× with `pixelRatio: 2`). Ids it didn't make are ignored. That covers every icon/colour combination without pre-registering them, and restores them after a basemap switch clears the style's images.
 
@@ -563,14 +590,14 @@ A backup is a single ZIP archive written via `fflate` (`src/features/backup`):
 ```
 couloir-backup-2026-05-05.zip
   manifest.json          — { bundle_version, app_version, exported_at, photo_count, total_size_bytes }
-  metadata.json          — ExportBundle (entities, tags, entity_tags rows, ATES areas)
+  metadata.json          — ExportBundle (entities, tags, entity_tags rows, ATES areas, folders)
   photos/{id}.jpg        — one full-size blob per photo
   photos/{id}_thumb.jpg  — one thumbnail per photo (regenerable on import if missing)
 ```
 
 **Export** builds `metadata.json` from the entity getters (`getRoutes()`, `getTags()`, …; the `entity_tags` rows are rebuilt from each entity's hydrated `tags`), then reads photos from storage one at a time and streams everything through `fflate.Zip`. JPEGs are stored, not deflated. The ZIP goes either to a File System Access writable (`showSaveFilePicker`, Chrome/Edge), so it streams straight to disk, or, in other browsers, into an in-memory `Blob` that downloads when the archive is complete.
 
-**Import** collects the picked file and reads it through the ZIP central directory with `fflate.unzipSync`, holding the extracted entries in memory because `importAll` takes `Map`s of every blob. It deliberately does not use the streaming `fflate.Unzip`: `fflate.Zip` writes every entry with a trailing data descriptor, and the streaming reader finds the end of such an entry by scanning for the descriptor's signature bytes, which can occur inside JPEG data and truncate a photo. Backups whose `bundle_version` is newer than `BUNDLE_VERSION` are rejected. `BUNDLE_VERSION` is 2: version 2 added `ates_areas`, which version 1 backups lack (they restore with existing areas untouched).
+**Import** collects the picked file and reads it through the ZIP central directory with `fflate.unzipSync`, holding the extracted entries in memory because `importAll` takes `Map`s of every blob. It deliberately does not use the streaming `fflate.Unzip`: `fflate.Zip` writes every entry with a trailing data descriptor, and the streaming reader finds the end of such an entry by scanning for the descriptor's signature bytes, which can occur inside JPEG data and truncate a photo. Backups whose `bundle_version` is newer than `BUNDLE_VERSION` are rejected. `BUNDLE_VERSION` is 3: version 2 added `ates_areas`, which version 1 backups lack (they restore with existing areas untouched); version 3 added `folders` plus `folder_id` and `hidden` on items, which older backups lack (their items restore Unfiled and visible). Folders merge before the items that reference them.
 
 `StorageProvider.exportAll()` remains (the dev console's `window.__couloir.exportAll` uses it), but the backup UI doesn't. Restore does go through `importAll()`, which `HttpStorageProvider` sends as one multipart `POST /api/import`; the server applies it with `SqlStorageProvider.importAll`.
 

@@ -35,6 +35,8 @@ export function installDevConsole(storage: StorageProvider): void {
         elevation_gain_m: 120,
         elevation_loss_m: 0,
         tags: [],
+        folder_id: null,
+        hidden: false,
         created_at: now,
         updated_at: now,
       }
@@ -60,6 +62,8 @@ export function installDevConsole(storage: StorageProvider): void {
         moving_time_s: 1700,
         recorded_at: now,
         tags: [],
+        folder_id: null,
+        hidden: false,
         created_at: now,
         updated_at: now,
       }
@@ -81,6 +85,8 @@ export function installDevConsole(storage: StorageProvider): void {
         color: null,
         icon: null,
         tags: [],
+        folder_id: null,
+        hidden: false,
         created_at: now,
         updated_at: now,
       }
@@ -114,6 +120,8 @@ export function installDevConsole(storage: StorageProvider): void {
         file_size_bytes: bytes.byteLength,
         taken_at: now,
         tags: [],
+        folder_id: null,
+        hidden: false,
         created_at: now,
         updated_at: now,
       }
