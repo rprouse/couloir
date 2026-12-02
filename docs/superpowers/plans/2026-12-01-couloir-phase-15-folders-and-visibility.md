@@ -102,7 +102,7 @@ index of the folder.
 - [x] 15.6 Library tree in the Layers tab
 - [x] 15.7 Filing items: forms, "New items go to", import paths
 - [x] 15.8 Search shows folders and reveals hidden items
-- [ ] 15.9 Docs
+- [x] 15.9 Docs
 - [ ] 15.10 Browser QA (user)
 
 ---
@@ -326,16 +326,16 @@ so neither task could pass alone.
 
 ### 15.9 Docs
 
-- [ ] `DATA-MODEL.md`: `Folder`, new entity fields, migration 5 SQL, bundle v3.
-- [ ] `ARCHITECTURE.md`: interface additions, `/api/folders` and
+- [x] `DATA-MODEL.md`: `Folder`, new entity fields, migration 5 SQL, bundle v3.
+- [x] `ARCHITECTURE.md`: interface additions, `/api/folders` and
       `/api/hidden/:type`, the visibility model and `selectShown`, the folders
       store.
-- [ ] `SPEC.md`: Folders section under Layer System, and the visibility rules.
-- [ ] `AGENTS.md`: under Key Conventions, a line saying map layers and counts
+- [x] `SPEC.md`: Folders section under Layer System, and the visibility rules.
+- [x] `AGENTS.md`: under Key Conventions, a line saying map layers and counts
       must use `selectShown` (never `filterByTags` alone), and that `setHidden`
       doesn't bump `updated_at`.
-- [ ] `README.md` if it lists features.
-- [ ] `TASKS.md` progress ticks.
+- [x] `README.md` if it lists features.
+- [x] `TASKS.md` progress ticks.
 
 ### 15.10 Browser QA (user)
 

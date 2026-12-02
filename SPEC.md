@@ -52,6 +52,15 @@ A geolocated photograph for recon photography: photos taken from across the vall
 
 All four data types are rendered as distinct map layers. Each layer can be toggled on or off independently. Layers can be filtered by tag. The layer panel shows item counts per layer.
 
+### Folders
+
+- Routes, tracks, waypoints and photos can be filed in named folders, usually one per area. One level (no nesting); each item is in at most one folder, or Unfiled.
+- Every folder and every item has its own map switch. An item shows on the map only when its layer, its folder and its own switch are all on and it passes the tag filter. Turning a folder off and on again keeps the items that were switched off one by one.
+- **Show all** and **Hide all** inside a folder switch every item in it on or off (all four types). Show all also turns the folder on; Hide all leaves the folder on, so you can switch everything off and then pick a few. They appear in the folder's menu, and inside the folder whenever some of its items are hidden.
+- The Layers tab lists folders, then Unfiled, with shown-of-total counts. Each folder's menu: Rename, Zoom to folder, Show only this folder, Show all items, Hide all items, Move up/down, Delete. Deleting a folder moves its items to Unfiled.
+- New items (GPX imports, waypoints, photos) go into the "New items go to" folder chosen in the Layers tab (remembered per browser). Every detail panel shows the folder and can change it, including creating a new folder inline.
+- Folder and item switches are stored in the library, so every device shows the same map. Folders are included in the ZIP backup.
+
 - Routes - rendered as colored polylines with direction indicators
 - Tracks - rendered as colored polylines, visually distinct from routes
 - Waypoints - rendered as categorized icons/markers
@@ -125,7 +134,7 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 
 ### Search and Filter
 
-- Global search across names and descriptions of all entity types
+- Global search across names and descriptions of all entity types. Results show their folder; opening a result that is switched off (or whose folder is off) puts it back on the map
 - Filter any layer by one or more tags
 - Tags are user-defined, color-coded, and shared across entity types
 

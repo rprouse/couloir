@@ -53,6 +53,7 @@ Couloir is **self-hosted and single-user**. A small server, one Docker container
 ### Organising
 
 - **Tags** with colours, shared across routes, tracks, waypoints and photos. Rename or delete a tag in Settings and every entity follows.
+- **Folders** group routes, tracks, waypoints and photos by area. Switch a whole folder or a single item off the map to declutter it; Show all / Hide all flip everything in a folder at once.
 - **Layers** toggle independently, show item counts, and filter by tag.
 - **Search** across names and descriptions of everything, grouped by type. Clicking a result flies the map there.
 
@@ -139,10 +140,10 @@ All data access goes through a single `StorageProvider` interface (`src/storage/
 server/           Hono API + static serving, node:sqlite backend, daily backups, dev middleware
 src/
 ├── storage/      StorageProvider interface; HTTP, SQL and in-memory implementations; migrations
-├── store/        Zustand slices (routes, tracks, waypoints, photos, tags, settings, ui)
+├── store/        Zustand slices (routes, tracks, waypoints, photos, tags, folders, settings, ui)
 ├── map/          MapView, one component per layer, placement + controls
 ├── panels/       Sidebar, Layer/Search/Settings panels, Detail panel (view/edit/create)
-├── features/     GPX import, photo import, ATES import, route ↔ track conversion, tags, search, backup
+├── features/     GPX import, photo import, ATES import, route ↔ track conversion, folders, tags, search, backup
 ├── components/   Shared UI (TagPicker, CompassRose, ElevationProfile, …)
 ├── hooks/, utils/, types/
 └── dev/          window.__couloir console helpers (dev builds only)
