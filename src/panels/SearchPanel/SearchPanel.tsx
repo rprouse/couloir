@@ -7,6 +7,9 @@ import { usePhotosStore } from '../../store/photos'
 import { useUiStore, type LayerKey } from '../../store/ui'
 import { searchEntities, type SearchHit } from '../../features/search/search'
 import { flyToAndOpen } from '../../map/entityTarget'
+import { useFoldersStore } from '../../store/folders'
+import { revealItem } from '../../features/folders/folderActions'
+import { debug } from '../../utils/debug'
 import type { EntityType } from '../../types'
 
 const GROUPS: ReadonlyArray<{ type: EntityType; label: string; layer: LayerKey }> = [
@@ -29,9 +32,15 @@ export function SearchPanel(): JSX.Element {
   )
   const total = results ? GROUPS.reduce((n, g) => n + results[g.type].length, 0) : 0
 
+  const folders = useFoldersStore((s) => s.folders)
+  const folderName = (id: string | null) => (id === null ? null : folders.find((f) => f.id === id)?.name ?? null)
+
+  // Opening a result puts it on the map: its layer, its folder and its own
+  // switch are turned on as needed.
   const open = (hit: SearchHit, layer: LayerKey) => {
     const ui = useUiStore.getState()
     if (!ui.layerVisibility[layer]) ui.toggleLayer(layer)
+    revealItem(hit.type, hit.id).catch((err: unknown) => debug('reveal failed', err))
     flyToAndOpen(hit.type, hit.id)
   }
 
@@ -60,6 +69,9 @@ export function SearchPanel(): JSX.Element {
                 <li key={hit.id}>
                   <button type="button" className={styles.hit} onClick={() => open(hit, g.layer)}>
                     <span>{hit.name}</span>
+                    {folderName(hit.folder_id) && (
+                      <span className={styles.folder}>{folderName(hit.folder_id)}</span>
+                    )}
                     {hit.snippet && <span className={styles.snippet}>{hit.snippet}</span>}
                   </button>
                 </li>

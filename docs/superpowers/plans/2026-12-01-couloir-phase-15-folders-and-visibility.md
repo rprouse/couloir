@@ -101,7 +101,7 @@ index of the folder.
 - [x] 15.5 Folders store, visibility selectors, map layers
 - [x] 15.6 Library tree in the Layers tab
 - [x] 15.7 Filing items: forms, "New items go to", import paths
-- [ ] 15.8 Search shows folders and reveals hidden items
+- [x] 15.8 Search shows folders and reveals hidden items
 - [ ] 15.9 Docs
 - [ ] 15.10 Browser QA (user)
 
@@ -316,11 +316,13 @@ so neither task could pass alone.
 
 ### 15.8 Search shows folders and reveals hidden items
 
-- [ ] Search results show the folder name (subtle text) next to the item.
-- [ ] `SearchPanel.open`: if the hit is hidden, call that store's
+- [x] Search results show the folder name (subtle text) next to the item.
+- [x] `SearchPanel.open`: if the hit is hidden, call that store's
       `setHidden([id], false)`; if its folder is off, `setVisible(folderId, true)`.
       Keep the existing category-switch behaviour.
-- [ ] Tests for both reveal cases.
+- [x] Tests for both reveal cases.
+- [x] As built: `revealItem(type, id)` in `folderActions.ts`; search hits
+      carry `folder_id`.
 
 ### 15.9 Docs
 

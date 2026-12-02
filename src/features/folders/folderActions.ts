@@ -1,3 +1,4 @@
+import type { EntityType } from '../../types'
 import { useFoldersStore } from '../../store/folders'
 import { usePhotosStore } from '../../store/photos'
 import { useRoutesStore } from '../../store/routes'
@@ -28,6 +29,32 @@ async function setHiddenInFolder(folderId: string | null, hidden: boolean): Prom
 export async function showAllInFolder(folderId: string | null): Promise<void> {
   await setHiddenInFolder(folderId, false)
   if (folderId !== null) await useFoldersStore.getState().setVisible(folderId, true)
+}
+
+/**
+ * Put one item back on the map: switch it on, and turn its folder on if the
+ * folder is off. Used when Search opens an item the user had hidden.
+ */
+export async function revealItem(type: EntityType, id: string): Promise<void> {
+  const item = findItem(type, id)
+  if (!item) return
+  if (item.hidden) {
+    const store = { route: useRoutesStore, track: useTracksStore, waypoint: useWaypointsStore, photo: usePhotosStore }[type]
+    await store.getState().setHidden([id], false)
+  }
+  const folderId = item.folder_id
+  if (folderId !== null && useFoldersStore.getState().folders.some((f) => f.id === folderId && !f.visible)) {
+    await useFoldersStore.getState().setVisible(folderId, true)
+  }
+}
+
+function findItem(type: EntityType, id: string): { hidden: boolean; folder_id: string | null } | undefined {
+  switch (type) {
+    case 'route': return useRoutesStore.getState().routes.find((e) => e.id === id)
+    case 'track': return useTracksStore.getState().tracks.find((e) => e.id === id)
+    case 'waypoint': return useWaypointsStore.getState().waypoints.find((e) => e.id === id)
+    case 'photo': return usePhotosStore.getState().photos.find((e) => e.id === id)
+  }
 }
 
 export async function hideAllInFolder(folderId: string | null): Promise<void> {

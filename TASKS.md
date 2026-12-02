@@ -148,7 +148,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 15.5 Folders store, visibility selectors, map layers
 - [x] 15.6 Library tree in the Layers tab (folder/item switches, Show all / Hide all, Show only, Zoom, Rename, Delete)
 - [x] 15.7 Filing items: folder field in forms, "New items go to", import paths
-- [ ] 15.8 Search shows folders and reveals hidden items
+- [x] 15.8 Search shows folders and reveals hidden items
 - [ ] 15.9 Docs
 - [ ] 15.10 Browser QA
 

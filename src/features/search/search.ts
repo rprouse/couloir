@@ -4,6 +4,7 @@ interface Searchable {
   id: string
   name: string
   description: string
+  folder_id?: string | null
 }
 
 export interface SearchHit {
@@ -12,6 +13,7 @@ export interface SearchHit {
   name: string
   // Excerpt shown when the match is only in the description.
   snippet: string | null
+  folder_id: string | null
 }
 
 export type SearchResults = Record<EntityType, SearchHit[]>
@@ -48,6 +50,7 @@ function match(type: EntityType, items: Searchable[], terms: string[]): SearchHi
       name: item.name,
       inName,
       snippet: terms.every((t) => name.includes(t)) ? null : snippet(item.description, terms),
+      folder_id: item.folder_id ?? null,
     })
   }
   hits.sort((a, b) => Number(b.inName) - Number(a.inName) || a.name.localeCompare(b.name))
