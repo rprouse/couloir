@@ -40,7 +40,7 @@ button in the detail panels.
 - [x] 16.1 `moveToFolder` and the Move menu on tree rows
 - [x] 16.2 Drag and drop between folders
 - [x] 16.3 Folder picker that saves in the detail panels' view mode
-- [ ] 16.4 Docs
+- [x] 16.4 Docs
 - [ ] 16.5 Browser QA (user)
 
 ---
@@ -95,7 +95,7 @@ button in the detail panels.
 
 ### 16.4 Docs
 
-- [ ] SPEC.md (Folders), ARCHITECTURE.md ("Folders and map visibility"),
+- [x] SPEC.md (Folders), ARCHITECTURE.md ("Folders and map visibility"),
       README if it describes filing, TASKS.md.
 
 ### 16.5 Browser QA (user)
