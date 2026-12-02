@@ -18,6 +18,56 @@ import type { SqlBackend, SqlOp, SqlRow, SqlValue } from './sqlBackend'
 // StorageProvider over any SqlBackend. All of Couloir's SQL lives here; the
 // server's node:sqlite backend (server/nodeBackend.ts) only supplies the
 // connection and blob I/O.
+// Full-row inserts, shared by the save methods and importAll. Each column list
+// must match its *ToRow() serializer exactly. INSERT OR REPLACE rewrites every
+// column, so a column missing here would be reset on every save.
+const insertSql = (table: string, columns: readonly string[]): string =>
+  `INSERT OR REPLACE INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`
+
+// Phase 15 filing columns, appended to every entity table.
+const FILING_COLUMNS = ['folder_id', 'hidden'] as const
+
+const INSERT_ROUTE_SQL = insertSql('routes', [
+  'id', 'user_id', 'name', 'description', 'geojson',
+  'source_hash', 'source_filename', 'color',
+  'ates', 'technical_difficulty',
+  'distance_m', 'elevation_gain_m', 'elevation_loss_m',
+  'created_at', 'updated_at', ...FILING_COLUMNS,
+])
+const INSERT_TRACK_SQL = insertSql('tracks', [
+  'id', 'user_id', 'name', 'description', 'geojson',
+  'source_hash', 'source_filename', 'color',
+  'distance_m', 'elevation_gain_m', 'elevation_loss_m',
+  'duration_s', 'moving_time_s', 'recorded_at',
+  'created_at', 'updated_at', ...FILING_COLUMNS,
+])
+const INSERT_WAYPOINT_SQL = insertSql('waypoints', [
+  'id', 'user_id', 'name', 'description',
+  'lat', 'lng', 'elevation_m',
+  'category', 'color', 'icon',
+  'created_at', 'updated_at', ...FILING_COLUMNS,
+])
+const INSERT_PHOTO_SQL = insertSql('photos', [
+  'id', 'user_id', 'name', 'description',
+  'lat', 'lng', 'elevation_m', 'bearing',
+  'blob_ref',
+  'width', 'height', 'file_size_bytes',
+  'taken_at',
+  'created_at', 'updated_at', ...FILING_COLUMNS,
+])
+
+// Bundles from before migration 5 have no folder_id / hidden keys.
+function filingToRow(e: { folder_id?: string | null; hidden?: boolean }): SqlValue[] {
+  return [e.folder_id ?? null, e.hidden ? 1 : 0]
+}
+
+function filingFromRow(row: SqlRow): { folder_id: string | null; hidden: boolean } {
+  return {
+    folder_id: (row.folder_id as string | null) ?? null,
+    hidden:    Number(row.hidden) === 1,
+  }
+}
+
 export class SqlStorageProvider implements StorageProvider {
   // Track the state so close() is safely idempotent.
   private closed = false
@@ -56,13 +106,7 @@ export class SqlStorageProvider implements StorageProvider {
   async saveRoute(route: Route): Promise<void> {
     const ops: SqlOp[] = [
       {
-        sql: `INSERT OR REPLACE INTO routes (
-                id, user_id, name, description, geojson,
-                source_hash, source_filename, color,
-                ates, technical_difficulty,
-                distance_m, elevation_gain_m, elevation_loss_m,
-                created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        sql: INSERT_ROUTE_SQL,
         params: this.routeToRow(route),
       },
       ...this.replaceTagsOps('route', route.id, route.tags),
@@ -110,13 +154,7 @@ export class SqlStorageProvider implements StorageProvider {
   async saveTrack(track: Track): Promise<void> {
     const ops: SqlOp[] = [
       {
-        sql: `INSERT OR REPLACE INTO tracks (
-                id, user_id, name, description, geojson,
-                source_hash, source_filename, color,
-                distance_m, elevation_gain_m, elevation_loss_m,
-                duration_s, moving_time_s, recorded_at,
-                created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        sql: INSERT_TRACK_SQL,
         params: this.trackToRow(track),
       },
       ...this.replaceTagsOps('track', track.id, track.tags),
@@ -164,12 +202,7 @@ export class SqlStorageProvider implements StorageProvider {
   async saveWaypoint(waypoint: Waypoint): Promise<void> {
     const ops: SqlOp[] = [
       {
-        sql: `INSERT OR REPLACE INTO waypoints (
-                id, user_id, name, description,
-                lat, lng, elevation_m,
-                category, color, icon,
-                created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        sql: INSERT_WAYPOINT_SQL,
         params: this.waypointToRow(waypoint),
       },
       ...this.replaceTagsOps('waypoint', waypoint.id, waypoint.tags),
@@ -229,14 +262,7 @@ export class SqlStorageProvider implements StorageProvider {
     try {
       await this.db.tx([
         {
-          sql: `INSERT OR REPLACE INTO photos (
-                  id, user_id, name, description,
-                  lat, lng, elevation_m, bearing,
-                  blob_ref,
-                  width, height, file_size_bytes,
-                  taken_at,
-                  created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          sql: INSERT_PHOTO_SQL,
           params: this.photoToRow(photo),
         },
         ...this.replaceTagsOps('photo', photo.id, photo.tags),
@@ -262,12 +288,12 @@ export class SqlStorageProvider implements StorageProvider {
         sql: `UPDATE photos
                  SET name = ?, description = ?,
                      lat = ?, lng = ?, elevation_m = ?, bearing = ?,
-                     taken_at = ?, updated_at = ?
+                     taken_at = ?, folder_id = ?, updated_at = ?
                WHERE id = ?`,
         params: [
           photo.name, photo.description,
           photo.lat, photo.lng, photo.elevation_m, photo.bearing,
-          photo.taken_at, photo.updated_at,
+          photo.taken_at, photo.folder_id ?? null, photo.updated_at,
           photo.id,
         ],
       },
@@ -477,13 +503,7 @@ export class SqlStorageProvider implements StorageProvider {
       const existingTs = currentRoutes.get(r.id)
       if (existingTs !== undefined && r.updated_at <= existingTs) continue
       ops.push({
-        sql: `INSERT OR REPLACE INTO routes (
-                id, user_id, name, description, geojson,
-                source_hash, source_filename, color,
-                ates, technical_difficulty,
-                distance_m, elevation_gain_m, elevation_loss_m,
-                created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        sql: INSERT_ROUTE_SQL,
         params: this.routeToRow(r),
       })
     }
@@ -493,13 +513,7 @@ export class SqlStorageProvider implements StorageProvider {
       const existingTs = currentTracks.get(t.id)
       if (existingTs !== undefined && t.updated_at <= existingTs) continue
       ops.push({
-        sql: `INSERT OR REPLACE INTO tracks (
-                id, user_id, name, description, geojson,
-                source_hash, source_filename, color,
-                distance_m, elevation_gain_m, elevation_loss_m,
-                duration_s, moving_time_s, recorded_at,
-                created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        sql: INSERT_TRACK_SQL,
         params: this.trackToRow(t),
       })
     }
@@ -509,12 +523,7 @@ export class SqlStorageProvider implements StorageProvider {
       const existingTs = currentWaypoints.get(w.id)
       if (existingTs !== undefined && w.updated_at <= existingTs) continue
       ops.push({
-        sql: `INSERT OR REPLACE INTO waypoints (
-                id, user_id, name, description,
-                lat, lng, elevation_m,
-                category, color, icon,
-                created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        sql: INSERT_WAYPOINT_SQL,
         params: this.waypointToRow(w),
       })
     }
@@ -524,14 +533,7 @@ export class SqlStorageProvider implements StorageProvider {
       const existingTs = currentPhotos.get(p.id)
       if (existingTs !== undefined && p.updated_at <= existingTs) continue
       ops.push({
-        sql: `INSERT OR REPLACE INTO photos (
-                id, user_id, name, description,
-                lat, lng, elevation_m, bearing,
-                blob_ref,
-                width, height, file_size_bytes,
-                taken_at,
-                created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        sql: INSERT_PHOTO_SQL,
         params: this.photoToRow(p),
       })
     }
@@ -578,6 +580,7 @@ export class SqlStorageProvider implements StorageProvider {
       r.ates, r.technical_difficulty,
       r.distance_m, r.elevation_gain_m, r.elevation_loss_m,
       r.created_at, r.updated_at,
+      ...filingToRow(r),
     ]
   }
 
@@ -596,6 +599,7 @@ export class SqlStorageProvider implements StorageProvider {
       distance_m:           Number(row.distance_m),
       elevation_gain_m:     Number(row.elevation_gain_m),
       elevation_loss_m:     Number(row.elevation_loss_m),
+      ...filingFromRow(row),
       tags,
       created_at:           row.created_at as string,
       updated_at:           row.updated_at as string,
@@ -612,6 +616,7 @@ export class SqlStorageProvider implements StorageProvider {
       t.duration_s, t.moving_time_s,
       t.recorded_at,
       t.created_at, t.updated_at,
+      ...filingToRow(t),
     ]
   }
 
@@ -631,6 +636,7 @@ export class SqlStorageProvider implements StorageProvider {
       duration_s:       row.duration_s === null ? null : Number(row.duration_s),
       moving_time_s:    row.moving_time_s === null ? null : Number(row.moving_time_s),
       recorded_at:      (row.recorded_at as string | null) ?? null,
+      ...filingFromRow(row),
       tags,
       created_at:       row.created_at as string,
       updated_at:       row.updated_at as string,
@@ -645,6 +651,7 @@ export class SqlStorageProvider implements StorageProvider {
       // ?? null: bundles exported before migration 3 have no icon key.
       w.icon ?? null,
       w.created_at, w.updated_at,
+      ...filingToRow(w),
     ]
   }
 
@@ -660,6 +667,7 @@ export class SqlStorageProvider implements StorageProvider {
       category:    row.category as Waypoint['category'],
       color:       (row.color as string | null) ?? null,
       icon:        isWaypointIcon(row.icon) ? row.icon : null,
+      ...filingFromRow(row),
       tags,
       created_at:  row.created_at as string,
       updated_at:  row.updated_at as string,
@@ -674,6 +682,7 @@ export class SqlStorageProvider implements StorageProvider {
       p.width, p.height, p.file_size_bytes,
       p.taken_at,
       p.created_at, p.updated_at,
+      ...filingToRow(p),
     ]
   }
 
@@ -692,6 +701,7 @@ export class SqlStorageProvider implements StorageProvider {
       height:             Number(row.height),
       file_size_bytes:    Number(row.file_size_bytes),
       taken_at:           (row.taken_at as string | null) ?? null,
+      ...filingFromRow(row),
       tags,
       created_at:         row.created_at as string,
       updated_at:         row.updated_at as string,

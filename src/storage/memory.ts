@@ -20,6 +20,12 @@ import type { StorageProvider } from './interface'
 // thumbs; Task 2.4: tags). Declaring fields only once they're actually read
 // keeps `noUnusedLocals` happy without resorting to a placeholder `close()`
 // body that touches everything.
+// Bundles from before migration 5 have no folder_id / hidden keys; they import
+// Unfiled and visible, matching SqlStorageProvider.
+function withFiling<T extends { folder_id: string | null; hidden: boolean }>(e: T): T {
+  return { ...e, folder_id: e.folder_id ?? null, hidden: e.hidden ?? false }
+}
+
 export class InMemoryStorageProvider implements StorageProvider {
   private routes = new Map<string, Route>()
   private tracks = new Map<string, Track>()
@@ -276,25 +282,25 @@ export class InMemoryStorageProvider implements StorageProvider {
     for (const r of bundle.routes) {
       const existing = this.routes.get(r.id)
       if (!existing || isNewer(r.updated_at, existing.updated_at)) {
-        this.routes.set(r.id, JSON.parse(JSON.stringify(r)) as Route)
+        this.routes.set(r.id, withFiling(JSON.parse(JSON.stringify(r)) as Route))
       }
     }
     for (const t of bundle.tracks) {
       const existing = this.tracks.get(t.id)
       if (!existing || isNewer(t.updated_at, existing.updated_at)) {
-        this.tracks.set(t.id, JSON.parse(JSON.stringify(t)) as Track)
+        this.tracks.set(t.id, withFiling(JSON.parse(JSON.stringify(t)) as Track))
       }
     }
     for (const w of bundle.waypoints) {
       const existing = this.waypoints.get(w.id)
       if (!existing || isNewer(w.updated_at, existing.updated_at)) {
-        this.waypoints.set(w.id, cloneWaypoint(w))
+        this.waypoints.set(w.id, withFiling(cloneWaypoint(w)))
       }
     }
     for (const p of bundle.photos) {
       const existing = this.photos.get(p.id)
       if (!existing || isNewer(p.updated_at, existing.updated_at)) {
-        this.photos.set(p.id, JSON.parse(JSON.stringify(p)) as Photo)
+        this.photos.set(p.id, withFiling(JSON.parse(JSON.stringify(p)) as Photo))
       }
     }
 

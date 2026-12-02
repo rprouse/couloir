@@ -13,11 +13,13 @@ const route: Route = {
   geojson: { type: 'LineString', coordinates: [[-116, 49.5, 1500], [-116.01, 49.51, 1600]] },
   source_hash: 'h', source_filename: null, color: '#E05C2A', ates: null, technical_difficulty: null,
   distance_m: 1, elevation_gain_m: 100, elevation_loss_m: 0, tags: ['t1'], created_at: ts, updated_at: ts,
+  folder_id: null, hidden: false,
 }
 const photo: Photo = {
   id: 'p1', user_id: 'local', name: 'IMG', description: '', lat: 49.5, lng: -116, elevation_m: null,
   bearing: 90, blob_ref: 'photos/p1.jpg', width: 10, height: 10, file_size_bytes: 4, taken_at: null,
   tags: [], created_at: ts, updated_at: ts,
+  folder_id: null, hidden: false,
 }
 
 async function seeded(): Promise<InMemoryStorageProvider> {

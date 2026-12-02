@@ -17,6 +17,8 @@ const line = {
   elevation_gain_m: 1,
   elevation_loss_m: 0,
   tags: [],
+  folder_id: null,
+  hidden: false,
   created_at: '',
   updated_at: '',
 }
@@ -44,7 +46,7 @@ describe('GPX export', () => {
   it('writes a waypoint as a wpt with elevation and category', () => {
     const wp: Waypoint = {
       id: 'w1', user_id: 'local', name: 'Col', description: '', lat: 49.5, lng: -116,
-      elevation_m: 2400, category: 'summit', color: null, icon: null, tags: [],
+      elevation_m: 2400, category: 'summit', color: null, icon: null, tags: [], folder_id: null, hidden: false,
       created_at: '', updated_at: '',
     }
     const doc = new DOMParser().parseFromString(waypointToGpx(wp), 'application/xml')

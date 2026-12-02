@@ -14,6 +14,7 @@ const input = {
   lat: 49.46, lng: -115.08, elevation_m: 1835, bearing: 120,
   width: 4096, height: 3072, file_size_bytes: 4,
   taken_at: new Date(2026, 1, 14, 9, 31).toISOString(), tags: [],
+  folder_id: null, hidden: false,
 } satisfies Omit<Photo, 'id' | 'created_at' | 'updated_at' | 'blob_ref'>
 
 let photo: Photo

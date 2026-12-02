@@ -173,6 +173,8 @@ function toRouteInput(parsed: ParsedGpx, hash: string): NewRouteInput {
     elevation_gain_m: parsed.elevation_gain_m,
     elevation_loss_m: parsed.elevation_loss_m,
     tags: [],
+    folder_id: null,
+    hidden: false,
   }
 }
 
@@ -193,6 +195,8 @@ function toTrackInput(parsed: ParsedGpx, hash: string): NewTrackInput {
     moving_time_s: parsed.moving_time_s,
     recorded_at: parsed.recorded_at,
     tags: [],
+    folder_id: null,
+    hidden: false,
   }
 }
 

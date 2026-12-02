@@ -20,6 +20,8 @@ const baseInput = {
   elevation_gain_m: 0,
   elevation_loss_m: 0,
   tags: [],
+  folder_id: null,
+  hidden: false,
 } satisfies Omit<Route, 'id' | 'created_at' | 'updated_at'>
 
 describe('routes store', () => {

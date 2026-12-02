@@ -75,6 +75,8 @@ export function PhotoCreate(): JSX.Element {
           height: pending.height,
           file_size_bytes: pending.blob.size,
           tags,
+          folder_id: null,
+          hidden: false,
         },
         pending.blob,
         pending.thumb,

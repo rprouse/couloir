@@ -21,6 +21,8 @@ const baseInput = {
   moving_time_s: null,
   recorded_at: null,
   tags: [],
+  folder_id: null,
+  hidden: false,
 } satisfies Omit<Track, 'id' | 'created_at' | 'updated_at'>
 
 describe('tracks store', () => {

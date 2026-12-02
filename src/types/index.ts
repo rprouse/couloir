@@ -30,6 +30,18 @@ export interface LineStringZ {
   coordinates: Array<[number, number, number]>
 }
 
+// Phase 15: a named group of routes, tracks, waypoints and photos (usually an
+// area). One level, no nesting; an item is in at most one folder.
+export interface Folder {
+  id: string           // uuid
+  user_id: string      // 'local' until there are multiple users
+  name: string
+  visible: boolean     // the folder's map switch
+  sort_order: number   // ascending; ties sort by name
+  created_at: string
+  updated_at: string
+}
+
 export interface Tag {
   id: string           // uuid
   name: string
@@ -51,6 +63,11 @@ export interface Route {
   distance_m: number
   elevation_gain_m: number
   elevation_loss_m: number
+  // Phase 15: the folder the item is filed in (null = Unfiled) and its own
+  // map switch. `hidden` is view state: StorageProvider.setHidden changes it
+  // without touching updated_at.
+  folder_id: string | null
+  hidden: boolean
   tags: string[]
   created_at: string
   updated_at: string
@@ -71,6 +88,11 @@ export interface Track {
   duration_s: number | null
   moving_time_s: number | null
   recorded_at: string | null
+  // Phase 15: the folder the item is filed in (null = Unfiled) and its own
+  // map switch. `hidden` is view state: StorageProvider.setHidden changes it
+  // without touching updated_at.
+  folder_id: string | null
+  hidden: boolean
   tags: string[]
   created_at: string
   updated_at: string
@@ -87,6 +109,11 @@ export interface Waypoint {
   category: WaypointCategory
   color: string | null       // overrides the category colour if set
   icon: WaypointIcon | null  // overrides the category icon if set
+  // Phase 15: the folder the item is filed in (null = Unfiled) and its own
+  // map switch. `hidden` is view state: StorageProvider.setHidden changes it
+  // without touching updated_at.
+  folder_id: string | null
+  hidden: boolean
   tags: string[]
   created_at: string
   updated_at: string
@@ -111,6 +138,11 @@ export interface Photo {
   file_size_bytes: number
   taken_at: string | null
 
+  // Phase 15: the folder the item is filed in (null = Unfiled) and its own
+  // map switch. `hidden` is view state: StorageProvider.setHidden changes it
+  // without touching updated_at.
+  folder_id: string | null
+  hidden: boolean
   tags: string[]
   created_at: string
   updated_at: string
@@ -120,7 +152,7 @@ export interface Photo {
 // is fixed at import.
 export type PhotoMetadataPatch = Partial<Pick<
   Photo,
-  'name' | 'description' | 'lat' | 'lng' | 'elevation_m' | 'bearing' | 'taken_at' | 'tags'
+  'name' | 'description' | 'lat' | 'lng' | 'elevation_m' | 'bearing' | 'taken_at' | 'tags' | 'folder_id'
 >>
 
 // EXIF fields Couloir reads at import (src/utils/exif.ts). Any of them can be

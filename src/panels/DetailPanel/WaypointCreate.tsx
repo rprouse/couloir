@@ -90,6 +90,8 @@ export function WaypointCreate(): JSX.Element {
         color: color === '' ? null : color,
         icon,
         tags,
+        folder_id: null,
+        hidden: false,
       })
       openEntity('waypoint', wp.id)
     } catch (err) {

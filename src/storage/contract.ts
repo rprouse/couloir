@@ -45,6 +45,8 @@ export function buildRoute(overrides: Partial<Route> = {}): Route {
     elevation_gain_m: 20,
     elevation_loss_m: 0,
     tags: [],
+    folder_id: null,
+    hidden: false,
     created_at: now,
     updated_at: now,
     ...overrides,
@@ -69,6 +71,8 @@ export function buildTrack(overrides: Partial<Track> = {}): Track {
     moving_time_s: 540,
     recorded_at: now,
     tags: [],
+    folder_id: null,
+    hidden: false,
     created_at: now,
     updated_at: now,
     ...overrides,
@@ -89,6 +93,8 @@ export function buildWaypoint(overrides: Partial<Waypoint> = {}): Waypoint {
     color: null,
     icon: null,
     tags: [],
+    folder_id: null,
+    hidden: false,
     created_at: now,
     updated_at: now,
     ...overrides,
@@ -112,6 +118,8 @@ export function buildPhoto(overrides: Partial<Photo> = {}): Photo {
     file_size_bytes: 123456,
     taken_at: now,
     tags: [],
+    folder_id: null,
+    hidden: false,
     created_at: now,
     updated_at: now,
     ...overrides,
@@ -463,6 +471,54 @@ export function storageContract(name: string, options: StorageContractOptions): 
         expect(await storage.getPhoto(photo.id)).toBeNull()
         expect(await storage.getPhotoBlob(photo.id)).toBeNull()
         expect(await storage.getPhotoThumb(photo.id)).toBeNull()
+      })
+    })
+
+    describe('filing (folder_id, hidden)', () => {
+      it('reads a new entity back Unfiled and visible', async () => {
+        await storage.saveRoute(buildRoute())
+        const fetched = await storage.getRoute('route-1')
+        expect(fetched?.folder_id).toBeNull()
+        expect(fetched?.hidden).toBe(false)
+      })
+
+      it('round-trips hidden on every entity type', async () => {
+        await storage.saveRoute(buildRoute({ hidden: true }))
+        await storage.saveTrack(buildTrack({ hidden: true }))
+        await storage.saveWaypoint(buildWaypoint({ hidden: true }))
+        await storage.savePhoto(buildPhoto({ hidden: true }), new Blob(['a']), new Blob(['b']))
+        expect((await storage.getRoute('route-1'))?.hidden).toBe(true)
+        expect((await storage.getTrack('track-1'))?.hidden).toBe(true)
+        expect((await storage.getWaypoint('wp-1'))?.hidden).toBe(true)
+        expect((await storage.getPhoto('photo-1'))?.hidden).toBe(true)
+        expect((await storage.getRoutes())[0].hidden).toBe(true)
+      })
+
+      it('keeps hidden when photo metadata is edited', async () => {
+        const photo = buildPhoto({ hidden: true })
+        await storage.savePhoto(photo, new Blob(['a']), new Blob(['b']))
+        await storage.updatePhotoMetadata({ ...photo, name: 'Renamed' })
+        expect((await storage.getPhoto(photo.id))?.hidden).toBe(true)
+      })
+
+      it('imports a pre-folder bundle (no folder_id / hidden keys) Unfiled and visible', async () => {
+        const exported = await storage.exportAll()
+        const { folder_id: _f, hidden: _h, ...legacyRoute } = buildRoute()
+        const { folder_id: _f2, hidden: _h2, ...legacyWaypoint } = buildWaypoint()
+        // A ZIP from before migration 5 has neither key; the casts through
+        // unknown model that older bundle shape.
+        const bundle = {
+          ...exported.bundle,
+          routes: [legacyRoute as unknown as Route],
+          waypoints: [legacyWaypoint as unknown as Waypoint],
+        }
+
+        const fresh = await open()
+        await fresh.importAll(bundle, exported.photos, exported.thumbs)
+        for (const e of [await fresh.getRoute('route-1'), await fresh.getWaypoint('wp-1')]) {
+          expect(e?.folder_id).toBeNull()
+          expect(e?.hidden).toBe(false)
+        }
       })
     })
 

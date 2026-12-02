@@ -39,6 +39,8 @@ const baseRoute: Route = {
   elevation_gain_m: 800,
   elevation_loss_m: 0,
   tags: [],
+  folder_id: null,
+  hidden: false,
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z',
 }

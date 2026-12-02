@@ -39,6 +39,8 @@ const baseTrack: Track = {
   moving_time_s: 17_220, // 4h 47m
   recorded_at: '2026-03-15T15:00:00.000Z',
   tags: [],
+  folder_id: null,
+  hidden: false,
   created_at: '2026-03-15T20:00:00.000Z',
   updated_at: '2026-03-15T20:00:00.000Z',
 }
