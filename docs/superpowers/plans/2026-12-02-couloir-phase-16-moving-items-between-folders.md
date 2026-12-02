@@ -37,7 +37,7 @@ button in the detail panels.
 
 ## Tasks
 
-- [ ] 16.1 `moveToFolder` and the Move menu on tree rows
+- [x] 16.1 `moveToFolder` and the Move menu on tree rows
 - [ ] 16.2 Drag and drop between folders
 - [ ] 16.3 Folder picker that saves in the detail panels' view mode
 - [ ] 16.4 Docs
@@ -47,24 +47,24 @@ button in the detail panels.
 
 ### 16.1 `moveToFolder` and the Move menu on tree rows
 
-- [ ] `moveToFolder(type, id, folderId)` in `folderActions.ts`: finds the
+- [x] `moveToFolder(type, id, folderId)` in `folderActions.ts`: finds the
       item, returns without writing when it's already there, else calls the
       type's store `update(id, { folder_id })`.
-- [ ] Tests (`folderActions.test.ts`): each type moves and persists; Unfiled
+- [x] Tests (`folderActions.test.ts`): each type moves and persists; Unfiled
       (null) works; same folder → no write.
-- [ ] Add `drive_file_move` to `UI_ICONS` and `NAMES`; run
+- [x] Add `drive_file_move` to `UI_ICONS` and `NAMES`; run
       `node scripts/fetch-material-symbols.mjs`.
-- [ ] `ItemRow`: a Move button (`aria-label="Move <name>"`) between the name
+- [x] `ItemRow`: a Move button (`aria-label="Move <name>"`) between the name
       and the eye, opening a `<details>` popover like the folder `⋯` menu:
       "Move to" heading, the other folders, Unfiled (when filed), and
       "New folder…", which asks for a name inline (`FolderNameInput`),
       creates the folder and moves the item into it.
-- [ ] `FolderTree` passes `moveItem(item, folderId)` through
+- [x] `FolderTree` passes `moveItem(item, folderId)` through
       `FolderGroupActions`, run through `run()` so failures show above the
       tree.
-- [ ] The empty-folder hint changes to "Empty. Drag items here, or use their
+- [x] The empty-folder hint changes to "Empty. Drag items here, or use their
       Move button."
-- [ ] Tests (`FolderTree.test.tsx`): Move menu lists the right targets; moving
+- [x] Tests (`FolderTree.test.tsx`): Move menu lists the right targets; moving
       updates the store and storage; New folder… creates and moves; a failed
       move shows the error.
 

@@ -15,7 +15,7 @@ import { POINT_FLY_ZOOM } from '../../map/flyToEntity'
 import { debug } from '../../utils/debug'
 import { folderBounds, groupByFolder, LAYER_OF, libraryItems, type LibraryItem } from '../../features/folders/libraryItems'
 import { offMapReason, useHiddenFolderIds } from '../../features/folders/visibility'
-import { hideAllInFolder, showAllInFolder } from '../../features/folders/folderActions'
+import { hideAllInFolder, moveToFolder, showAllInFolder } from '../../features/folders/folderActions'
 import { FolderGroup, type FolderGroupActions } from './FolderGroup'
 import { FolderNameInput } from './FolderNameInput'
 
@@ -81,6 +81,11 @@ export function FolderTree(): JSX.Element {
       remove: () => onFolder('delete the folder', (f) => store.remove(f)),
       openItem: (item) => flyToAndOpen(item.type, item.id),
       toggleItem: (item) => run('switch the item', () => setItemHidden(item, !item.hidden)),
+      moveItem: (item, folderId) => run('move the item', () => moveToFolder(item.type, item.id, folderId)),
+      moveItemToNewFolder: (item, name) => run('move the item', async () => {
+        const folder = await store.create(name)
+        await moveToFolder(item.type, item.id, folder.id)
+      }),
     }
   }
 

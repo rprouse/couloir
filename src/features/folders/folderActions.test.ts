@@ -1,4 +1,4 @@
-import { hideAllInFolder, showAllInFolder } from './folderActions'
+import { hideAllInFolder, moveToFolder, showAllInFolder } from './folderActions'
 import { useFoldersStore } from '../../store/folders'
 import { useRoutesStore } from '../../store/routes'
 import { useTracksStore } from '../../store/tracks'
@@ -81,6 +81,39 @@ describe('folder actions', () => {
     await seed(true)
     await showAllInFolder(null)
     expect(hiddenById()).toMatchObject({ w2: false, r1: true, w1: true })
+  })
+
+  describe('moveToFolder', () => {
+    const folderOf = async () => ({
+      r2: (await getStorage().getRoute('r2'))?.folder_id,
+      t1: (await getStorage().getTrack('t1'))?.folder_id,
+      w2: (await getStorage().getWaypoint('w2'))?.folder_id,
+      p1: (await getStorage().getPhoto('p1'))?.folder_id,
+    })
+
+    it('files every type into another folder or Unfiled, in the store and in storage', async () => {
+      await seed(true)
+      await moveToFolder('route', 'r2', 'f2')
+      await moveToFolder('track', 't1', null)
+      await moveToFolder('waypoint', 'w2', 'f1')
+      await moveToFolder('photo', 'p1', 'f2')
+      expect(await folderOf()).toEqual({ r2: 'f2', t1: null, w2: 'f1', p1: 'f2' })
+      expect(useRoutesStore.getState().routes.find((r) => r.id === 'r2')?.folder_id).toBe('f2')
+      expect(usePhotosStore.getState().photos[0].folder_id).toBe('f2')
+    })
+
+    it('keeps the item’s own switch', async () => {
+      await seed(true)
+      await moveToFolder('route', 'r1', 'f2')
+      expect((await getStorage().getRoute('r1'))?.hidden).toBe(true)
+    })
+
+    it('writes nothing when the item is already in that folder', async () => {
+      await seed(true)
+      const save = vi.spyOn(getStorage(), 'saveRoute')
+      await moveToFolder('route', 'r2', 'f1')
+      expect(save).not.toHaveBeenCalled()
+    })
   })
 
   it('sends no request for a type with nothing in the folder', async () => {

@@ -22,6 +22,8 @@ export interface FolderGroupActions {
   remove: () => void
   openItem: (item: LibraryItem) => void
   toggleItem: (item: LibraryItem) => void
+  moveItem: (item: LibraryItem, folderId: string | null) => void
+  moveItemToNewFolder: (item: LibraryItem, name: string) => void
 }
 
 interface Props {
@@ -144,7 +146,7 @@ export function FolderGroup({ folder, items, expanded, isFirst, isLast, offMapRe
             </div>
           )}
           {items.length === 0 ? (
-            <p className={styles.empty}>Empty. File items here from their detail panel.</p>
+            <p className={styles.empty}>Empty. Drag items here, or use their Move button.</p>
           ) : (
             <ul className={styles.items} aria-label={`${name} items`}>
               {items.map((item) => (
@@ -154,6 +156,8 @@ export function FolderGroup({ folder, items, expanded, isFirst, isLast, offMapRe
                   offMap={offMapReason(item)}
                   onOpen={() => actions.openItem(item)}
                   onToggle={() => actions.toggleItem(item)}
+                  onMove={(folderId) => actions.moveItem(item, folderId)}
+                  onMoveToNewFolder={(name) => actions.moveItemToNewFolder(item, name)}
                 />
               ))}
             </ul>
