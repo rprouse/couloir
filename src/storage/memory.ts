@@ -22,9 +22,14 @@ import type { StorageProvider } from './interface'
 // keeps `noUnusedLocals` happy without resorting to a placeholder `close()`
 // body that touches everything.
 // Bundles from before migration 5 have no folder_id / hidden keys; they import
-// Unfiled and visible, matching SqlStorageProvider.
-function withFiling<T extends { folder_id: string | null; hidden: boolean }>(e: T): T {
-  return { ...e, folder_id: e.folder_id ?? null, hidden: e.hidden ?? false }
+// Unfiled and visible, matching SqlStorageProvider. A folder_id naming no known
+// folder also imports Unfiled.
+function withFiling<T extends { folder_id: string | null; hidden: boolean }>(
+  e: T,
+  folderExists: (id: string) => boolean,
+): T {
+  const folderId = e.folder_id != null && folderExists(e.folder_id) ? e.folder_id : null
+  return { ...e, folder_id: folderId, hidden: e.hidden ?? false }
 }
 
 export class InMemoryStorageProvider implements StorageProvider {
@@ -259,13 +264,14 @@ export class InMemoryStorageProvider implements StorageProvider {
     photos: Map<string, Blob>
     thumbs: Map<string, Blob>
   }> {
-    const [routes, tracks, waypoints, photos, tags, ates_areas] = await Promise.all([
+    const [routes, tracks, waypoints, photos, tags, ates_areas, folders] = await Promise.all([
       this.getRoutes(),
       this.getTracks(),
       this.getWaypoints(),
       this.getPhotos(),
       this.getTags(),
       this.getAtesAreas(),
+      this.getFolders(),
     ])
 
     const entity_tags: EntityTagRow[] = []
@@ -297,6 +303,7 @@ export class InMemoryStorageProvider implements StorageProvider {
       tags,
       entity_tags,
       ates_areas,
+      folders,
     }
 
     return {
@@ -320,31 +327,38 @@ export class InMemoryStorageProvider implements StorageProvider {
       // Tags don't carry updated_at; we treat existing rows as winning.
     }
 
+    // Folders before the items that reference them (absent from v1/v2 bundles).
+    for (const f of bundle.folders ?? []) {
+      const existing = this.folders.get(f.id)
+      if (!existing || isNewer(f.updated_at, existing.updated_at)) this.folders.set(f.id, { ...f })
+    }
+    const folderExists = (id: string) => this.folders.has(id)
+
     // Entities. Each implicitly carries its tags array; setEntityTags is
     // applied as part of saveX in the live API. For import we explicitly
     // process entity_tags below to honor whatever shape the bundle carries.
     for (const r of bundle.routes) {
       const existing = this.routes.get(r.id)
       if (!existing || isNewer(r.updated_at, existing.updated_at)) {
-        this.routes.set(r.id, withFiling(JSON.parse(JSON.stringify(r)) as Route))
+        this.routes.set(r.id, withFiling(JSON.parse(JSON.stringify(r)) as Route, folderExists))
       }
     }
     for (const t of bundle.tracks) {
       const existing = this.tracks.get(t.id)
       if (!existing || isNewer(t.updated_at, existing.updated_at)) {
-        this.tracks.set(t.id, withFiling(JSON.parse(JSON.stringify(t)) as Track))
+        this.tracks.set(t.id, withFiling(JSON.parse(JSON.stringify(t)) as Track, folderExists))
       }
     }
     for (const w of bundle.waypoints) {
       const existing = this.waypoints.get(w.id)
       if (!existing || isNewer(w.updated_at, existing.updated_at)) {
-        this.waypoints.set(w.id, withFiling(cloneWaypoint(w)))
+        this.waypoints.set(w.id, withFiling(cloneWaypoint(w), folderExists))
       }
     }
     for (const p of bundle.photos) {
       const existing = this.photos.get(p.id)
       if (!existing || isNewer(p.updated_at, existing.updated_at)) {
-        this.photos.set(p.id, withFiling(JSON.parse(JSON.stringify(p)) as Photo))
+        this.photos.set(p.id, withFiling(JSON.parse(JSON.stringify(p)) as Photo, folderExists))
       }
     }
 

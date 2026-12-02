@@ -452,13 +452,14 @@ export class SqlStorageProvider implements StorageProvider {
     photos: Map<string, Blob>
     thumbs: Map<string, Blob>
   }> {
-    const [routes, tracks, waypoints, photos, tags, ates_areas] = await Promise.all([
+    const [routes, tracks, waypoints, photos, tags, ates_areas, folders] = await Promise.all([
       this.getRoutes(),
       this.getTracks(),
       this.getWaypoints(),
       this.getPhotos(),
       this.getTags(),
       this.getAtesAreas(),
+      this.getFolders(),
     ])
 
     const junctionRows = await this.db.all(
@@ -482,6 +483,7 @@ export class SqlStorageProvider implements StorageProvider {
       tags,
       entity_tags,
       ates_areas,
+      folders,
     }
 
     const photoBlobs = new Map<string, Blob>()
@@ -507,7 +509,7 @@ export class SqlStorageProvider implements StorageProvider {
     // Pull current updated_at for every entity in the bundle so we can decide
     // insert-vs-update-vs-skip without making N round-trips.
     const currentUpdatedAt = async (
-      table: 'routes' | 'tracks' | 'waypoints' | 'photos' | 'ates_areas',
+      table: 'routes' | 'tracks' | 'waypoints' | 'photos' | 'ates_areas' | 'folders',
       ids: string[],
     ): Promise<Map<string, string>> => {
       const result = new Map<string, string>()
@@ -526,6 +528,7 @@ export class SqlStorageProvider implements StorageProvider {
     }
 
     const atesAreas = bundle.ates_areas ?? []  // absent from v1 bundles
+    const folders = bundle.folders ?? []       // absent from v1/v2 bundles
     const [
       currentRoutes,
       currentTracks,
@@ -533,6 +536,8 @@ export class SqlStorageProvider implements StorageProvider {
       currentPhotos,
       currentTags,
       currentAtesAreas,
+      currentFolders,
+      existingFolderRows,
     ] = await Promise.all([
       currentUpdatedAt('routes', bundle.routes.map(r => r.id)),
       currentUpdatedAt('tracks', bundle.tracks.map(t => t.id)),
@@ -544,10 +549,36 @@ export class SqlStorageProvider implements StorageProvider {
         bundle.tags.map(t => t.id),
       ),
       currentUpdatedAt('ates_areas', atesAreas.map(a => a.id)),
+      currentUpdatedAt('folders', folders.map(f => f.id)),
+      this.db.all(`SELECT id FROM folders`),
     ])
     const existingTagIds = new Set(currentTags.map(r => r.id as string))
 
+    // An item may only point at a folder that exists after the import: one in
+    // the bundle or already in the database. Anything else (a hand-edited or
+    // partial bundle) imports Unfiled rather than breaking the foreign key.
+    const knownFolderIds = new Set([
+      ...existingFolderRows.map(r => r.id as string),
+      ...folders.map(f => f.id),
+    ])
+    const filed = <T extends { folder_id: string | null }>(e: T): T => ({
+      ...e,
+      folder_id: e.folder_id != null && knownFolderIds.has(e.folder_id) ? e.folder_id : null,
+    })
+
     const ops: SqlOp[] = []
+
+    // Folders before the items that reference them; same newer-wins rule.
+    for (const f of folders) {
+      const existingTs = currentFolders.get(f.id)
+      if (existingTs !== undefined && f.updated_at <= existingTs) continue
+      ops.push({
+        sql: `INSERT OR REPLACE INTO folders (
+                id, user_id, name, visible, sort_order, created_at, updated_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        params: this.folderToRow(f),
+      })
+    }
 
     // Tags — additive. Don't overwrite existing tags (no updated_at to compare).
     for (const tag of bundle.tags) {
@@ -564,7 +595,7 @@ export class SqlStorageProvider implements StorageProvider {
       if (existingTs !== undefined && r.updated_at <= existingTs) continue
       ops.push({
         sql: INSERT_ROUTE_SQL,
-        params: this.routeToRow(r),
+        params: this.routeToRow(filed(r)),
       })
     }
 
@@ -574,7 +605,7 @@ export class SqlStorageProvider implements StorageProvider {
       if (existingTs !== undefined && t.updated_at <= existingTs) continue
       ops.push({
         sql: INSERT_TRACK_SQL,
-        params: this.trackToRow(t),
+        params: this.trackToRow(filed(t)),
       })
     }
 
@@ -584,7 +615,7 @@ export class SqlStorageProvider implements StorageProvider {
       if (existingTs !== undefined && w.updated_at <= existingTs) continue
       ops.push({
         sql: INSERT_WAYPOINT_SQL,
-        params: this.waypointToRow(w),
+        params: this.waypointToRow(filed(w)),
       })
     }
 
@@ -594,7 +625,7 @@ export class SqlStorageProvider implements StorageProvider {
       if (existingTs !== undefined && p.updated_at <= existingTs) continue
       ops.push({
         sql: INSERT_PHOTO_SQL,
-        params: this.photoToRow(p),
+        params: this.photoToRow(filed(p)),
       })
     }
 

@@ -97,7 +97,7 @@ index of the folder.
 - [x] 15.1 Types and migration 5
 - [x] 15.2 SqlStorageProvider and the contract suite
 - [x] 15.3 InMemory provider, HTTP provider and server routes
-- [ ] 15.4 Backup bundle v3
+- [x] 15.4 Backup bundle v3
 - [ ] 15.5 Folders store, visibility selectors, map layers
 - [ ] 15.6 Library tree in the Layers tab
 - [ ] 15.7 Filing items: forms, "New items go to", import paths
@@ -198,19 +198,23 @@ so neither task could pass alone.
 
 ### 15.4 Backup bundle v3
 
-- [ ] Add `folders?: Folder[]` to `ExportBundle` (absent from v1/v2 bundles) and
+- [x] Add `folders?: Folder[]` to `ExportBundle` (absent from v1/v2 bundles) and
       bump `BUNDLE_VERSION` to 3.
-- [ ] `exportAll` includes `folders`.
-- [ ] `importAll`:
-  - [ ] Folders are merged first, by `updated_at` like other entities, so items
+- [x] `exportAll` includes `folders`.
+- [x] `importAll`:
+  - [x] Folders are merged first, by `updated_at` like other entities, so items
         that reference them don't break the FK.
-  - [ ] An item whose `folder_id` names a folder in neither the bundle nor the
+  - [x] An item whose `folder_id` names a folder in neither the bundle nor the
         database is imported as Unfiled.
   - [x] v1/v2 bundles (no `folders`, items without `folder_id` / `hidden`)
         import as Unfiled and visible. *(Done in 15.1.)*
-- [ ] `readBackup.ts` accepts bundle versions ≤ 3. Add `backup.test.ts` cases
+- [x] `readBackup.ts` accepts bundle versions ≤ 3. Add `backup.test.ts` cases
       for v2 → Unfiled and a v3 round-trip.
-- [ ] Contract tests for the merge rules above.
+- [x] Contract tests for the merge rules above.
+- [x] Not in the original plan: the ZIP writer (`writeBackup.ts`) builds its
+      own bundle rather than calling `exportAll`, so it needed `folders` as
+      well (caught by the ZIP round-trip test). The restore summary counts
+      folders.
 
 ### 15.5 Folders store, visibility selectors, map layers
 

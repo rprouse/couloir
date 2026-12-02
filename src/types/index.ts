@@ -251,6 +251,9 @@ export interface ExportBundle {
   entity_tags: EntityTagRow[]
   // Bundle v2 (Phase 12). Absent from v1 bundles, which restore with no areas.
   ates_areas?: AtesArea[]
+  // Bundle v3 (Phase 15). Absent from v1/v2 bundles, whose items restore
+  // Unfiled and visible.
+  folders?: Folder[]
 }
 
 export interface EntityTagRow {
@@ -362,6 +365,6 @@ export const APP_VERSION = '0.0.1'
 
 // Backup ZIP format (src/features/backup). Bump BUNDLE_VERSION only for
 // breaking changes to metadata.json; readers reject newer versions.
-export const BUNDLE_VERSION = 2   // v2: ates_areas
+export const BUNDLE_VERSION = 3   // v2: ates_areas; v3: folders, folder_id, hidden
 export const BACKUP_MANIFEST_FILE = 'manifest.json'
 export const BACKUP_METADATA_FILE = 'metadata.json'

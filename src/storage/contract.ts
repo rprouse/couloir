@@ -710,6 +710,7 @@ export function storageContract(name: string, options: StorageContractOptions): 
         expect(bundle.bundle_version).toBe(BUNDLE_VERSION)
         expect(bundle.routes).toEqual([])
         expect(bundle.ates_areas).toEqual([])
+        expect(bundle.folders).toEqual([])
         expect(bundle.entity_tags).toEqual([])
         expect(photos.size).toBe(0)
         expect(thumbs.size).toBe(0)
@@ -765,6 +766,63 @@ export function storageContract(name: string, options: StorageContractOptions): 
         const fresh = await open()
         await fresh.importAll(bundle, exported.photos, exported.thumbs)
         expect((await fresh.getWaypoint('wp-1'))?.icon).toBeNull()
+      })
+
+      it('round-trips folders, folder_id and hidden through export+import', async () => {
+        const folder = buildFolder({ visible: false, sort_order: 2 })
+        await storage.saveFolder(folder)
+        const route = buildRoute({ folder_id: folder.id, hidden: true })
+        const photo = buildPhoto({ folder_id: folder.id })
+        await storage.saveRoute(route)
+        await storage.savePhoto(photo, new Blob(['a']), new Blob(['b']))
+        const exported = await storage.exportAll()
+        expect(exported.bundle.folders).toEqual([folder])
+
+        const fresh = await open()
+        await fresh.importAll(exported.bundle, exported.photos, exported.thumbs)
+        expect(await fresh.getFolders()).toEqual([folder])
+        expect(await fresh.getRoute(route.id)).toEqual(route)
+        expect(await fresh.getPhoto(photo.id)).toEqual(photo)
+      })
+
+      it('imports an item whose folder is in neither the bundle nor the store as Unfiled', async () => {
+        const exported = await storage.exportAll()
+        const bundle = {
+          ...exported.bundle,
+          routes: [buildRoute({ folder_id: 'gone' })],
+          waypoints: [buildWaypoint({ folder_id: 'gone' })],
+        }
+        const fresh = await open()
+        await fresh.importAll(bundle, exported.photos, exported.thumbs)
+        expect((await fresh.getRoute('route-1'))?.folder_id).toBeNull()
+        expect((await fresh.getWaypoint('wp-1'))?.folder_id).toBeNull()
+      })
+
+      it('keeps an item filed in a folder that only the store has', async () => {
+        await storage.saveFolder(buildFolder())
+        const exported = await storage.exportAll()
+        const bundle = { ...exported.bundle, folders: [], routes: [buildRoute({ folder_id: 'folder-1' })] }
+        await storage.importAll(bundle, exported.photos, exported.thumbs)
+        expect((await storage.getRoute('route-1'))?.folder_id).toBe('folder-1')
+      })
+
+      it('importAll replaces a folder only when the bundle copy is newer', async () => {
+        await storage.saveFolder(buildFolder({ name: 'Local', updated_at: '2026-06-01T00:00:00.000Z' }))
+        const exported = await storage.exportAll()
+        const older = buildFolder({ name: 'Older', updated_at: '2026-05-01T00:00:00.000Z' })
+        await storage.importAll({ ...exported.bundle, folders: [older] }, exported.photos, exported.thumbs)
+        expect((await storage.getFolders())[0].name).toBe('Local')
+
+        const newer = buildFolder({ name: 'Newer', updated_at: '2026-07-01T00:00:00.000Z' })
+        await storage.importAll({ ...exported.bundle, folders: [newer] }, exported.photos, exported.thumbs)
+        expect((await storage.getFolders())[0].name).toBe('Newer')
+      })
+
+      it('imports a v2 bundle (no folders key) without touching existing folders', async () => {
+        await storage.saveFolder(buildFolder())
+        const { folders: _folders, ...v2 } = (await storage.exportAll()).bundle
+        await storage.importAll({ ...v2, bundle_version: 2 }, new Map(), new Map())
+        expect(await storage.getFolders()).toHaveLength(1)
       })
 
       it('round-trips ATES areas through export+import', async () => {
