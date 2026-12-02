@@ -99,7 +99,7 @@ index of the folder.
 - [x] 15.3 InMemory provider, HTTP provider and server routes
 - [x] 15.4 Backup bundle v3
 - [x] 15.5 Folders store, visibility selectors, map layers
-- [ ] 15.6 Library tree in the Layers tab
+- [x] 15.6 Library tree in the Layers tab
 - [ ] 15.7 Filing items: forms, "New items go to", import paths
 - [ ] 15.8 Search shows folders and reveals hidden items
 - [ ] 15.9 Docs
@@ -248,39 +248,45 @@ so neither task could pass alone.
 
 ### 15.6 Library tree in the Layers tab
 
-- [ ] Make the four category rows compact (`LayerPanel.tsx`): same switches,
+- [x] Make the four category rows compact (`LayerPanel.tsx`): same switches,
       same `TagFilterMenu`, smaller. Keep the existing `data-row` and
       `data-count` test hooks.
-- [ ] `src/panels/LayerPanel/FolderTree.tsx` + `FolderRow.tsx` + `ItemRow.tsx`
+- [x] `src/panels/LayerPanel/FolderTree.tsx` + `FolderRow.tsx` + `ItemRow.tsx`
       (CSS Modules, colours from theme variables):
-  - [ ] Folders in `sort_order`, then Unfiled last (only when it has items).
-  - [ ] Folder row: chevron, name, `shown of total`, eye switch
+  - [x] Folders in `sort_order`, then Unfiled last (only when it has items).
+  - [x] Folder row: chevron, name, `shown of total`, eye switch
         (`role="switch"`, `aria-label="Show <name> on map"`; none for Unfiled),
         and the `⋯` menu.
-  - [ ] Expanded folder: the Show all / Hide all buttons while
+  - [x] Expanded folder: the Show all / Hide all buttons while
         `folderSummary().mixed`, then items grouped Routes → Tracks →
         Waypoints → Photos, sorted by name within each group.
-  - [ ] Item row: type marker in the item's colour (dashed for a route, dotted
+  - [x] Item row: type marker in the item's colour (dashed for a route, dotted
         for a track, the waypoint's icon, a dot for a photo), name, eye switch.
         Clicking the name flies to the item and opens it (reuse
         `flyToEntity` / `openEntity`, as `SearchPanel` does). Items the
         category switch or tag filter keeps off the map are dimmed, with a
         `title` saying why.
-  - [ ] `⋯` menu: Rename (inline edit), Zoom to folder (fit bounds of all its
+  - [x] `⋯` menu: Rename (inline edit), Zoom to folder (fit bounds of all its
         items' coordinates), Show only this folder, Show all, Hide all,
         Delete (confirm: "Items move to Unfiled").
-  - [ ] Header: "+ New folder" (inline name input, Enter saves, Esc cancels)
+  - [x] Header: "+ New folder" (inline name input, Enter saves, Esc cancels)
         and "Show all folders".
-  - [ ] Expanded/collapsed state per folder, saved in the browser
+  - [x] Expanded/collapsed state per folder, saved in the browser
         (`couloir_folders_expanded`, a JSON id list in try/catch, like the other
         UI keys in `ui.ts`).
-- [ ] Empty states: no folders ("Create a folder to group routes by area"), and
+- [x] Empty states: no folders ("Create a folder to group routes by area"), and
       the existing per-category hints.
-- [ ] Layout works at mobile width inside the sidebar sheet.
-- [ ] Tests: switching a folder; switching an item; Show all and Hide all
+- [x] Layout works at mobile width inside the sidebar sheet.
+- [x] Tests: switching a folder; switching an item; Show all and Hide all
       update the items' `hidden` and Show all turns the folder on; the mixed
       buttons appear and disappear; Show only; Delete moves items to Unfiled;
       clicking a name opens the entity.
+- [x] As built: the menu also has Move up / Move down (the store's `move`).
+      New UI icons `chevron_right`, `create_new_folder`, `more_horiz`,
+      `visibility_off` (plus `visibility` in `UI_ICONS`), fetched with the
+      script. Fly-and-open moved from `SearchPanel` into
+      `src/map/entityTarget.ts` (`flyToAndOpen`), shared with the tree. Errors
+      from any tree action show as an alert above the tree.
 
 ### 15.7 Filing items: forms, "New items go to", import paths
 

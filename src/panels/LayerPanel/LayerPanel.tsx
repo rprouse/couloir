@@ -9,6 +9,7 @@ import { useWaypointsStore } from '../../store/waypoints'
 import { usePhotosStore } from '../../store/photos'
 import { selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { TagFilterMenu } from './TagFilterMenu'
+import { FolderTree } from './FolderTree'
 import { DEFAULTS } from '../../types'
 
 interface RowDef {
@@ -113,6 +114,7 @@ export function LayerPanel({ promptDuplicate }: Props) {
           )
         })}
       </ul>
+      <FolderTree />
     </div>
   )
 }
