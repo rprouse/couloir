@@ -137,7 +137,20 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 14.4 Entry points: sidebar Time button, Estimate time on route/track, threshold in Settings
 - [x] 14.5 Map highlight for the hovered leg and a loaded GPX line
 - [x] 14.6 Docs
-- [ ] 14.7 Browser QA
+- [x] 14.7 Browser QA
+
+### Phase 15 — Folders and Per-Item Visibility  ·  Plan: [`2026-12-01-couloir-phase-15-folders-and-visibility.md`](docs/superpowers/plans/2026-12-01-couloir-phase-15-folders-and-visibility.md)
+
+- [x] 15.1 Types and migration 5 (`folders` table, `folder_id` + `hidden` on every entity)
+- [ ] 15.2 SqlStorageProvider and the contract suite (`getFolders`, `saveFolder`, `deleteFolder`, `setHidden`)
+- [ ] 15.3 InMemory provider, HTTP provider and server routes
+- [ ] 15.4 Backup bundle v3
+- [ ] 15.5 Folders store, visibility selectors, map layers
+- [ ] 15.6 Library tree in the Layers tab (folder/item switches, Show all / Hide all, Show only, Zoom, Rename, Delete)
+- [ ] 15.7 Filing items: folder field in forms, "New items go to", import paths
+- [ ] 15.8 Search shows folders and reveals hidden items
+- [ ] 15.9 Docs
+- [ ] 15.10 Browser QA
 
 ---
 

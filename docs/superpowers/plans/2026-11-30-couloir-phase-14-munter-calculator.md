@@ -35,4 +35,4 @@ WildernessTools calculator: `time [h] = (distance [km] + elevation [m] / 100) / 
       (`timer` UI icon), threshold in Settings
 - [x] 14.5 Map highlight layer for the hovered leg and a loaded (unsaved) GPX line
 - [x] 14.6 Docs: SPEC, ARCHITECTURE, README, TASKS
-- [ ] 14.7 Browser QA (user)
+- [x] 14.7 Browser QA (user)
