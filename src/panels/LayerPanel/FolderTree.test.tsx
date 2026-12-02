@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FolderTree } from './FolderTree'
 import { useUiStore } from '../../store/ui'
@@ -244,5 +244,129 @@ describe('FolderTree', () => {
     render(<FolderTree />)
     await user.click(group('f1').getByRole('switch', { name: 'Show Island Lake on map' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't switch the folder/i)
+  })
+
+  describe('Move menu', () => {
+    it('lists the other folders, Unfiled and New folder…', async () => {
+      const user = userEvent.setup()
+      await seed({ folders: [islandLake, lizard], routes: [buildRoute({ id: 'r1', name: 'Bear Bowl', folder_id: 'f1' })] })
+      useUiStore.setState({ expandedFolders: ['f1'] })
+      render(<FolderTree />)
+      await user.click(group('f1').getByLabelText('Move Bear Bowl'))
+      const menu = group('f1').getByRole('menu', { name: 'Move Bear Bowl to' })
+      expect(within(menu).getAllByRole('menuitem').map((b) => b.textContent))
+        .toEqual(['Lizard Range', 'Unfiled', 'New folder…'])
+    })
+
+    it('leaves Unfiled out for an item that is already Unfiled', async () => {
+      const user = userEvent.setup()
+      await seed({ folders: [islandLake], routes: [buildRoute({ id: 'r1', name: 'Bear Bowl' })] })
+      useUiStore.setState({ expandedFolders: ['unfiled'] })
+      render(<FolderTree />)
+      await user.click(group('unfiled').getByLabelText('Move Bear Bowl'))
+      const menu = group('unfiled').getByRole('menu', { name: 'Move Bear Bowl to' })
+      expect(within(menu).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Island Lake', 'New folder…'])
+    })
+
+    it('files an Unfiled item into a folder', async () => {
+      const user = userEvent.setup()
+      await seed({ folders: [islandLake], waypoints: [buildWaypoint({ id: 'w1', name: 'Gate' })] })
+      useUiStore.setState({ expandedFolders: ['unfiled'] })
+      render(<FolderTree />)
+      await user.click(group('unfiled').getByLabelText('Move Gate'))
+      await user.click(group('unfiled').getByRole('menuitem', { name: 'Island Lake' }))
+      await waitFor(async () => expect((await getStorage().getWaypoint('w1'))?.folder_id).toBe('f1'))
+      expect(useWaypointsStore.getState().waypoints[0].folder_id).toBe('f1')
+      expect(group('f1').getByText('1')).toBeInTheDocument()
+    })
+
+    it('creates a folder and files the item into it', async () => {
+      const user = userEvent.setup()
+      await seed({ photos: [buildPhoto({ id: 'p1', name: 'Ridge' })] })
+      useUiStore.setState({ expandedFolders: ['unfiled'] })
+      render(<FolderTree />)
+      await user.click(group('unfiled').getByLabelText('Move Ridge'))
+      await user.click(group('unfiled').getByRole('menuitem', { name: 'New folder…' }))
+      await user.type(group('unfiled').getByRole('textbox', { name: 'New folder name' }), 'Corbin{Enter}')
+      await waitFor(() => expect(usePhotosStore.getState().photos[0].folder_id).not.toBeNull())
+      const [folder] = await getStorage().getFolders()
+      expect(folder.name).toBe('Corbin')
+      expect((await getStorage().getPhoto('p1'))?.folder_id).toBe(folder.id)
+    })
+
+    it('shows an error when the move fails', async () => {
+      const user = userEvent.setup()
+      await seed({ folders: [islandLake], routes: [buildRoute({ id: 'r1', name: 'Bear Bowl' })] })
+      useUiStore.setState({ expandedFolders: ['unfiled'] })
+      vi.spyOn(getStorage(), 'saveRoute').mockRejectedValueOnce(new Error('offline'))
+      render(<FolderTree />)
+      await user.click(group('unfiled').getByLabelText('Move Bear Bowl'))
+      await user.click(group('unfiled').getByRole('menuitem', { name: 'Island Lake' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't move the item/i)
+    })
+  })
+
+  describe('drag and drop', () => {
+    const row = (key: string) => {
+      const el = document.querySelector<HTMLElement>(`[data-item="${key}"]`)
+      if (!el) throw new Error(`no row ${key}`)
+      return el
+    }
+    const groupEl = (key: string) => {
+      const el = document.querySelector<HTMLElement>(`[data-folder="${key}"]`)
+      if (!el) throw new Error(`no group ${key}`)
+      return el
+    }
+
+    it('files an Unfiled item by dropping it on a collapsed folder, highlighting the folder', async () => {
+      await seed({ folders: [islandLake], routes: [buildRoute({ id: 'r1', name: 'Bear Bowl' })] })
+      useUiStore.setState({ expandedFolders: ['unfiled'] })
+      render(<FolderTree />)
+
+      fireEvent.dragStart(row('route:r1'))
+      fireEvent.dragOver(groupEl('f1'))
+      expect(groupEl('f1')).toHaveAttribute('data-drop-target', 'true')
+      fireEvent.drop(groupEl('f1'))
+
+      await waitFor(async () => expect((await getStorage().getRoute('r1'))?.folder_id).toBe('f1'))
+      expect(useRoutesStore.getState().routes[0].folder_id).toBe('f1')
+      expect(groupEl('f1')).not.toHaveAttribute('data-drop-target')
+    })
+
+    it('shows Unfiled as a drop target while dragging, even when it is empty', async () => {
+      await seed({ folders: [islandLake], tracks: [buildTrack({ id: 't1', name: 'Tour', folder_id: 'f1' })] })
+      useUiStore.setState({ expandedFolders: ['f1'] })
+      render(<FolderTree />)
+      expect(document.querySelector('[data-folder="unfiled"]')).toBeNull()
+
+      fireEvent.dragStart(row('track:t1'))
+      fireEvent.dragOver(groupEl('unfiled'))
+      fireEvent.drop(groupEl('unfiled'))
+
+      await waitFor(async () => expect((await getStorage().getTrack('t1'))?.folder_id).toBeNull())
+      expect(group('unfiled').getByText('1')).toBeInTheDocument()
+    })
+
+    it('hides the empty Unfiled again when a drag is cancelled', async () => {
+      await seed({ folders: [islandLake], tracks: [buildTrack({ id: 't1', folder_id: 'f1' })] })
+      useUiStore.setState({ expandedFolders: ['f1'] })
+      render(<FolderTree />)
+      fireEvent.dragStart(row('track:t1'))
+      expect(document.querySelector('[data-folder="unfiled"]')).not.toBeNull()
+      fireEvent.dragEnd(row('track:t1'))
+      expect(document.querySelector('[data-folder="unfiled"]')).toBeNull()
+    })
+
+    it('ignores a drop on the item’s own folder', async () => {
+      await seed({ folders: [islandLake], routes: [buildRoute({ id: 'r1', folder_id: 'f1' })] })
+      useUiStore.setState({ expandedFolders: ['f1'] })
+      const save = vi.spyOn(getStorage(), 'saveRoute')
+      render(<FolderTree />)
+      fireEvent.dragStart(row('route:r1'))
+      fireEvent.dragOver(groupEl('f1'))
+      expect(groupEl('f1')).not.toHaveAttribute('data-drop-target')
+      fireEvent.drop(groupEl('f1'))
+      expect(save).not.toHaveBeenCalled()
+    })
   })
 })

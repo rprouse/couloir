@@ -96,6 +96,19 @@
   border-radius: var(--radius-md);
 }
 
+.dropTarget {
+  border-color: var(--color-accent-cool);
+  box-shadow: 0 0 0 1px var(--color-accent-cool);
+}
+
+.item[draggable='true'] {
+  cursor: grab;
+}
+
+.item[draggable='true']:active {
+  cursor: grabbing;
+}
+
 .folderRow {
   display: grid;
   grid-template-columns: auto 1fr auto auto auto;
@@ -160,9 +173,28 @@
 
 .item {
   display: grid;
-  grid-template-columns: 16px 1fr auto;
+  grid-template-columns: 16px 1fr auto auto;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
+}
+
+/* The row's Move button stays quiet until the row is hovered or the menu is open. */
+.moveMenu summary {
+  opacity: 0.55;
+}
+
+.item:hover .moveMenu summary,
+.moveMenu[open] summary,
+.moveMenu summary:focus-visible {
+  opacity: 1;
+}
+
+.menuHeading {
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-dim);
 }
 
 .marker {

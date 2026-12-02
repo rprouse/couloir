@@ -103,7 +103,7 @@ index of the folder.
 - [x] 15.7 Filing items: forms, "New items go to", import paths
 - [x] 15.8 Search shows folders and reveals hidden items
 - [x] 15.9 Docs
-- [ ] 15.10 Browser QA (user)
+- [x] 15.10 Browser QA (user)
 
 ---
 
@@ -339,16 +339,16 @@ so neither task could pass alone.
 
 ### 15.10 Browser QA (user)
 
-- [ ] Run migration 5 against a copy of the real library: everything Unfiled
+- [x] Run migration 5 against a copy of the real library: everything Unfiled
       and visible.
-- [ ] Create folders, file items through each path (edit form, "New items go
+- [x] Create folders, file items through each path (edit form, "New items go
       to" with the GPX picker, drag and drop, Add Waypoint, Add Photo).
-- [ ] Turn folders and items on and off; turn a folder back on and check that
+- [x] Turn folders and items on and off; turn a folder back on and check that
       items hidden one by one stay hidden.
-- [ ] Hide all, then switch a couple of items on; Show all; the mixed buttons
+- [x] Hide all, then switch a couple of items on; Show all; the mixed buttons
       appear and disappear.
-- [ ] Show only, Zoom to folder, Rename, Delete → Unfiled.
-- [ ] A second browser/device shows the same visibility after a reload.
-- [ ] ZIP export → import round-trip keeps folders; an older v2 backup still
+- [x] Show only, Zoom to folder, Rename, Delete → Unfiled.
+- [x] A second browser/device shows the same visibility after a reload.
+- [x] ZIP export → import round-trip keeps folders; an older v2 backup still
       imports.
-- [ ] Mobile width; no console errors.
+- [x] Mobile width; no console errors.

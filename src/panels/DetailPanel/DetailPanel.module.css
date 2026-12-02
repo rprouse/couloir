@@ -95,3 +95,9 @@
   from { transform: translateY(24px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
+
+.folderError {
+  margin: var(--space-xs) 0 0;
+  color: var(--color-danger);
+  font-size: 12px;
+}

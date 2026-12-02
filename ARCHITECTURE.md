@@ -427,6 +427,8 @@ The switches are independent: turning a folder off leaves its items' `hidden` fl
 
 The Layers tab lists folders (then Unfiled) with their items (`src/panels/LayerPanel/FolderTree.tsx`): a map switch per folder and item, shown-of-total counts, and a menu with Rename, Zoom to folder, Show only this folder, Show/Hide all items, Move up/down and Delete. New items (GPX imports by any path, waypoints, photos) are filed into the "New items go to" folder, read through `resolveImportFolderId()`, which drops an id whose folder no longer exists so a save can't break the foreign key. Replacing a duplicate GPX keeps the existing item's folder.
 
+**Moving items** (Phase 16) goes through one action, `moveToFolder(type, id, folderId)` in `folderActions.ts`, which calls the type's store `update` (so filing is an edit and bumps `updated_at`, as the Edit form does), writes nothing when the item is already there, and leaves the item's own switch alone. Three ways in: drag an item row onto another folder or Unfiled in the tree (native HTML5 drag and drop; the tree keeps the dragged item in React state, shows Unfiled as a drop target while dragging even when empty, and highlights the group under the pointer); the Move button on each row (the other folders, Unfiled and New folder…), which is the path on touch screens and from the keyboard, where native drag and drop doesn't reach; and the Folder picker in every detail panel's view mode, which saves on change.
+
 ### Global ESC key handler
 
 `useEscapeKey()` owns the ESC key with this precedence:

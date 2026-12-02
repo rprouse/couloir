@@ -60,3 +60,20 @@ function findItem(type: EntityType, id: string): { hidden: boolean; folder_id: s
 export async function hideAllInFolder(folderId: string | null): Promise<void> {
   await setHiddenInFolder(folderId, true)
 }
+
+/**
+ * File one item into a folder (null = Unfiled). Goes through the store's
+ * update, so it is an edit and bumps updated_at, as the Edit form does. Does
+ * nothing when the item is already there. The item's own switch is left alone.
+ */
+export async function moveToFolder(type: EntityType, id: string, folderId: string | null): Promise<void> {
+  const item = findItem(type, id)
+  if (!item || item.folder_id === folderId) return
+  const patch = { folder_id: folderId }
+  switch (type) {
+    case 'route': await useRoutesStore.getState().update(id, patch); break
+    case 'track': await useTracksStore.getState().update(id, patch); break
+    case 'waypoint': await useWaypointsStore.getState().update(id, patch); break
+    case 'photo': await usePhotosStore.getState().update(id, patch); break
+  }
+}

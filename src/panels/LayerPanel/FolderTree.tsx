@@ -15,7 +15,7 @@ import { POINT_FLY_ZOOM } from '../../map/flyToEntity'
 import { debug } from '../../utils/debug'
 import { folderBounds, groupByFolder, LAYER_OF, libraryItems, type LibraryItem } from '../../features/folders/libraryItems'
 import { offMapReason, useHiddenFolderIds } from '../../features/folders/visibility'
-import { hideAllInFolder, showAllInFolder } from '../../features/folders/folderActions'
+import { hideAllInFolder, moveToFolder, showAllInFolder } from '../../features/folders/folderActions'
 import { FolderGroup, type FolderGroupActions } from './FolderGroup'
 import { FolderNameInput } from './FolderNameInput'
 
@@ -36,6 +36,7 @@ export function FolderTree(): JSX.Element {
   const hiddenFolders = useHiddenFolderIds()
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [dragging, setDragging] = useState<LibraryItem | null>(null)
 
   const groups = useMemo(
     () => groupByFolder(libraryItems(routes, tracks, waypoints, photos)),
@@ -81,6 +82,13 @@ export function FolderTree(): JSX.Element {
       remove: () => onFolder('delete the folder', (f) => store.remove(f)),
       openItem: (item) => flyToAndOpen(item.type, item.id),
       toggleItem: (item) => run('switch the item', () => setItemHidden(item, !item.hidden)),
+      moveItem: (item, folderId) => run('move the item', () => moveToFolder(item.type, item.id, folderId)),
+      moveItemToNewFolder: (item, name) => run('move the item', async () => {
+        const folder = await store.create(name)
+        await moveToFolder(item.type, item.id, folder.id)
+      }),
+      startDrag: (item) => setDragging(item),
+      endDrag: () => setDragging(null),
     }
   }
 
@@ -139,10 +147,12 @@ export function FolderTree(): JSX.Element {
             isFirst={index === 0}
             isLast={index === folders.length - 1}
             offMapReason={reasonFor}
+            dragging={dragging}
             actions={actionsFor(folder)}
           />
         ))}
-        {unfiled.length > 0 && (
+        {/* Unfiled is also a drop target while dragging, even when empty. */}
+        {(unfiled.length > 0 || dragging !== null) && (
           <FolderGroup
             folder={null}
             items={unfiled}
@@ -150,6 +160,7 @@ export function FolderTree(): JSX.Element {
             isFirst
             isLast
             offMapReason={reasonFor}
+            dragging={dragging}
             actions={actionsFor(null)}
           />
         )}

@@ -53,7 +53,7 @@ Couloir is **self-hosted and single-user**. A small server, one Docker container
 ### Organising
 
 - **Tags** with colours, shared across routes, tracks, waypoints and photos. Rename or delete a tag in Settings and every entity follows.
-- **Folders** group routes, tracks, waypoints and photos by area. Switch a whole folder or a single item off the map to declutter it; Show all / Hide all flip everything in a folder at once.
+- **Folders** group routes, tracks, waypoints and photos by area. Switch a whole folder or a single item off the map to declutter it; Show all / Hide all flip everything in a folder at once. Drag items between folders, or use the Move button on each row.
 - **Layers** toggle independently, show item counts, and filter by tag.
 - **Search** across names and descriptions of everything, grouped by type. Clicking a result flies the map there.
 

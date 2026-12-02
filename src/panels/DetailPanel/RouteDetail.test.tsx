@@ -174,13 +174,31 @@ describe('RouteDetail', () => {
       useFoldersStore.setState({ folders: [folder] })
     })
 
-    it('view mode shows the folder name, or Unfiled', () => {
+    it('view mode shows the folder, or Unfiled', () => {
       const { unmount } = render(<RouteDetail routeId="r1" mode="view" />)
-      expect(screen.getByText('Unfiled')).toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Folder' })).toHaveDisplayValue('Unfiled')
       unmount()
       useRoutesStore.setState({ routes: [{ ...baseRoute, folder_id: 'f1' }] })
       render(<RouteDetail routeId="r1" mode="view" />)
-      expect(screen.getByText('Island Lake')).toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Folder' })).toHaveDisplayValue('Island Lake')
+    })
+
+    it('view mode files the route straight away, without Edit', async () => {
+      const user = userEvent.setup()
+      render(<RouteDetail routeId="r1" mode="view" />)
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Folder' }), 'Island Lake')
+      await waitFor(async () => expect((await getStorage().getRoute('r1'))?.folder_id).toBe('f1'))
+      expect(useRoutesStore.getState().routes[0].folder_id).toBe('f1')
+      expect(screen.getByRole('combobox', { name: 'Folder' })).toHaveDisplayValue('Island Lake')
+    })
+
+    it('view mode shows an error when the move fails', async () => {
+      const user = userEvent.setup()
+      vi.spyOn(getStorage(), 'saveRoute').mockRejectedValueOnce(new Error('offline'))
+      render(<RouteDetail routeId="r1" mode="view" />)
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Folder' }), 'Island Lake')
+      expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't move it/i)
+      expect(useRoutesStore.getState().routes[0].folder_id).toBeNull()
     })
 
     it('edit files the route into a folder', async () => {

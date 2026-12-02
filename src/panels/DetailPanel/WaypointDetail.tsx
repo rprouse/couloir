@@ -89,7 +89,7 @@ function WaypointView({ wp }: { wp: Waypoint }): JSX.Element {
         </p>
       </section>
 
-      <FolderView folderId={wp.folder_id} />
+      <FolderView entityType="waypoint" entityId={wp.id} folderId={wp.folder_id} />
 
       <section className={shared.section}>
         <h3>Tags</h3>
