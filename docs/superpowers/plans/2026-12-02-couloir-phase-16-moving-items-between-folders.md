@@ -38,7 +38,7 @@ button in the detail panels.
 ## Tasks
 
 - [x] 16.1 `moveToFolder` and the Move menu on tree rows
-- [ ] 16.2 Drag and drop between folders
+- [x] 16.2 Drag and drop between folders
 - [ ] 16.3 Folder picker that saves in the detail panels' view mode
 - [ ] 16.4 Docs
 - [ ] 16.5 Browser QA (user)
@@ -70,18 +70,18 @@ button in the detail panels.
 
 ### 16.2 Drag and drop between folders
 
-- [ ] `ItemRow` is `draggable`; `onDragStart` sets the dragged item (via a
+- [x] `ItemRow` is `draggable`; `onDragStart` sets the dragged item (via a
       callback) and `dataTransfer` (`effectAllowed = 'move'`, `text/plain` =
       name); `onDragEnd` clears it.
-- [ ] `FolderGroup` `<li>` is a drop target while something is dragged:
+- [x] `FolderGroup` `<li>` is a drop target while something is dragged:
       `dragover` → `preventDefault`, `dropEffect = 'move'`, highlight unless it
       is the item's own folder; `dragleave` clears the highlight only when the
       pointer leaves the group (`relatedTarget` outside it); `drop` →
       `moveItem`.
-- [ ] `FolderTree` holds `dragging: LibraryItem | null` and renders Unfiled
+- [x] `FolderTree` holds `dragging: LibraryItem | null` and renders Unfiled
       while dragging even when it is empty.
-- [ ] CSS: `.dropTarget` outline in the accent colour; `cursor: grab` on rows.
-- [ ] Tests: drag a route from Unfiled onto a folder → filed; drag back onto
+- [x] CSS: `.dropTarget` outline in the accent colour; `cursor: grab` on rows.
+- [x] Tests: drag a route from Unfiled onto a folder → filed; drag back onto
       Unfiled; dropping on its own folder writes nothing; Unfiled appears only
       while dragging when it's empty.
 

@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react'
+import { useState, type DragEvent, type MouseEvent } from 'react'
 import styles from './FolderTree.module.css'
 import { SYMBOL_VIEWBOX } from '../../icons/symbolPaths'
 import { uiIconPath } from '../../icons/uiIcons'
@@ -28,16 +28,33 @@ interface Props {
   onMove: (folderId: string | null) => void
   /** Creates a folder with this name and files the item into it. */
   onMoveToNewFolder: (name: string) => void
+  /** Drag and drop between folders: the tree tracks the dragged item. */
+  onDragStart: () => void
+  onDragEnd: () => void
 }
 
-export function ItemRow({ item, offMap, onOpen, onToggle, onMove, onMoveToNewFolder }: Props): JSX.Element {
+export function ItemRow({
+  item, offMap, onOpen, onToggle, onMove, onMoveToNewFolder, onDragStart, onDragEnd,
+}: Props): JSX.Element {
   const name = item.name.trim() === '' ? `Untitled ${TYPE_LABEL[item.type].toLowerCase()}` : item.name
   const [naming, setNaming] = useState(false)
+  const startDrag = (e: DragEvent<HTMLLIElement>) => {
+    // Firefox won't start a drag without data; the drop reads the tree's
+    // state, not this.
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move'
+      e.dataTransfer.setData('text/plain', name)
+    }
+    onDragStart()
+  }
   return (
     <li
       className={offMap ? `${styles.item} ${styles.dim}` : styles.item}
       data-item={`${item.type}:${item.id}`}
       title={offMap ? REASON_TEXT[offMap] : undefined}
+      draggable={!naming}
+      onDragStart={startDrag}
+      onDragEnd={onDragEnd}
     >
       <Marker marker={item.marker} label={TYPE_LABEL[item.type]} />
       {naming ? (

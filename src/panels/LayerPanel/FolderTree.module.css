@@ -96,6 +96,19 @@
   border-radius: var(--radius-md);
 }
 
+.dropTarget {
+  border-color: var(--color-accent-cool);
+  box-shadow: 0 0 0 1px var(--color-accent-cool);
+}
+
+.item[draggable='true'] {
+  cursor: grab;
+}
+
+.item[draggable='true']:active {
+  cursor: grabbing;
+}
+
 .folderRow {
   display: grid;
   grid-template-columns: auto 1fr auto auto auto;

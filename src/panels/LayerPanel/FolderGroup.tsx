@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react'
+import { useState, type DragEvent, type MouseEvent } from 'react'
 import styles from './FolderTree.module.css'
 import type { Folder } from '../../types'
 import { SYMBOL_VIEWBOX } from '../../icons/symbolPaths'
@@ -24,6 +24,8 @@ export interface FolderGroupActions {
   toggleItem: (item: LibraryItem) => void
   moveItem: (item: LibraryItem, folderId: string | null) => void
   moveItemToNewFolder: (item: LibraryItem, name: string) => void
+  startDrag: (item: LibraryItem) => void
+  endDrag: () => void
 }
 
 interface Props {
@@ -34,15 +36,43 @@ interface Props {
   isFirst: boolean
   isLast: boolean
   offMapReason: (item: LibraryItem) => OffMapReason | null
+  /** The item being dragged in the tree, if any. */
+  dragging: LibraryItem | null
   actions: FolderGroupActions
 }
 
-export function FolderGroup({ folder, items, expanded, isFirst, isLast, offMapReason, actions }: Props): JSX.Element {
+export function FolderGroup({ folder, items, expanded, isFirst, isLast, offMapReason, dragging, actions }: Props): JSX.Element {
   const [renaming, setRenaming] = useState(false)
+  const [dropHover, setDropHover] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const name = folder ? folder.name : 'Unfiled'
   const summary = folderSummary(items, (item) => offMapReason(item) === null)
   const contentId = `folder-content-${folder?.id ?? 'unfiled'}`
+
+  // Drop target for a dragged item from any other group. The whole group
+  // (header and items) takes the drop, so collapsed folders do too.
+  const folderId = folder?.id ?? null
+  const accepts = dragging !== null && dragging.folder_id !== folderId
+  const dragOver = (e: DragEvent<HTMLLIElement>) => {
+    if (!accepts) return
+    e.preventDefault()
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
+    if (!dropHover) setDropHover(true)
+  }
+  const dragLeave = (e: DragEvent<HTMLLIElement>) => {
+    // Moving between the group's own children fires dragleave too.
+    if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return
+    setDropHover(false)
+  }
+  const drop = (e: DragEvent<HTMLLIElement>) => {
+    setDropHover(false)
+    if (!accepts || dragging === null) return
+    e.preventDefault()
+    actions.moveItem(dragging, folderId)
+    // The row remounts in its new group, so its dragend may never fire.
+    actions.endDrag()
+  }
+  const highlighted = accepts && dropHover
 
   // Runs a menu action and closes the menu.
   const menuAction = (action: () => void) => (e: MouseEvent<HTMLButtonElement>) => {
@@ -52,7 +82,15 @@ export function FolderGroup({ folder, items, expanded, isFirst, isLast, offMapRe
   }
 
   return (
-    <li className={styles.group} data-folder={folder?.id ?? 'unfiled'}>
+    <li
+      className={highlighted ? `${styles.group} ${styles.dropTarget}` : styles.group}
+      data-folder={folder?.id ?? 'unfiled'}
+      data-drop-target={highlighted || undefined}
+      onDragOver={dragOver}
+      onDragEnter={dragOver}
+      onDragLeave={dragLeave}
+      onDrop={drop}
+    >
       <div className={folder && !folder.visible ? `${styles.folderRow} ${styles.dim}` : styles.folderRow}>
         <button
           type="button"
@@ -158,6 +196,8 @@ export function FolderGroup({ folder, items, expanded, isFirst, isLast, offMapRe
                   onToggle={() => actions.toggleItem(item)}
                   onMove={(folderId) => actions.moveItem(item, folderId)}
                   onMoveToNewFolder={(name) => actions.moveItemToNewFolder(item, name)}
+                  onDragStart={() => actions.startDrag(item)}
+                  onDragEnd={actions.endDrag}
                 />
               ))}
             </ul>

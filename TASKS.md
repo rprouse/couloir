@@ -155,7 +155,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 ### Phase 16 — Moving Items Between Folders  ·  Plan: [`2026-12-02-couloir-phase-16-moving-items-between-folders.md`](docs/superpowers/plans/2026-12-02-couloir-phase-16-moving-items-between-folders.md)
 
 - [x] 16.1 `moveToFolder` and the Move menu on tree rows
-- [ ] 16.2 Drag and drop between folders
+- [x] 16.2 Drag and drop between folders
 - [ ] 16.3 Folder picker that saves in the detail panels' view mode
 - [ ] 16.4 Docs
 - [ ] 16.5 Browser QA

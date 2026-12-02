@@ -36,6 +36,7 @@ export function FolderTree(): JSX.Element {
   const hiddenFolders = useHiddenFolderIds()
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [dragging, setDragging] = useState<LibraryItem | null>(null)
 
   const groups = useMemo(
     () => groupByFolder(libraryItems(routes, tracks, waypoints, photos)),
@@ -86,6 +87,8 @@ export function FolderTree(): JSX.Element {
         const folder = await store.create(name)
         await moveToFolder(item.type, item.id, folder.id)
       }),
+      startDrag: (item) => setDragging(item),
+      endDrag: () => setDragging(null),
     }
   }
 
@@ -144,10 +147,12 @@ export function FolderTree(): JSX.Element {
             isFirst={index === 0}
             isLast={index === folders.length - 1}
             offMapReason={reasonFor}
+            dragging={dragging}
             actions={actionsFor(folder)}
           />
         ))}
-        {unfiled.length > 0 && (
+        {/* Unfiled is also a drop target while dragging, even when empty. */}
+        {(unfiled.length > 0 || dragging !== null) && (
           <FolderGroup
             folder={null}
             items={unfiled}
@@ -155,6 +160,7 @@ export function FolderTree(): JSX.Element {
             isFirst
             isLast
             offMapReason={reasonFor}
+            dragging={dragging}
             actions={actionsFor(null)}
           />
         )}
