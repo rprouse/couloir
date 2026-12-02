@@ -95,8 +95,8 @@ index of the folder.
 ## Tasks
 
 - [x] 15.1 Types and migration 5
-- [ ] 15.2 SqlStorageProvider and the contract suite
-- [ ] 15.3 InMemory provider, HTTP provider and server routes
+- [x] 15.2 SqlStorageProvider and the contract suite
+- [x] 15.3 InMemory provider, HTTP provider and server routes
 - [ ] 15.4 Backup bundle v3
 - [ ] 15.5 Folders store, visibility selectors, map layers
 - [ ] 15.6 Library tree in the Layers tab
@@ -154,7 +154,7 @@ index of the folder.
 - [x] Add `folder_id` and `hidden` to the column lists and `*ToRow` / `rowTo*`
       mappers of all four tables. `INSERT OR REPLACE` writes every column, so a
       save that left them out would reset them. *(Done in 15.1.)*
-- [ ] Add these to `StorageProvider` (`src/storage/interface.ts`):
+- [x] Add these to `StorageProvider` (`src/storage/interface.ts`):
       ```ts
       getFolders(): Promise<Folder[]>            // ORDER BY sort_order, name
       saveFolder(folder: Folder): Promise<void>  // insert or replace
@@ -163,35 +163,38 @@ index of the folder.
       /** Sets `hidden` on the given items without touching updated_at. Unknown ids are ignored. */
       setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void>
       ```
-- [ ] `deleteFolder`: `UPDATE <each table> SET folder_id = NULL WHERE folder_id = ?`
+- [x] `deleteFolder`: `UPDATE <each table> SET folder_id = NULL WHERE folder_id = ?`
       and then `DELETE FROM folders`, in one `tx`. This doesn't rely only on
       the FK action, so the in-memory provider can do the same.
-- [ ] `setHidden`: a single `UPDATE <table> SET hidden = ? WHERE id IN (...)`,
+- [x] `setHidden`: a single `UPDATE <table> SET hidden = ? WHERE id IN (...)`,
       chunked at 500 ids (see the parameter-cap note in `tagsByEntity`). The
       table is chosen from a fixed `EntityType → table` map, never
       interpolated from input.
-- [ ] Add these to the contract suite (`src/storage/contract.ts`):
-  - [ ] folders round-trip, and the list comes back in `sort_order` order
-  - [ ] saving an entity with a real `folder_id` round-trips it (`hidden` is
-        covered since 15.1; `folder_id` needs `saveFolder` because SQLite
-        enforces the foreign key)
-  - [ ] `deleteFolder` makes its items Unfiled and leaves other folders' items alone
-  - [ ] `setHidden` changes only the listed ids, keeps `updated_at`, and ignores unknown ids
-  - [ ] `setHidden` with an empty list does nothing
-- [ ] Tests pass for `SqlStorageProvider`.
+- [x] Add these to the contract suite (`src/storage/contract.ts`):
+  - [x] folders round-trip, and the list comes back in `sort_order` order
+  - [x] saving an entity with a real `folder_id` round-trips it, and a photo
+        moves between folders through `updatePhotoMetadata`
+  - [x] more ids than one 500-id chunk
+  - [x] `deleteFolder` makes its items Unfiled and leaves other folders' items alone
+  - [x] `setHidden` changes only the listed ids, keeps `updated_at`, and ignores unknown ids
+  - [x] `setHidden` with an empty list does nothing
+- [x] Tests pass for `SqlStorageProvider`.
 
 ### 15.3 InMemory provider, HTTP provider and server routes
 
-- [ ] `InMemoryStorageProvider` (`src/storage/memory.ts`): folders map,
+Done together with 15.2: the contract suite runs against all three providers,
+so neither task could pass alone.
+
+- [x] `InMemoryStorageProvider` (`src/storage/memory.ts`): folders map,
       `deleteFolder` sets items Unfiled, `setHidden`. It passes the contract.
-- [ ] `server/app.ts`:
+- [x] `server/app.ts`:
   - `GET /api/folders`, `PUT /api/folders/:id`, `DELETE /api/folders/:id`
   - `PUT /api/hidden/:type` with body `{ ids: string[], hidden: boolean }`.
     Validate `:type` against `EntityType`, every id with the existing id
     validator, and `hidden` as a boolean; return 400 otherwise.
-- [ ] `HttpStorageProvider` (`src/storage/http.ts`): the four methods. It passes
+- [x] `HttpStorageProvider` (`src/storage/http.ts`): the four methods. It passes
       the contract through the HTTP round-trip test.
-- [ ] Server tests for the 400 cases (`// @vitest-environment node`).
+- [x] Server tests for the 400 cases (`// @vitest-environment node`).
 
 ### 15.4 Backup bundle v3
 

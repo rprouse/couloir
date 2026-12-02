@@ -2,6 +2,7 @@ import type {
   AtesArea,
   EntityType,
   ExportBundle,
+  Folder,
   Photo,
   Route,
   Tag,
@@ -62,6 +63,21 @@ export interface StorageProvider {
   /** Insert or replace by id. */
   saveAtesArea(area: AtesArea): Promise<void>
   deleteAtesArea(id: string): Promise<void>
+
+  // Folders (Phase 15): one level of named groups. Items point at a folder
+  // through their own folder_id (null = Unfiled).
+  /** Sorted by sort_order, then name ignoring case. */
+  getFolders(): Promise<Folder[]>
+  /** Insert or replace by id. */
+  saveFolder(folder: Folder): Promise<void>
+  /** Delete the folder; its items become Unfiled (never deleted). Unknown ids are a no-op. */
+  deleteFolder(id: string): Promise<void>
+
+  /**
+   * Set the map switch (`hidden`) on the given items of one type. View state:
+   * updated_at is left alone. Unknown ids are ignored; an empty list does nothing.
+   */
+  setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void>
 
   // Backup (in-memory shape; ZIP packaging lives in Phase 6.4)
   exportAll(): Promise<{

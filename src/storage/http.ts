@@ -3,6 +3,7 @@ import type {
   EntityTagRow,
   EntityType,
   ExportBundle,
+  Folder,
   Photo,
   Route,
   Tag,
@@ -240,6 +241,27 @@ export class HttpStorageProvider implements StorageProvider {
 
   async deleteAtesArea(id: string): Promise<void> {
     await this.send(`/api/ates-areas/${segment(id)}`, { method: 'DELETE' })
+  }
+
+  // --- Folders --------------------------------------------------------------
+
+  getFolders(): Promise<Folder[]> {
+    return this.getJson('/api/folders')
+  }
+
+  async saveFolder(folder: Folder): Promise<void> {
+    await this.send(`/api/folders/${segment(folder.id)}`, jsonInit('PUT', folder))
+  }
+
+  async deleteFolder(id: string): Promise<void> {
+    await this.send(`/api/folders/${segment(id)}`, { method: 'DELETE' })
+  }
+
+  // --- Map visibility -------------------------------------------------------
+
+  async setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void> {
+    if (ids.length === 0) return
+    await this.send(`/api/hidden/${segment(entityType)}`, jsonInit('PUT', { ids, hidden }))
   }
 
   // --- Backup ---------------------------------------------------------------

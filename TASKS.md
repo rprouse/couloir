@@ -142,8 +142,8 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 ### Phase 15 — Folders and Per-Item Visibility  ·  Plan: [`2026-12-01-couloir-phase-15-folders-and-visibility.md`](docs/superpowers/plans/2026-12-01-couloir-phase-15-folders-and-visibility.md)
 
 - [x] 15.1 Types and migration 5 (`folders` table, `folder_id` + `hidden` on every entity)
-- [ ] 15.2 SqlStorageProvider and the contract suite (`getFolders`, `saveFolder`, `deleteFolder`, `setHidden`)
-- [ ] 15.3 InMemory provider, HTTP provider and server routes
+- [x] 15.2 SqlStorageProvider and the contract suite (`getFolders`, `saveFolder`, `deleteFolder`, `setHidden`)
+- [x] 15.3 InMemory provider, HTTP provider and server routes
 - [ ] 15.4 Backup bundle v3
 - [ ] 15.5 Folders store, visibility selectors, map layers
 - [ ] 15.6 Library tree in the Layers tab (folder/item switches, Show all / Hide all, Show only, Zoom, Rename, Delete)

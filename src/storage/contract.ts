@@ -1,5 +1,5 @@
 import type { StorageProvider } from './interface'
-import type { AtesArea, Photo, Route, Tag, Track, Waypoint } from '../types'
+import type { AtesArea, Folder, Photo, Route, Tag, Track, Waypoint } from '../types'
 import { BUNDLE_VERSION } from '../types'
 
 // Behaviour every StorageProvider must share, run against each implementation
@@ -132,6 +132,20 @@ export function buildTag(overrides: Partial<Tag> = {}): Tag {
     name: 'Steep',
     color: '#FF8800',
     created_at: '2026-05-06T12:00:00.000Z',
+    ...overrides,
+  }
+}
+
+export function buildFolder(overrides: Partial<Folder> = {}): Folder {
+  const now = '2026-05-06T12:00:00.000Z'
+  return {
+    id: 'folder-1',
+    user_id: 'local',
+    name: 'Island Lake',
+    visible: true,
+    sort_order: 0,
+    created_at: now,
+    updated_at: now,
     ...overrides,
   }
 }
@@ -519,6 +533,143 @@ export function storageContract(name: string, options: StorageContractOptions): 
           expect(e?.folder_id).toBeNull()
           expect(e?.hidden).toBe(false)
         }
+      })
+    })
+
+    describe('folders', () => {
+      it('returns an empty list initially', async () => {
+        expect(await storage.getFolders()).toEqual([])
+      })
+
+      it('saves and reads a folder round-trip', async () => {
+        const folder = buildFolder({ visible: false, sort_order: 3 })
+        await storage.saveFolder(folder)
+        expect(await storage.getFolders()).toEqual([folder])
+      })
+
+      it('replaces a folder saved again with the same id', async () => {
+        await storage.saveFolder(buildFolder())
+        await storage.saveFolder(buildFolder({ name: 'Renamed', updated_at: '2026-06-01T00:00:00.000Z' }))
+        const all = await storage.getFolders()
+        expect(all).toHaveLength(1)
+        expect(all[0].name).toBe('Renamed')
+      })
+
+      it('lists by sort_order, then name ignoring case, then id', async () => {
+        await storage.saveFolder(buildFolder({ id: 'c', name: 'zulu', sort_order: 0 }))
+        await storage.saveFolder(buildFolder({ id: 'b', name: 'Alpha', sort_order: 1 }))
+        await storage.saveFolder(buildFolder({ id: 'a', name: 'alpha', sort_order: 1 }))
+        await storage.saveFolder(buildFolder({ id: 'd', name: 'Bravo', sort_order: 1 }))
+        expect((await storage.getFolders()).map((f) => f.id)).toEqual(['c', 'a', 'b', 'd'])
+      })
+
+      it('does not share state with the caller', async () => {
+        const folder = buildFolder()
+        await storage.saveFolder(folder)
+        folder.name = 'Mutated'
+        const [read] = await storage.getFolders()
+        read.name = 'Mutated too'
+        expect((await storage.getFolders())[0].name).toBe('Island Lake')
+      })
+
+      it('round-trips an item filed in a folder, on every entity type', async () => {
+        await storage.saveFolder(buildFolder())
+        await storage.saveRoute(buildRoute({ folder_id: 'folder-1' }))
+        await storage.saveTrack(buildTrack({ folder_id: 'folder-1' }))
+        await storage.saveWaypoint(buildWaypoint({ folder_id: 'folder-1' }))
+        await storage.savePhoto(buildPhoto({ folder_id: 'folder-1' }), new Blob(['a']), new Blob(['b']))
+        expect((await storage.getRoute('route-1'))?.folder_id).toBe('folder-1')
+        expect((await storage.getTrack('track-1'))?.folder_id).toBe('folder-1')
+        expect((await storage.getWaypoint('wp-1'))?.folder_id).toBe('folder-1')
+        expect((await storage.getPhoto('photo-1'))?.folder_id).toBe('folder-1')
+      })
+
+      it('moves a photo between folders through updatePhotoMetadata', async () => {
+        await storage.saveFolder(buildFolder({ id: 'f1' }))
+        await storage.saveFolder(buildFolder({ id: 'f2', name: 'Other' }))
+        const photo = buildPhoto({ folder_id: 'f1' })
+        await storage.savePhoto(photo, new Blob(['a']), new Blob(['b']))
+        await storage.updatePhotoMetadata({ ...photo, folder_id: 'f2' })
+        expect((await storage.getPhoto(photo.id))?.folder_id).toBe('f2')
+        await storage.updatePhotoMetadata({ ...photo, folder_id: null })
+        expect((await storage.getPhoto(photo.id))?.folder_id).toBeNull()
+      })
+
+      it('deleteFolder makes its items Unfiled and leaves other folders alone', async () => {
+        await storage.saveFolder(buildFolder({ id: 'f1' }))
+        await storage.saveFolder(buildFolder({ id: 'f2', name: 'Other' }))
+        await storage.saveRoute(buildRoute({ id: 'r1', folder_id: 'f1', hidden: true }))
+        await storage.saveRoute(buildRoute({ id: 'r2', folder_id: 'f2' }))
+        await storage.saveTrack(buildTrack({ folder_id: 'f1' }))
+        await storage.saveWaypoint(buildWaypoint({ folder_id: 'f1' }))
+        await storage.savePhoto(buildPhoto({ folder_id: 'f1' }), new Blob(['a']), new Blob(['b']))
+
+        await storage.deleteFolder('f1')
+
+        expect((await storage.getFolders()).map((f) => f.id)).toEqual(['f2'])
+        const r1 = await storage.getRoute('r1')
+        expect(r1?.folder_id).toBeNull()
+        expect(r1?.hidden).toBe(true)  // the item's own switch survives
+        expect((await storage.getRoute('r2'))?.folder_id).toBe('f2')
+        expect((await storage.getTrack('track-1'))?.folder_id).toBeNull()
+        expect((await storage.getWaypoint('wp-1'))?.folder_id).toBeNull()
+        expect((await storage.getPhoto('photo-1'))?.folder_id).toBeNull()
+      })
+
+      it('deleting an unknown folder is a no-op', async () => {
+        await storage.saveFolder(buildFolder())
+        await storage.deleteFolder('nope')
+        expect(await storage.getFolders()).toHaveLength(1)
+      })
+    })
+
+    describe('setHidden', () => {
+      it('changes only the listed ids and keeps updated_at', async () => {
+        const before = '2026-05-06T12:00:00.000Z'
+        await storage.saveRoute(buildRoute({ id: 'r1', updated_at: before }))
+        await storage.saveRoute(buildRoute({ id: 'r2', updated_at: before }))
+        await storage.saveRoute(buildRoute({ id: 'r3', updated_at: before }))
+
+        await storage.setHidden('route', ['r1', 'r3'], true)
+
+        const routes = await storage.getRoutes()
+        expect(routes.map((r) => [r.id, r.hidden])).toEqual([['r1', true], ['r2', false], ['r3', true]])
+        expect(routes.every((r) => r.updated_at === before)).toBe(true)
+
+        await storage.setHidden('route', ['r1'], false)
+        expect((await storage.getRoute('r1'))?.hidden).toBe(false)
+        expect((await storage.getRoute('r3'))?.hidden).toBe(true)
+      })
+
+      it('works on every entity type and does not cross types', async () => {
+        await storage.saveRoute(buildRoute({ id: 'same' }))
+        await storage.saveTrack(buildTrack({ id: 'same' }))
+        await storage.saveWaypoint(buildWaypoint())
+        await storage.savePhoto(buildPhoto(), new Blob(['a']), new Blob(['b']))
+
+        await storage.setHidden('track', ['same'], true)
+        await storage.setHidden('waypoint', ['wp-1'], true)
+        await storage.setHidden('photo', ['photo-1'], true)
+
+        expect((await storage.getRoute('same'))?.hidden).toBe(false)
+        expect((await storage.getTrack('same'))?.hidden).toBe(true)
+        expect((await storage.getWaypoint('wp-1'))?.hidden).toBe(true)
+        expect((await storage.getPhoto('photo-1'))?.hidden).toBe(true)
+      })
+
+      it('ignores unknown ids and accepts an empty list', async () => {
+        await storage.saveRoute(buildRoute())
+        await storage.setHidden('route', ['route-1', 'missing'], true)
+        await storage.setHidden('route', [], false)
+        expect(await storage.getRoutes()).toHaveLength(1)
+        expect((await storage.getRoute('route-1'))?.hidden).toBe(true)
+      })
+
+      it('handles more ids than one SQL parameter chunk', async () => {
+        await storage.saveRoute(buildRoute({ id: 'last' }))
+        const ids = [...Array.from({ length: 1200 }, (_, i) => `missing-${i}`), 'last']
+        await storage.setHidden('route', ids, true)
+        expect((await storage.getRoute('last'))?.hidden).toBe(true)
       })
     })
 

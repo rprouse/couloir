@@ -3,6 +3,7 @@ import type {
   EntityTagRow,
   EntityType,
   ExportBundle,
+  Folder,
   Photo,
   Route,
   Tag,
@@ -35,6 +36,7 @@ export class InMemoryStorageProvider implements StorageProvider {
   private thumbs = new Map<string, Blob>()
   private tags = new Map<string, Tag>()
   private atesAreas = new Map<string, AtesArea>()
+  private folders = new Map<string, Folder>()
   private entityTags = new Set<string>() // 'route|abc|tag1' style composite keys
 
   async init(): Promise<void> {
@@ -187,6 +189,48 @@ export class InMemoryStorageProvider implements StorageProvider {
   }
 
   // --- ATES areas ----------------------------------------------------------
+
+  // --- Folders --------------------------------------------------------------
+  async getFolders(): Promise<Folder[]> {
+    // Same order as SqlStorageProvider: sort_order, name ignoring case, id.
+    return Array.from(this.folders.values())
+      .sort((a, b) =>
+        a.sort_order - b.sort_order ||
+        a.name.toLowerCase().localeCompare(b.name.toLowerCase()) ||
+        a.id.localeCompare(b.id))
+      .map((f) => ({ ...f }))
+  }
+  async saveFolder(folder: Folder): Promise<void> {
+    this.folders.set(folder.id, { ...folder })
+  }
+  async deleteFolder(id: string): Promise<void> {
+    for (const map of this.entityMaps()) {
+      for (const e of map.values()) if (e.folder_id === id) e.folder_id = null
+    }
+    this.folders.delete(id)
+  }
+
+  // --- Map visibility -------------------------------------------------------
+  async setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void> {
+    const map = this.entityMap(entityType)
+    for (const id of ids) {
+      const e = map.get(id)
+      if (e) e.hidden = hidden   // updated_at untouched: view state, not an edit
+    }
+  }
+
+  private entityMap(type: EntityType): Map<string, { folder_id: string | null; hidden: boolean }> {
+    switch (type) {
+      case 'route': return this.routes
+      case 'track': return this.tracks
+      case 'waypoint': return this.waypoints
+      case 'photo': return this.photos
+    }
+  }
+
+  private entityMaps(): Array<Map<string, { folder_id: string | null; hidden: boolean }>> {
+    return [this.routes, this.tracks, this.waypoints, this.photos]
+  }
 
   async getAtesAreas(): Promise<AtesArea[]> {
     // Same order as SQL `ORDER BY name COLLATE NOCASE, id` (ASCII case-folding).
