@@ -15,6 +15,8 @@ interface PhotosState {
   add: (input: NewPhotoInput, blob: Blob, thumb: Blob) => Promise<Photo>
   update: (id: string, patch: PhotoMetadataPatch) => Promise<Photo>
   remove: (id: string) => Promise<void>
+  /** The items' own map switch. Writes storage first; updated_at is untouched (view state). */
+  setHidden: (ids: string[], hidden: boolean) => Promise<void>
 }
 
 export const usePhotosStore = create<PhotosState>((set, get) => ({
@@ -59,5 +61,14 @@ export const usePhotosStore = create<PhotosState>((set, get) => ({
   remove: async (id) => {
     await getStorage().deletePhoto(id)
     set((s) => ({ photos: s.photos.filter((p) => p.id !== id) }))
+  },
+
+  setHidden: async (ids, hidden) => {
+    if (ids.length === 0) return
+    await getStorage().setHidden('photo', ids, hidden)
+    const wanted = new Set(ids)
+    set((s) => ({
+      photos: s.photos.map((e) => (wanted.has(e.id) && e.hidden !== hidden ? { ...e, hidden } : e)),
+    }))
   },
 }))

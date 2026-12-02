@@ -98,7 +98,7 @@ index of the folder.
 - [x] 15.2 SqlStorageProvider and the contract suite
 - [x] 15.3 InMemory provider, HTTP provider and server routes
 - [x] 15.4 Backup bundle v3
-- [ ] 15.5 Folders store, visibility selectors, map layers
+- [x] 15.5 Folders store, visibility selectors, map layers
 - [ ] 15.6 Library tree in the Layers tab
 - [ ] 15.7 Filing items: forms, "New items go to", import paths
 - [ ] 15.8 Search shows folders and reveals hidden items
@@ -218,29 +218,32 @@ so neither task could pass alone.
 
 ### 15.5 Folders store, visibility selectors, map layers
 
-- [ ] `src/store/folders.ts` (Zustand): `folders`, `load`, `create(name)`
+- [x] `src/store/folders.ts` (Zustand): `folders`, `load`, `create(name)`
       (`sort_order` = max + 1), `rename`, `setVisible(id, visible)`,
       `showOnly(id)` (one save per folder whose flag changes), `showAllFolders`,
       `remove(id)` (also sets `folder_id = null` in the four entity stores, not
       a reload), `reorder` (kept simple: move up/down). Write tests.
-- [ ] Add `setHidden(ids, hidden)` to each entity store. It calls storage first
+- [x] Add `setHidden(ids, hidden)` to each entity store. It calls storage first
       and then patches the items in memory, without changing `updated_at`.
-      Errors go to the store's `error` and are not swallowed.
-- [ ] `src/features/folders/folderActions.ts`: `showAllInFolder(folderId | null)`
+      On failure it rejects and leaves state alone, like the stores' `update`;
+      the UI catches it and shows the error.
+- [x] `src/features/folders/folderActions.ts`: `showAllInFolder(folderId | null)`
       and `hideAllInFolder(folderId | null)`. They collect the folder's ids from
       all four stores and call each store's `setHidden`. Show all also turns the
       folder on; Hide all leaves the folder's switch as it is. Tests cover
       mixed folders, Unfiled, and empty types (no request sent).
-- [ ] `src/features/folders/visibility.ts` with `isOnMap`, `selectShown`,
-      `folderSummary`, and unit tests for every combination of the four
-      conditions.
-- [ ] Load folders at startup alongside the other stores (wherever
+- [x] `src/features/folders/visibility.ts` with `selectShown`, `isSwitchedOn`,
+      `offMapReason` (the per-item check for the tree, replacing `isOnMap`),
+      `folderSummary`, `hiddenFolderIds` / `useHiddenFolderIds`, and unit
+      tests. The category switch stays the layers' own layout visibility, so
+      `selectShown` covers folder, item and tags only.
+- [x] Load folders at startup alongside the other stores (wherever
       `useRoutesStore.load` is called today).
-- [ ] Switch `RoutesLayer`, `TracksLayer`, `WaypointsLayer` and `PhotosLayer`
+- [x] Switch `RoutesLayer`, `TracksLayer`, `WaypointsLayer` and `PhotosLayer`
       from `filterByTags` to `selectShown`: in the `useMemo` and in
       `install()`'s initial read. Layer tests check that a hidden item and an
       item in a folder that's off are not in the source data.
-- [ ] Layers-tab category counts use `selectShown`, showing "shown of total"
+- [x] Layers-tab category counts use `selectShown`, showing "shown of total"
       whenever anything is hidden, not only while a tag filter is active.
 
 ### 15.6 Library tree in the Layers tab

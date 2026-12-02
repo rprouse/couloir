@@ -7,7 +7,7 @@ import { useRoutesStore } from '../../store/routes'
 import { useTracksStore } from '../../store/tracks'
 import { useWaypointsStore } from '../../store/waypoints'
 import { usePhotosStore } from '../../store/photos'
-import { filterByTags } from '../../utils/tags'
+import { selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { TagFilterMenu } from './TagFilterMenu'
 import { DEFAULTS } from '../../types'
 
@@ -47,6 +47,7 @@ export function LayerPanel({ promptDuplicate }: Props) {
   const tracksFilter    = useUiStore((s) => s.tagFilters.tracks)
   const waypointsFilter = useUiStore((s) => s.tagFilters.waypoints)
   const photosFilter    = useUiStore((s) => s.tagFilters.photos)
+  const hiddenFolders   = useHiddenFolderIds()
 
   const counts: Record<LayerKey, number> = {
     routes: routes.length,
@@ -61,10 +62,10 @@ export function LayerPanel({ promptDuplicate }: Props) {
     photos: photosFilter,
   }
   const shownCounts: Record<LayerKey, number> = {
-    routes: filterByTags(routes, routesFilter).length,
-    tracks: filterByTags(tracks, tracksFilter).length,
-    waypoints: filterByTags(waypoints, waypointsFilter).length,
-    photos: filterByTags(photos, photosFilter).length,
+    routes: selectShown(routes, hiddenFolders, routesFilter).length,
+    tracks: selectShown(tracks, hiddenFolders, tracksFilter).length,
+    waypoints: selectShown(waypoints, hiddenFolders, waypointsFilter).length,
+    photos: selectShown(photos, hiddenFolders, photosFilter).length,
   }
 
   return (
@@ -90,9 +91,10 @@ export function LayerPanel({ promptDuplicate }: Props) {
               <label htmlFor={inputId} className={styles.label}>
                 {row.label}
               </label>
-              {/* data-count is always the total; the text reads "shown of total" while filtered. */}
+              {/* data-count is always the total; the text reads "shown of total" while a tag
+                  filter is on or anything is switched off by folder or item. */}
               <span className={styles.count} data-count={counts[row.key]}>
-                {filters[row.key].length > 0
+                {filters[row.key].length > 0 || shownCounts[row.key] !== counts[row.key]
                   ? `${shownCounts[row.key]} of ${counts[row.key]}`
                   : counts[row.key]}
               </span>

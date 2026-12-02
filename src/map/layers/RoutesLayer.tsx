@@ -4,7 +4,8 @@ import type { GeoJSONSource } from 'maplibre-gl'
 import { useMap } from '../../hooks/useMap'
 import { useRoutesStore } from '../../store/routes'
 import { useUiStore } from '../../store/ui'
-import { filterByTags } from '../../utils/tags'
+import { useFoldersStore } from '../../store/folders'
+import { hiddenFolderIds, selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { buildRoutesGeoJson } from './routesLayerData'
 import {
   ROUTES_GLOW_LAYER_ID,
@@ -20,7 +21,8 @@ export function RoutesLayer(): null {
   const map = useMap()
   const routes = useRoutesStore((s) => s.routes)
   const tagFilter = useUiStore((s) => s.tagFilters.routes)
-  const shown = useMemo(() => filterByTags(routes, tagFilter), [routes, tagFilter])
+  const hiddenFolders = useHiddenFolderIds()
+  const shown = useMemo(() => selectShown(routes, hiddenFolders, tagFilter), [routes, hiddenFolders, tagFilter])
   const visible = useUiStore((s) => s.layerVisibility.routes)
 
   // (1) Add source and layers once the style is ready. addSource/addLayer
@@ -35,8 +37,9 @@ export function RoutesLayer(): null {
 
     const install = () => {
       if (map.getSource(ROUTES_SOURCE_ID)) return
-      const initialRoutes = filterByTags(
+      const initialRoutes = selectShown(
         useRoutesStore.getState().routes,
+        hiddenFolderIds(useFoldersStore.getState().folders),
         useUiStore.getState().tagFilters.routes,
       )
       const initialVisible = useUiStore.getState().layerVisibility.routes

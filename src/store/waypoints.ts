@@ -15,6 +15,8 @@ interface WaypointsState {
   add: (input: NewWaypointInput) => Promise<Waypoint>
   update: (id: string, patch: Partial<Omit<Waypoint, 'id' | 'created_at'>>) => Promise<Waypoint>
   remove: (id: string) => Promise<void>
+  /** The items' own map switch. Writes storage first; updated_at is untouched (view state). */
+  setHidden: (ids: string[], hidden: boolean) => Promise<void>
 }
 
 export const useWaypointsStore = create<WaypointsState>((set, get) => ({
@@ -52,5 +54,14 @@ export const useWaypointsStore = create<WaypointsState>((set, get) => ({
   remove: async (id) => {
     await getStorage().deleteWaypoint(id)
     set((s) => ({ waypoints: s.waypoints.filter((w) => w.id !== id) }))
+  },
+
+  setHidden: async (ids, hidden) => {
+    if (ids.length === 0) return
+    await getStorage().setHidden('waypoint', ids, hidden)
+    const wanted = new Set(ids)
+    set((s) => ({
+      waypoints: s.waypoints.map((e) => (wanted.has(e.id) && e.hidden !== hidden ? { ...e, hidden } : e)),
+    }))
   },
 }))

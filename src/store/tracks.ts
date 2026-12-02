@@ -18,6 +18,8 @@ interface TracksState {
   insert: (track: Track) => Promise<void>
   update: (id: string, patch: Partial<Omit<Track, 'id' | 'created_at'>>) => Promise<Track>
   remove: (id: string) => Promise<void>
+  /** The items' own map switch. Writes storage first; updated_at is untouched (view state). */
+  setHidden: (ids: string[], hidden: boolean) => Promise<void>
 }
 
 export const useTracksStore = create<TracksState>((set, get) => ({
@@ -60,5 +62,14 @@ export const useTracksStore = create<TracksState>((set, get) => ({
   remove: async (id) => {
     await getStorage().deleteTrack(id)
     set((s) => ({ tracks: s.tracks.filter((t) => t.id !== id) }))
+  },
+
+  setHidden: async (ids, hidden) => {
+    if (ids.length === 0) return
+    await getStorage().setHidden('track', ids, hidden)
+    const wanted = new Set(ids)
+    set((s) => ({
+      tracks: s.tracks.map((e) => (wanted.has(e.id) && e.hidden !== hidden ? { ...e, hidden } : e)),
+    }))
   },
 }))

@@ -1,6 +1,6 @@
 import { useRoutesStore } from './routes'
 import { InMemoryStorageProvider } from '../storage/memory'
-import { setStorage, clearStorage } from '../storage/provider'
+import { setStorage, clearStorage, getStorage } from '../storage/provider'
 import type { Route } from '../types'
 
 const baseInput = {
@@ -82,6 +82,24 @@ describe('routes store', () => {
     const r = await useRoutesStore.getState().add(baseInput)
     await useRoutesStore.getState().remove(r.id)
     expect(useRoutesStore.getState().routes).toEqual([])
+  })
+
+  it('setHidden() writes storage and state without touching updated_at', async () => {
+    const a = await useRoutesStore.getState().add(baseInput)
+    const b = await useRoutesStore.getState().add(baseInput)
+    await useRoutesStore.getState().setHidden([a.id], true)
+    const [ra, rb] = useRoutesStore.getState().routes
+    expect([ra.hidden, rb.hidden]).toEqual([true, false])
+    expect(ra.updated_at).toBe(a.updated_at)
+    expect((await getStorage().getRoute(a.id))?.hidden).toBe(true)
+    expect((await getStorage().getRoute(b.id))?.hidden).toBe(false)
+  })
+
+  it('setHidden() rejects and leaves state alone when storage fails', async () => {
+    const a = await useRoutesStore.getState().add(baseInput)
+    vi.spyOn(getStorage(), 'setHidden').mockRejectedValueOnce(new Error('offline'))
+    await expect(useRoutesStore.getState().setHidden([a.id], true)).rejects.toThrow('offline')
+    expect(useRoutesStore.getState().routes[0].hidden).toBe(false)
   })
 
   it('captures storage errors without throwing from load', async () => {

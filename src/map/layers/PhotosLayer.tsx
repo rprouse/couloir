@@ -19,7 +19,8 @@ import {
   PHOTOS_LAYER_IDS,
   PHOTOS_SOURCE_ID,
 } from './layerStyles'
-import { filterByTags } from '../../utils/tags'
+import { useFoldersStore } from '../../store/folders'
+import { hiddenFolderIds, selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 
 function setPhotosData(map: maplibregl.Map, photos: Photo[]): void {
   const src = map.getSource(PHOTOS_SOURCE_ID)
@@ -36,7 +37,8 @@ export function PhotosLayer(): null {
   const map = useMap()
   const photos = usePhotosStore((s) => s.photos)
   const tagFilter = useUiStore((s) => s.tagFilters.photos)
-  const shown = useMemo(() => filterByTags(photos, tagFilter), [photos, tagFilter])
+  const hiddenFolders = useHiddenFolderIds()
+  const shown = useMemo(() => selectShown(photos, hiddenFolders, tagFilter), [photos, hiddenFolders, tagFilter])
   const visible = useUiStore((s) => s.layerVisibility.photos)
 
   useEffect(() => {
@@ -55,7 +57,11 @@ export function PhotosLayer(): null {
       map.addSource(PHOTOS_SOURCE_ID, {
         type: 'geojson',
         data: buildPhotosGeoJson(
-          filterByTags(usePhotosStore.getState().photos, useUiStore.getState().tagFilters.photos),
+          selectShown(
+            usePhotosStore.getState().photos,
+            hiddenFolderIds(useFoldersStore.getState().folders),
+            useUiStore.getState().tagFilters.photos,
+          ),
         ) as never,
       })
       map.addLayer({

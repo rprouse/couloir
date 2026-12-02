@@ -11,6 +11,7 @@ import { useWaypointsStore } from './store/waypoints'
 import { usePhotosStore } from './store/photos'
 import { useTagsStore } from './store/tags'
 import { useAtesAreasStore } from './store/atesAreas'
+import { useFoldersStore } from './store/folders'
 import { useUiStore } from './store/ui'
 import { useSettingsStore } from './store/settings'
 import { useMunterStore } from './store/munter'
@@ -41,6 +42,7 @@ async function bootstrap(): Promise<void> {
   void usePhotosStore.getState().load()
   void useTagsStore.getState().load()
   void useAtesAreasStore.getState().load()
+  void useFoldersStore.getState().load()
 
   // slope:// and aspect:// tiles read the key live, so a key change needs no
   // re-register.
