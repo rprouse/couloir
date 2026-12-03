@@ -103,7 +103,7 @@ Made while planning:
 
 - [x] 17.1 Data model: `control_indices` on routes, migration 6
 - [x] 17.2 DEM sampler
-- [ ] 17.3 Line model: control points, segments, densify, simplify, edits
+- [x] 17.3 Line model: control points, segments, densify, simplify, edits
 - [ ] 17.4 Draw store: session, undo/redo, async elevations, save
 - [ ] 17.5 Map layer and interaction
 - [ ] 17.6 Draw panel, entry points and save form
@@ -153,26 +153,26 @@ Made while planning:
 
 Pure functions in `src/features/routeDraw/lineModel.ts`, no React or map.
 
-- [ ] Types: `DrawLine = { controls: LngLat[]; segments: Segment[] }`, where
+- [x] Types: `DrawLine = { controls: LngLat[]; segments: Segment[] }`, where
       `segments[i]` holds the interior points between control `i` and `i + 1`
       (`[lng, lat, ele][]`), plus each control's elevation, a `pending` flag
       and a `version`.
-- [ ] `fromRoute(route)`: with valid `control_indices`, split the coordinates
+- [x] `fromRoute(route)`: with valid `control_indices`, split the coordinates
       at them; with `null`, choose controls with `simplifyIndices()` and split
       there (original points kept as segment interiors).
-- [ ] `toLineString(line)` and `toControlIndices(line)`: flatten back for
+- [x] `toLineString(line)` and `toControlIndices(line)`: flatten back for
       saving.
-- [ ] `densify(a, b, stepM)`: interior points every `DENSIFY_STEP_M` along
+- [x] `densify(a, b, stepM)`: interior points every `DENSIFY_STEP_M` along
       the straight segment (none when shorter than the step).
-- [ ] `simplifyIndices(coords, toleranceM, maxControls)`: Douglas–Peucker as
+- [x] `simplifyIndices(coords, toleranceM, maxControls)`: Douglas–Peucker as
       described in Decisions.
-- [ ] Edits returning a new `DrawLine` plus the indices of segments that need
+- [x] Edits returning a new `DrawLine` plus the indices of segments that need
       elevations: `appendControl`, `moveControl`, `insertControl(segmentIndex,
       point)`, `removeControl` (joins its two neighbours with one new
       segment), `reverse`.
-- [ ] `withElevations(line, segmentIndex, version, elevations)`: applies a
+- [x] `withElevations(line, segmentIndex, version, elevations)`: applies a
       sample result only when the version still matches.
-- [ ] Tests for each, including: editing one control of an imported route
+- [x] Tests for each, including: editing one control of an imported route
       leaves every other segment's points identical; removing the first or
       last control; a one-point line; reverse twice is the identity.
 
