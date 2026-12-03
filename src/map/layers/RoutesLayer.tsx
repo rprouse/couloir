@@ -5,6 +5,8 @@ import { useMap } from '../../hooks/useMap'
 import { useRoutesStore } from '../../store/routes'
 import { useUiStore } from '../../store/ui'
 import { useFoldersStore } from '../../store/folders'
+import { useRouteDrawStore, type DrawSession } from '../../store/routeDraw'
+import type { Route } from '../../types'
 import { hiddenFolderIds, selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { buildRoutesGeoJson } from './routesLayerData'
 import {
@@ -17,12 +19,23 @@ import {
   ROUTE_LINE_WIDTH,
 } from './layerStyles'
 
+const editingRouteId = (s: { session: DrawSession | null }): string | null =>
+  s.session?.kind === 'edit' ? s.session.routeId : null
+
+const withoutEdited = (routes: Route[], id: string | null): Route[] =>
+  id === null ? routes : routes.filter((r) => r.id !== id)
+
 export function RoutesLayer(): null {
   const map = useMap()
   const routes = useRoutesStore((s) => s.routes)
   const tagFilter = useUiStore((s) => s.tagFilters.routes)
   const hiddenFolders = useHiddenFolderIds()
-  const shown = useMemo(() => selectShown(routes, hiddenFolders, tagFilter), [routes, hiddenFolders, tagFilter])
+  // A route whose line is being edited is drawn by RouteDrawLayer instead.
+  const editingId = useRouteDrawStore(editingRouteId)
+  const shown = useMemo(
+    () => withoutEdited(selectShown(routes, hiddenFolders, tagFilter), editingId),
+    [routes, hiddenFolders, tagFilter, editingId],
+  )
   const visible = useUiStore((s) => s.layerVisibility.routes)
 
   // (1) Add source and layers once the style is ready. addSource/addLayer
@@ -37,10 +50,13 @@ export function RoutesLayer(): null {
 
     const install = () => {
       if (map.getSource(ROUTES_SOURCE_ID)) return
-      const initialRoutes = selectShown(
-        useRoutesStore.getState().routes,
-        hiddenFolderIds(useFoldersStore.getState().folders),
-        useUiStore.getState().tagFilters.routes,
+      const initialRoutes = withoutEdited(
+        selectShown(
+          useRoutesStore.getState().routes,
+          hiddenFolderIds(useFoldersStore.getState().folders),
+          useUiStore.getState().tagFilters.routes,
+        ),
+        editingRouteId(useRouteDrawStore.getState()),
       )
       const initialVisible = useUiStore.getState().layerVisibility.routes
       const visibility = initialVisible ? 'visible' : 'none'

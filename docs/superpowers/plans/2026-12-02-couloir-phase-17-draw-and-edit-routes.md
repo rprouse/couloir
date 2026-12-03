@@ -76,8 +76,9 @@ Made while planning:
     "Discard changes?" when there are unsaved changes.
   - Handles are MapLibre `circle` layers on one GeoJSON source
     (`route-draw-source`), larger on coarse pointers (touch). Dragging uses
-    `mousedown`/`touchstart` on the handle layers, disables `dragPan` for the
-    drag, and commits on release; a drag that moves less than 3 px is a click.
+    `mousedown`/`touchstart` on the handle layers, calls the MapLibre event's
+    `preventDefault()` so the gesture doesn't pan the map, and commits on
+    release; a drag that moves less than 3 px is a click.
   - While a route's line is being edited, `RoutesLayer` leaves that route out
     so it isn't drawn twice.
 - **Pending elevations.** A regenerated segment is drawn straight away with
@@ -105,7 +106,7 @@ Made while planning:
 - [x] 17.2 DEM sampler
 - [x] 17.3 Line model: control points, segments, densify, simplify, edits
 - [x] 17.4 Draw store: session, undo/redo, async elevations, save
-- [ ] 17.5 Map layer and interaction
+- [x] 17.5 Map layer and interaction
 - [ ] 17.6 Draw panel, entry points and save form
 - [ ] 17.7 Docs
 - [ ] 17.8 Browser QA (user)
@@ -212,20 +213,20 @@ Pure functions in `src/features/routeDraw/lineModel.ts`, no React or map.
 and `src/map/draw/drawInteraction.ts` (pure handlers against a small map
 interface, testable with a fake map, like `applyPlacementBinding`).
 
-- [ ] One GeoJSON source, layers: line (route colour, solid, a little wider
+- [x] One GeoJSON source, layers: line (route colour, solid, a little wider
       than library routes), pending segments dashed, midpoint handles (small,
       hollow), control handles (filled, white ring), selected handle
       (accent). Re-installed on `style.load`, like the other layers.
-- [ ] `RoutesLayer` filters out the route being edited.
-- [ ] Interaction: click to append, drag control, drag or click midpoint to
-      insert, click control to select, 3 px drag threshold, `dragPan` off
-      during a drag and restored after, crosshair cursor on the map, `move`
+- [x] `RoutesLayer` filters out the route being edited.
+- [x] Interaction: click to append, drag control, drag or click midpoint to
+      insert, click control to select, 3 px drag threshold, no map pan from
+      a handle press (`preventDefault()`), crosshair cursor on the map, `move`
       cursor over handles; touch equivalents (single finger on a handle
       drags, elsewhere pans the map as usual; tap adds).
-- [ ] Keyboard: Delete/Backspace (not while focus is in a text field),
+- [x] Keyboard: Delete/Backspace (not while focus is in a text field),
       Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y.
-- [ ] Tests (`drawInteraction.test.ts`) with a fake map: click adds; click on
-      a handle selects instead of adding; drag moves and restores `dragPan`;
+- [x] Tests (`drawInteraction.test.ts`) with a fake map: click adds; click on
+      a handle selects instead of adding; drag moves and doesn't pan;
       midpoint drag inserts; small movement counts as a click.
 
 ### 17.6 Draw panel, entry points and save form
