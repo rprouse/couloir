@@ -109,7 +109,7 @@ Made while planning:
 - [x] 17.5 Map layer and interaction
 - [x] 17.6 Draw panel, entry points and save form
 - [x] 17.7 Docs
-- [ ] 17.8 Browser QA (user)
+- [x] 17.8 Browser QA (user)
 
 ---
 
@@ -263,14 +263,14 @@ interface, testable with a fake map, like `applyPlacementBinding`).
 
 ### 17.8 Browser QA (user)
 
-- [ ] Draw a new route on desktop: add, drag, insert from a midpoint, select
+- [x] Draw a new route on desktop: add, drag, insert from a midpoint, select
       and remove, undo/redo, reverse; profile and stats update; save with
       fields; it appears in the right folder.
-- [ ] Edit line on an imported GPX route: handles are a sensible number;
+- [x] Edit line on an imported GPX route: handles are a sensible number;
       moving one handle changes only the nearby line; save; the GPX export
       and duplicate re-import (Replace) behave.
-- [ ] Phone-width window: tap to add, drag handles, the panel doesn't cover
+- [x] Phone-width window: tap to add, drag handles, the panel doesn't cover
       the line, pan still works.
-- [ ] With 3D terrain off, elevations still fill in.
-- [ ] Esc and Cancel behaviour, discard prompt.
-- [ ] No console errors.
+- [x] With 3D terrain off, elevations still fill in.
+- [x] Esc and Cancel behaviour, discard prompt.
+- [x] No console errors.

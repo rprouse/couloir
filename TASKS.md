@@ -169,7 +169,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 17.5 Map layer and interaction
 - [x] 17.6 Draw panel, entry points and save form
 - [x] 17.7 Docs
-- [ ] 17.8 Browser QA (user)
+- [x] 17.8 Browser QA (user)
 
 ---
 
