@@ -171,6 +171,15 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 17.7 Docs
 - [x] 17.8 Browser QA (user)
 
+### Phase 18 — Slope Along Routes and Tracks  ·  Plan: [`2026-12-02-couloir-phase-18-slope-along-lines.md`](docs/superpowers/plans/2026-12-02-couloir-phase-18-slope-along-lines.md)  ·  Issue #29
+
+- [x] 18.1 Slope sampling maths: resample the line, 3×3 DEM stencils, Horn slope, summary and band runs
+- [x] 18.2 Slope profile store (samples for the open line, persisted colour-line switch)
+- [x] 18.3 Profile shaded by slope band, summary line and legend in the route and track detail views
+- [x] 18.4 Map layer colouring the open line by slope
+- [x] 18.5 Docs
+- [ ] 18.6 Browser QA (user)
+
 ---
 
 ## Phase 1 - Project Shell

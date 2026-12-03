@@ -32,6 +32,14 @@ export const MUNTER_LINE_COLOR = '#FFFFFF'
 export const MUNTER_LINE_WIDTH = 2.5
 export const MUNTER_HIGHLIGHT_WIDTH = 6
 
+// Phase 18: the open route or track in slope-band colours, over the library
+// lines and under the markers.
+export const SLOPE_LINE_SOURCE_ID = 'slope-line-source'
+export const SLOPE_LINE_CASING_LAYER_ID = 'slope-line-casing'
+export const SLOPE_LINE_LAYER_ID = 'slope-line'
+export const SLOPE_LINE_WIDTH = 4
+export const SLOPE_LINE_CASING_WIDTH = 6
+export const SLOPE_LINE_CASING_COLOR = '#111827'
 export const WAYPOINTS_SOURCE_ID = 'waypoints-source'
 export const WAYPOINTS_SYMBOLS_LAYER_ID = 'waypoints-symbols'
 // Scale of every wp:<icon>:<HEX> marker on the map: waypoints and ATES
@@ -159,6 +167,8 @@ export const COULOIR_OVERLAY_LAYER_IDS: readonly string[] = [
   TRACKS_LINE_LAYER_ID,
   MUNTER_LINE_LAYER_ID,
   MUNTER_HIGHLIGHT_LAYER_ID,
+  SLOPE_LINE_CASING_LAYER_ID,
+  SLOPE_LINE_LAYER_ID,
   WAYPOINTS_SYMBOLS_LAYER_ID,
   ...PHOTOS_LAYER_IDS,
 ]

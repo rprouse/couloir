@@ -11,7 +11,7 @@ import {
   isValidHex,
 } from '../../utils/format'
 import { TagPicker } from '../../components/TagPicker/TagPicker'
-import { ElevationProfile } from '../../components/ElevationProfile/ElevationProfile'
+import { SlopeProfileSection } from '../../features/slopeProfile/SlopeProfileSection'
 import { TagPills } from './TagPills'
 import { FolderEdit, FolderView } from './FolderField'
 import { ConfirmDelete } from './ConfirmDelete'
@@ -95,10 +95,7 @@ function TrackView({ track }: { track: Track }): JSX.Element {
         </div>
       </section>
 
-      <section className={shared.section}>
-        <h3>Elevation profile</h3>
-        <ElevationProfile geojson={track.geojson} />
-      </section>
+      <SlopeProfileSection entityId={track.id} geojson={track.geojson} />
 
       <FolderView entityType="track" entityId={track.id} folderId={track.folder_id} />
 
