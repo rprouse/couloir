@@ -3,8 +3,9 @@ import sql2 from './2.sql?raw'
 import sql3 from './3.sql?raw'
 import sql4 from './4.sql?raw'
 import sql5 from './5.sql?raw'
+import sql6 from './6.sql?raw'
 
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 export interface Migration {
   version: number
@@ -17,4 +18,5 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 3, sql: sql3 },
   { version: 4, sql: sql4 },
   { version: 5, sql: sql5 },
+  { version: 6, sql: sql6 },
 ]

@@ -70,6 +70,9 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 ### Routes
 
 - Import GPX route files (single or batch). Re-importing a file the user has already imported is detected by content hash and prompts: replace, skip, or import as a new copy.
+- Draw a new route on the map (Draw in the sidebar). Click or tap to add points at the end of the line, drag a point to move it, drag or click the small handle halfway along a stretch to insert a point, select a point and press Delete (or Remove point) to remove it, Reverse the direction, Undo and Redo (also Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y). Between the placed points the line is filled in every 20 m with elevations from the terrain, so the profile, gain/loss and time estimate follow the ground; the panel shows distance, gain, loss, a skiing Munter estimate and the profile as you draw. A new route is then named and filed (folder, tags, colour, ATES, technical difficulty). Its source reads "Drawn in Couloir".
+- Edit line reshapes any route, including GPX imports. An imported route gets handles on a simplified set of its points; its original points are kept except next to a point that is moved, inserted or removed. Saving keeps the route's other fields, and re-importing the original GPX still offers Replace, which restores the file's line.
+- Cancel or Esc asks before throwing away changes (Esc first deselects a selected point).
 - Parse and store route geometry and metadata
 - Display on map as styled polyline
 - Click route on map to open detail panel

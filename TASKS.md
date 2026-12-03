@@ -158,7 +158,18 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 16.2 Drag and drop between folders
 - [x] 16.3 Folder picker that saves in the detail panels' view mode
 - [x] 16.4 Docs
-- [ ] 16.5 Browser QA
+- [x] 16.5 Browser QA
+
+### Phase 17 — Draw and Edit Routes  ·  Plan: [`2026-12-02-couloir-phase-17-draw-and-edit-routes.md`](docs/superpowers/plans/2026-12-02-couloir-phase-17-draw-and-edit-routes.md)  ·  Issue #28
+
+- [x] 17.1 Data model: `control_indices` on routes, migration 6
+- [x] 17.2 DEM sampler
+- [x] 17.3 Line model: control points, segments, densify, simplify, edits
+- [x] 17.4 Draw store: session, undo/redo, async elevations, save
+- [x] 17.5 Map layer and interaction
+- [x] 17.6 Draw panel, entry points and save form
+- [x] 17.7 Docs
+- [x] 17.8 Browser QA (user)
 
 ---
 

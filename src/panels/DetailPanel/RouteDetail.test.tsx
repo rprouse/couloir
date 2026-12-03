@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { act } from 'react'
 import userEvent from '@testing-library/user-event'
 import { useMunterStore } from '../../store/munter'
+import { useRouteDrawStore } from '../../store/routeDraw'
 import { RouteDetail } from './RouteDetail'
 import { useRoutesStore } from '../../store/routes'
 import { useTracksStore } from '../../store/tracks'
@@ -37,6 +38,7 @@ const baseRoute: Route = {
   color: '#E05C2A',
   ates: 'complex',
   technical_difficulty: 'hard',
+  control_indices: null,
   distance_m: 4321,
   elevation_gain_m: 800,
   elevation_loss_m: 0,
@@ -86,6 +88,21 @@ describe('RouteDetail', () => {
     render(<RouteDetail routeId="r1" mode="view" />)
     await user.click(screen.getByRole('button', { name: /^Edit$/ }))
     expect(useUiStore.getState().panel.mode).toBe('edit')
+  })
+
+  it('Edit line starts reshaping this route on the map', async () => {
+    useUiStore.setState({ panel: { mode: 'view', entityType: 'route', entityId: 'r1' } })
+    render(<RouteDetail routeId="r1" mode="view" />)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Edit line' }))
+    expect(useRouteDrawStore.getState().session).toEqual({ kind: 'edit', routeId: 'r1' })
+    expect(useUiStore.getState().placement).toEqual({ mode: 'route' })
+    useRouteDrawStore.getState().discard()
+  })
+
+  it('a drawn route says so as its source', () => {
+    useRoutesStore.setState({ routes: [{ ...baseRoute, source_hash: 'drawn:x', source_filename: null }] })
+    render(<RouteDetail routeId="r1" mode="view" />)
+    expect(screen.getByText('Drawn in Couloir')).toBeInTheDocument()
   })
 
   it('Estimate time opens the time calculator on this route', async () => {

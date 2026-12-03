@@ -13,6 +13,7 @@ const minimalRoute: Route = {
   color: '#E05C2A',
   ates: null,
   technical_difficulty: null,
+  control_indices: null,
   distance_m: 0,
   elevation_gain_m: 0,
   elevation_loss_m: 0,
@@ -114,6 +115,14 @@ describe('importGpxFiles', () => {
     const summary = await importGpxFiles([fakeFile('dup.gpx')], deps)
     expect(summary.routesReplaced).toBe(1)
     expect(deps.replaceRoute).toHaveBeenCalledWith('existing-id', expect.any(Object))
+  })
+
+  it('clears control points when a duplicate route is replaced', async () => {
+    const deps = baseDeps()
+    deps.lookupRouteByHash = async () => ({ ...minimalRoute, control_indices: [0, 1] })
+    deps.promptDuplicate = async () => ({ choice: 'replace', applyToAll: false })
+    await importGpxFiles([fakeFile('dup.gpx')], deps)
+    expect(vi.mocked(deps.replaceRoute).mock.calls[0][1]).toMatchObject({ control_indices: null })
   })
 
   it('imports a duplicate as a new copy when chosen', async () => {

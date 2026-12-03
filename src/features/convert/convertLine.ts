@@ -7,7 +7,7 @@ import { now } from '../../utils/time'
 // keeps the id, geometry, source, stats, tags, folder, map switch and
 // created_at; the colour becomes the new type's default, and fields the new
 // type lacks are dropped (a route's ATES and technical ratings, a track's
-// times).
+// times, a route's control points).
 
 export function routeToTrack(route: Route): Track {
   return {
@@ -45,6 +45,7 @@ export function trackToRoute(track: Track): Route {
     color: DEFAULTS.route.color,
     ates: null,
     technical_difficulty: null,
+    control_indices: null,
     distance_m: track.distance_m,
     elevation_gain_m: track.elevation_gain_m,
     elevation_loss_m: track.elevation_loss_m,

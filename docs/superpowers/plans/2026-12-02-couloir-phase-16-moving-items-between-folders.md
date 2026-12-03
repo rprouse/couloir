@@ -41,7 +41,7 @@ button in the detail panels.
 - [x] 16.2 Drag and drop between folders
 - [x] 16.3 Folder picker that saves in the detail panels' view mode
 - [x] 16.4 Docs
-- [ ] 16.5 Browser QA (user)
+- [x] 16.5 Browser QA (user)
 
 ---
 
@@ -100,8 +100,8 @@ button in the detail panels.
 
 ### 16.5 Browser QA (user)
 
-- [ ] Drag between folders and to/from Unfiled on desktop; highlight looks
+- [x] Drag between folders and to/from Unfiled on desktop; highlight looks
       right; collapsed folders accept drops.
-- [ ] Move menu on a phone-width window, including New folder….
-- [ ] Changing the folder from a detail panel without Edit.
-- [ ] No console errors.
+- [x] Move menu on a phone-width window, including New folder….
+- [x] Changing the folder from a detail panel without Edit.
+- [x] No console errors.

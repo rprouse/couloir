@@ -12,6 +12,7 @@ import type {
 } from '../types'
 import { APP_VERSION, BUNDLE_VERSION } from '../types'
 import { isWaypointIcon } from '../icons/waypointIcons'
+import { validControlIndices } from '../utils/controlIndices'
 import type { StorageProvider } from './interface'
 import { ensureSchema } from './schema'
 import type { SqlBackend, SqlOp, SqlRow, SqlValue } from './sqlBackend'
@@ -34,6 +35,7 @@ const INSERT_ROUTE_SQL = insertSql('routes', [
   'ates', 'technical_difficulty',
   'distance_m', 'elevation_gain_m', 'elevation_loss_m',
   'created_at', 'updated_at', ...FILING_COLUMNS,
+  'control_indices',
 ])
 const INSERT_TRACK_SQL = insertSql('tracks', [
   'id', 'user_id', 'name', 'description', 'geojson',
@@ -72,6 +74,20 @@ const ID_CHUNK = 500
 // Bundles from before migration 5 have no folder_id / hidden keys.
 function filingToRow(e: { folder_id?: string | null; hidden?: boolean }): SqlValue[] {
   return [e.folder_id ?? null, e.hidden ? 1 : 0]
+}
+
+function controlIndicesToRow(r: Route): SqlValue {
+  const valid = validControlIndices(r.control_indices, r.geojson.coordinates.length)
+  return valid ? JSON.stringify(valid) : null
+}
+
+function controlIndicesFromRow(value: SqlValue | undefined, coordinateCount: number): number[] | null {
+  if (typeof value !== 'string') return null
+  try {
+    return validControlIndices(JSON.parse(value), coordinateCount)
+  } catch {
+    return null
+  }
 }
 
 function filingFromRow(row: SqlRow): { folder_id: string | null; hidden: boolean } {
@@ -672,19 +688,23 @@ export class SqlStorageProvider implements StorageProvider {
       r.distance_m, r.elevation_gain_m, r.elevation_loss_m,
       r.created_at, r.updated_at,
       ...filingToRow(r),
+      // A route from an older backup has no control_indices: store NULL.
+      controlIndicesToRow(r),
     ]
   }
 
   private rowToRoute(row: SqlRow, tags: string[]): Route {
+    const geojson = JSON.parse(row.geojson as string) as Route['geojson']
     return {
       id:                   row.id as string,
       user_id:              row.user_id as string,
       name:                 row.name as string,
       description:          row.description as string,
-      geojson:              JSON.parse(row.geojson as string),
+      geojson,
       source_hash:          row.source_hash as string,
       source_filename:      (row.source_filename as string | null) ?? null,
       color:                row.color as string,
+      control_indices:      controlIndicesFromRow(row.control_indices, geojson.coordinates.length),
       ates:                 (row.ates as Route['ates']) ?? null,
       technical_difficulty: (row.technical_difficulty as Route['technical_difficulty']) ?? null,
       distance_m:           Number(row.distance_m),

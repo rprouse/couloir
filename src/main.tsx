@@ -18,6 +18,7 @@ import { useMunterStore } from './store/munter'
 import { installDevConsole } from './dev/devConsole'
 import { registerOverlayProtocols } from './map/slope/overlayProtocol'
 import { browserCodec } from './map/slope/browserCodec'
+import { getDemTemplates } from './map/dem'
 
 async function bootstrap(): Promise<void> {
   // All data lives on the Couloir server (same origin). init() checks it is
@@ -50,6 +51,7 @@ async function bootstrap(): Promise<void> {
     fetchFn: fetch.bind(globalThis),
     codec: browserCodec,
     getKey: () => useSettingsStore.getState().maptilerKey,
+    templates: getDemTemplates(),
   })
 
   if (import.meta.env.DEV) installDevConsole(storage)

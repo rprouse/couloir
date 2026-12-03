@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Sidebar } from './Sidebar'
 import { useUiStore } from '../store/ui'
 import { useMunterStore } from '../store/munter'
+import { useRouteDrawStore } from '../store/routeDraw'
 
 describe('Sidebar', () => {
   beforeEach(() => {
@@ -24,6 +25,15 @@ describe('Sidebar', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: /time/i }))
     expect(useMunterStore.getState().open).toBe(true)
     expect(useMunterStore.getState().source).toEqual({ kind: 'manual' })
+  })
+
+  it('the Draw button starts drawing a new route', async () => {
+    render(<Sidebar panels={{}} />)
+    const button = screen.getByRole('button', { name: /draw/i })
+    await userEvent.setup().click(button)
+    expect(useRouteDrawStore.getState().session).toEqual({ kind: 'new' })
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    act(() => useRouteDrawStore.getState().discard())
   })
 
   it('shows the Couloir title with the site icon', () => {

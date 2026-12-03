@@ -172,6 +172,7 @@ function toRouteInput(parsed: ParsedGpx, hash: string, folderId: string | null):
     color: DEFAULTS.route.color,
     ates: null,
     technical_difficulty: null,
+    control_indices: null,
     distance_m: parsed.distance_m,
     elevation_gain_m: parsed.elevation_gain_m,
     elevation_loss_m: parsed.elevation_loss_m,
@@ -210,9 +211,11 @@ function parsedToRoutePatch(parsed: ParsedGpx, hash: string): RoutePatch {
   // Replace overwrites geometry/derived fields and source metadata.
   // Name, description, color, ATES, technical difficulty, and tags are
   // preserved on the existing row — the user's edits should survive a
-  // re-import of the same file.
+  // re-import of the same file. The geometry is the file's again, so any
+  // control points from editing the line in Couloir no longer apply.
   return {
     geojson: parsed.geojson,
+    control_indices: null,
     source_hash: hash,
     source_filename: parsed.source_filename,
     distance_m: parsed.distance_m,

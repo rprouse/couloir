@@ -4,7 +4,7 @@ import { SYMBOL_PATHS } from './symbolPaths'
 // waypoint icons. Add the name here and to NAMES in
 // scripts/fetch-material-symbols.mjs, then rerun the script.
 export const UI_ICONS = [
-  'chevron_right', 'create_new_folder', 'delete', 'download', 'drive_file_move', 'edit', 'more_horiz', 'timer',
+  'chevron_right', 'create_new_folder', 'delete', 'download', 'drive_file_move', 'edit', 'more_horiz', 'polyline', 'timer',
   'visibility', 'visibility_off',
 ] as const
 

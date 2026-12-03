@@ -16,7 +16,7 @@ const NAMES = [
   'arrow_downward', 'backpack', 'cabin', 'camping', 'cell_tower', 'chevron_right', 'cottage',
   'create_new_folder', 'dangerous', 'delete', 'directions_car', 'download', 'downhill_skiing', 'drive_file_move',
   'edit', 'emergency', 'fence', 'flag', 'hiking', 'landscape', 'landslide', 'local_fire_department', 'local_parking',
-  'location_on', 'more_horiz', 'nordic_walking', 'photo_camera', 'route', 'severe_cold',
+  'location_on', 'more_horiz', 'nordic_walking', 'photo_camera', 'polyline', 'route', 'severe_cold',
   'sledding', 'snowing', 'snowshoeing', 'star', 'timer', 'visibility', 'visibility_off', 'warning',
   'water_drop',
 ]

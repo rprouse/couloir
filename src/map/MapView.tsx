@@ -20,6 +20,7 @@ import { MunterLayer } from './layers/MunterLayer'
 import { WaypointsLayer } from './layers/WaypointsLayer'
 import { PhotosLayer } from './layers/PhotosLayer'
 import { ProfileHoverMarker } from './layers/ProfileHoverMarker'
+import { RouteDrawLayer } from './draw/RouteDrawLayer'
 import { usePlacementMapBinding } from './placement/usePlacementMapBinding'
 import { usePhotoCursorPreview } from './placement/photoCursorPreview'
 import { PhotoPositionMarker } from './placement/PhotoPositionMarker'
@@ -186,6 +187,7 @@ export function MapView() {
       <PhotosLayer />
       <PhotoPositionMarker />
       <ProfileHoverMarker />
+      <RouteDrawLayer />
       {styleError && (
         <div role="alert" className={styles.banner}>
           <span>{styleError}</span>

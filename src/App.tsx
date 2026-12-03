@@ -19,6 +19,8 @@ import { MOBILE_QUERY, useMediaQuery } from './hooks/useMediaQuery'
 import { useUiStore } from './store/ui'
 import { useMunterStore } from './store/munter'
 import { MunterPanel } from './features/munter/MunterPanel'
+import { RouteDrawPanel } from './features/routeDraw/RouteDrawPanel'
+import { useRouteDrawStore } from './store/routeDraw'
 
 export default function App() {
   useEscapeKey()
@@ -35,6 +37,7 @@ export default function App() {
   const panel = useUiStore((s) => s.panel)
   const munterOpen = useMunterStore((s) => s.open)
   const closeMunter = useMunterStore((s) => s.close)
+  const drawing = useRouteDrawStore((s) => s.session !== null)
 
   // Phone: start with the sheet closed so the map is unobstructed, and close
   // it whenever the detail sheet opens or placement starts, so sheets never
@@ -90,7 +93,13 @@ export default function App() {
             {toast}
           </div>
         )}
-        {munterOpen ? <MunterPanel promptDuplicate={promptDuplicate} /> : <DetailPanel />}
+        {drawing ? (
+          <RouteDrawPanel />
+        ) : munterOpen ? (
+          <MunterPanel promptDuplicate={promptDuplicate} />
+        ) : (
+          <DetailPanel />
+        )}
       </div>
       <DuplicatePrompt onReady={setPromptHandle} />
       <AboutDialog />

@@ -37,7 +37,7 @@ export function usePlacementMapBinding(): void {
 
   useEffect(() => {
     if (!map) return
-    if (placementMode === 'idle') return
+    if (placementMode === 'idle' || placementMode === 'route') return
     const onComplete = (lat: number, lng: number) => {
       useUiStore.getState().completePlacement(lat, lng)
     }
