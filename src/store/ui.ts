@@ -45,6 +45,9 @@ export type PlacementState =
   | { mode: 'idle' }
   | { mode: 'waypoint' }
   | { mode: 'photo'; pending: PendingPhoto }
+  // Phase 17: drawing or reshaping a route line. The session itself lives in
+  // useRouteDrawStore; this only puts the map in placement mode.
+  | { mode: 'route' }
 
 interface UiState {
   // Phase 1 surface
@@ -71,6 +74,7 @@ interface UiState {
   closePanel: () => void
   startWaypointPlacement: () => void
   startPhotoPlacement: (pending: PendingPhoto) => void
+  startRouteDrawing: () => void
   completePlacement: (lat: number, lng: number) => void
   cancelPlacement: () => void
   updateDraft: (patch: EntityDraft) => void
@@ -275,9 +279,12 @@ export const useUiStore = create<UiState>((set, get) => {
 
     startPhotoPlacement: (pending) => transition({ placement: { mode: 'photo', pending } }),
 
+    startRouteDrawing: () => transition({ placement: { mode: 'route' } }),
+
     completePlacement: (lat, lng) => {
       const cur = get().placement
-      if (cur.mode === 'idle') return
+      // Route drawing takes many clicks; its own binding handles them.
+      if (cur.mode === 'idle' || cur.mode === 'route') return
       const panel: PanelState =
         cur.mode === 'waypoint'
           ? { mode: 'create', entityType: 'waypoint', draft: { lat, lng } }

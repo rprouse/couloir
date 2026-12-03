@@ -291,6 +291,14 @@ describe('ui store — placement state machine', () => {
     expect(useUiStore.getState().panel).toEqual({ mode: 'idle' })
   })
 
+  it('completePlacement leaves route drawing alone (it takes many clicks)', () => {
+    useUiStore.getState().startRouteDrawing()
+    useUiStore.getState().completePlacement(49.5, -116.0)
+    expect(useUiStore.getState().placement).toEqual({ mode: 'route' })
+    expect(useUiStore.getState().panel).toEqual({ mode: 'idle' })
+    useUiStore.getState().cancelPlacement()
+  })
+
   it('cancelPlacement clears placement without touching the panel', () => {
     useUiStore.getState().openEntity('route', 'r1')
     useUiStore.getState().startWaypointPlacement()

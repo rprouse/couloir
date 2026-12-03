@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEscapeKey } from './useEscapeKey'
 import { useUiStore } from '../store/ui'
+import { useRouteDrawStore } from '../store/routeDraw'
 
 function Harness() {
   useEscapeKey()
@@ -27,6 +28,18 @@ describe('useEscapeKey precedence', () => {
     expect(state.placement).toEqual({ mode: 'idle' })
     // Panel should still be in edit mode — only placement was cancelled.
     expect(state.panel.mode).toBe('edit')
+  })
+
+  it('hands Esc to the route draw store while drawing', async () => {
+    useRouteDrawStore.getState().startNew()
+    useRouteDrawStore.getState().append(-116, 49.5)
+    useRouteDrawStore.getState().select(0)
+    render(<Harness />)
+
+    await userEvent.keyboard('{Escape}')
+    expect(useRouteDrawStore.getState().selected).toBeNull()
+    expect(useUiStore.getState().placement).toEqual({ mode: 'route' })
+    useRouteDrawStore.getState().discard()
   })
 
   it('exits edit to view when only the panel is in edit mode', async () => {

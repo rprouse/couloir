@@ -104,7 +104,7 @@ Made while planning:
 - [x] 17.1 Data model: `control_indices` on routes, migration 6
 - [x] 17.2 DEM sampler
 - [x] 17.3 Line model: control points, segments, densify, simplify, edits
-- [ ] 17.4 Draw store: session, undo/redo, async elevations, save
+- [x] 17.4 Draw store: session, undo/redo, async elevations, save
 - [ ] 17.5 Map layer and interaction
 - [ ] 17.6 Draw panel, entry points and save form
 - [ ] 17.7 Docs
@@ -180,28 +180,28 @@ Pure functions in `src/features/routeDraw/lineModel.ts`, no React or map.
 
 `src/store/routeDraw.ts`, `useRouteDrawStore`.
 
-- [ ] State: `session: null | { kind: 'new' } | { kind: 'edit'; routeId }`,
+- [x] State: `session: null | { kind: 'new' } | { kind: 'edit'; routeId }`,
       `line`, `selected: number | null`, `past` / `future` stacks (capped at
       100), `dirty`, `sampleError: string | null`, `saving`.
-- [ ] `startNew()` / `startEdit(routeId)`: set the session and
+- [x] `startNew()` / `startEdit(routeId)`: set the session and
       `placement: { mode: 'route' }` (new `PlacementState` variant), close the
       Munter panel, close the detail panel for a new route.
-- [ ] Edit actions wrap the line-model edits, push undo history, and request
+- [x] Edit actions wrap the line-model edits, push undo history, and request
       elevations for the changed segments and controls from the sampler
       (aborting older requests for the same segment).
-- [ ] `undo()`, `redo()`, `select()`, `removeSelected()`, `reverse()`.
-- [ ] `cancel()`: clears the session and placement; reopens the edited
+- [x] `undo()`, `redo()`, `select()`, `removeSelected()`, `reverse()`.
+- [x] `cancel()`: clears the session and placement; reopens the edited
       route's detail panel.
-- [ ] `saveNew(fields)` / `saveEdit()`: wait for pending samples, build the
+- [x] `saveNew(fields)` / `saveEdit()`: wait for pending samples, build the
       `LineStringZ`, `control_indices`, distance and gain/loss, then
       `useRoutesStore.add` (with `source_hash: drawn:<uuid>`, folder through
       `resolveImportFolderId()` unless chosen in the form) or `update`; then
       end the session and open the route.
-- [ ] `ui.ts`: `PlacementState` gains `{ mode: 'route' }`;
+- [x] `ui.ts`: `PlacementState` gains `{ mode: 'route' }`;
       `usePlacementMapBinding` ignores it (drawing has its own binding);
       `completePlacement` no-ops for it. `useEscapeKey`: while drawing, Esc
       goes to the draw store (deselect, else cancel with confirm).
-- [ ] Tests with the in-memory provider and a fake sampler: new route saved
+- [x] Tests with the in-memory provider and a fake sampler: new route saved
       with the right geometry, control indices, stats, folder and
       `source_hash`; editing an imported route keeps untouched segments and
       its `source_hash`; undo/redo; stale samples ignored; Esc precedence.
