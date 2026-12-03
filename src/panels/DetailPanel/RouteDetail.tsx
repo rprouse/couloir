@@ -19,6 +19,8 @@ import { routeToGpx, gpxFilename } from '../../utils/gpxWrite'
 import { downloadText } from '../../utils/download'
 import { LineTypeField, type LineType } from './LineTypeField'
 import { convertRouteToTrack } from '../../features/convert/convertLine'
+import { RouteAttributeFields } from './RouteAttributeFields'
+import { isDrawnRoute, useRouteDrawStore } from '../../store/routeDraw'
 
 interface Props {
   routeId: string
@@ -38,6 +40,7 @@ function RouteView({ route }: { route: Route }): JSX.Element {
   const closePanel = useUiStore((s) => s.closePanel)
   const remove = useRoutesStore((s) => s.remove)
   const openMunter = useMunterStore((s) => s.openLine)
+  const startEditLine = useRouteDrawStore((s) => s.startEdit)
 
   const handleDelete = async () => {
     try {
@@ -64,6 +67,7 @@ function RouteView({ route }: { route: Route }): JSX.Element {
             }
           />
           <IconButton icon="timer" label="Estimate time" onClick={() => openMunter('route', route.id)} />
+          <IconButton icon="polyline" label="Edit line" onClick={() => startEditLine(route.id)} />
           <IconButton icon="edit" label="Edit" onClick={() => editCurrent()} />
           <ConfirmDelete onConfirm={handleDelete} />
         </div>
@@ -107,7 +111,9 @@ function RouteView({ route }: { route: Route }): JSX.Element {
 
       <section className={shared.section}>
         <h3>Source</h3>
-        <p className={styles.subtle}>{route.source_filename ?? 'Unknown'}</p>
+        <p className={styles.subtle}>
+          {isDrawnRoute(route) ? 'Drawn in Couloir' : route.source_filename ?? 'Unknown'}
+        </p>
       </section>
     </>
   )
@@ -197,44 +203,14 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
         </label>
         <LineTypeField current="route" value={lineType} onChange={setLineType} />
         {!converting && (
-          <>
-            <label className={shared.field}>
-              <span>Color</span>
-              <div className={shared.row}>
-                <input
-                  type="color"
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                />
-                <input
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                  aria-invalid={!colorOk}
-                />
-              </div>
-              {!colorOk && (
-                <span className={styles.subtle}>Use #RRGGBB hex.</span>
-              )}
-            </label>
-            <label className={shared.field}>
-              <span>ATES</span>
-              <select value={ates} onChange={(e) => setAtes(e.target.value as ATES | '')}>
-                <option value="">— not rated</option>
-                {(Object.keys(ATES_LABELS) as ATES[]).map((k) => (
-                  <option key={k} value={k}>{ATES_LABELS[k]}</option>
-                ))}
-              </select>
-            </label>
-            <label className={shared.field}>
-              <span>Technical difficulty</span>
-              <select value={tech} onChange={(e) => setTech(e.target.value as TechnicalDifficulty | '')}>
-                <option value="">— not rated</option>
-                {(Object.keys(TECHNICAL_DIFFICULTY_LABELS) as TechnicalDifficulty[]).map((k) => (
-                  <option key={k} value={k}>{TECHNICAL_DIFFICULTY_LABELS[k]}</option>
-                ))}
-              </select>
-            </label>
-          </>
+          <RouteAttributeFields
+            color={color}
+            onColor={setColor}
+            ates={ates}
+            onAtes={setAtes}
+            tech={tech}
+            onTech={setTech}
+          />
         )}
       </section>
 

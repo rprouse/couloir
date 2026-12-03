@@ -1,0 +1,88 @@
+/* Builds on the detail panel's frame (DetailPanel.module.css .panel). */
+.panel button,
+.panel select,
+.panel input,
+.panel textarea {
+  background: var(--color-bg-2);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.panel button {
+  padding: var(--space-xs) var(--space-md);
+  cursor: pointer;
+}
+
+.panel button:hover:not(:disabled) {
+  background: var(--color-bg-0);
+}
+
+.panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+.panel .primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #ffffff;
+}
+
+.panel .primary:hover:not(:disabled) {
+  background: var(--color-accent);
+  filter: brightness(1.1);
+}
+
+.panel .danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.warning,
+.error {
+  margin: 0;
+  font-size: 12px;
+}
+
+.warning {
+  color: var(--color-warn);
+}
+
+.error {
+  color: var(--color-danger);
+}
+
+/* Phone: keep most of the map free for drawing. The profile is left out
+   while drawing; the stats and buttons stay. */
+@media (max-width: 640px) {
+  aside.panel {
+    max-height: 45vh;
+    gap: var(--space-md);
+  }
+
+  .profile {
+    display: none;
+  }
+}

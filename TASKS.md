@@ -167,7 +167,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 17.3 Line model: control points, segments, densify, simplify, edits
 - [x] 17.4 Draw store: session, undo/redo, async elevations, save
 - [x] 17.5 Map layer and interaction
-- [ ] 17.6 Draw panel, entry points and save form
+- [x] 17.6 Draw panel, entry points and save form
 - [ ] 17.7 Docs
 - [ ] 17.8 Browser QA (user)
 

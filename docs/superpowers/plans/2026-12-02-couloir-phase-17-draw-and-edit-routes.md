@@ -107,7 +107,7 @@ Made while planning:
 - [x] 17.3 Line model: control points, segments, densify, simplify, edits
 - [x] 17.4 Draw store: session, undo/redo, async elevations, save
 - [x] 17.5 Map layer and interaction
-- [ ] 17.6 Draw panel, entry points and save form
+- [x] 17.6 Draw panel, entry points and save form
 - [ ] 17.7 Docs
 - [ ] 17.8 Browser QA (user)
 
@@ -231,24 +231,24 @@ interface, testable with a fake map, like `applyPlacementBinding`).
 
 ### 17.6 Draw panel, entry points and save form
 
-- [ ] `src/features/routeDraw/RouteDrawPanel.tsx` (+ CSS module), in the
+- [x] `src/features/routeDraw/RouteDrawPanel.tsx` (+ CSS module), in the
       right-hand slot (`App.tsx`). Header "Draw route" / "Edit line: <name>".
       Hint text while empty ("Click the map to start the route"). Metrics,
       Munter estimate (`splitLine` + `totals`, Skiing, the Settings split
       threshold), `ElevationProfile` of the current line, Undo, Redo, Remove
       point, Reverse, Cancel, Save (disabled under two control points or
       while saving). The `sampleError` warning. Compact on mobile.
-- [ ] Save for a new route: the route fields (name required, description,
+- [x] Save for a new route: the route fields (name required, description,
       colour defaulting to `DEFAULTS.route`, ATES, technical difficulty,
       folder defaulting to "New items go to", tags) then Save route / Back.
       Reuse the field components from `RouteEdit` where they are separate,
       or split them out.
-- [ ] Sidebar Draw button (`draw` icon) → `startNew()`. Route detail panel
+- [x] Sidebar Draw button (`draw` icon) → `startNew()`. Route detail panel
       Edit line (`polyline` icon) → `startEdit(id)`.
-- [ ] Route detail Source: "Drawn in Couloir" for `drawn:` hashes.
-- [ ] `PlacementBanner` text for route mode ("Drawing a route — click to add
+- [x] Route detail Source: "Drawn in Couloir" for `drawn:` hashes.
+- [x] `PlacementBanner` text for route mode ("Drawing a route — click to add
       points, Esc to cancel").
-- [ ] Tests (`RouteDrawPanel.test.tsx`): stats update as points are added;
+- [x] Tests (`RouteDrawPanel.test.tsx`): stats update as points are added;
       Save disabled until two points; new-route save creates the route and
       opens it; Edit line saves and returns to the detail panel; Cancel with
       changes asks first.

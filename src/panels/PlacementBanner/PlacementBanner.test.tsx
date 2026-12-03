@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { act } from 'react'
 import { useUiStore } from '../../store/ui'
 import { PlacementBanner } from './PlacementBanner'
+import { useRouteDrawStore } from '../../store/routeDraw'
 
 function reset() {
   act(() => {
@@ -18,6 +19,19 @@ describe('PlacementBanner', () => {
   it('renders nothing when placement is idle', () => {
     const { container } = render(<PlacementBanner />)
     expect(container.firstChild).toBeNull()
+  })
+
+  it('while drawing a route, Cancel asks before discarding changes', () => {
+    render(<PlacementBanner />)
+    act(() => {
+      useRouteDrawStore.getState().startNew()
+      useRouteDrawStore.getState().append(-116, 49.5)
+    })
+    expect(screen.getByRole('status')).toHaveTextContent(/drawing a route/i)
+    act(() => screen.getByRole('button', { name: 'Cancel' }).click())
+    expect(useRouteDrawStore.getState().confirmingDiscard).toBe(true)
+    expect(useUiStore.getState().placement).toEqual({ mode: 'route' })
+    act(() => useRouteDrawStore.getState().discard())
   })
 
   it('shows the waypoint prompt when placement.mode === "waypoint"', () => {
