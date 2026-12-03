@@ -10,7 +10,7 @@ import {
 import { colorizeSlope } from './slopeBands'
 import { colorizeAspect } from './aspectBands'
 import { colorizeFreezing } from './freezingBands'
-import { terrainSourceUrl } from '../mapConfig'
+import { createDemTemplateLookup, demTileUrl, type DemTemplateLookup } from './demTemplate'
 import { debug } from '../../utils/debug'
 import { TERRAIN_OVERLAYS, type TerrainOverlay } from '../../types'
 
@@ -41,6 +41,8 @@ export interface OverlayLoaderDeps {
   fetchFn: typeof fetch
   codec: TileCodec
   getKey: () => string | null
+  // Shared with the DEM sampler when given; otherwise the loader makes its own.
+  templates?: DemTemplateLookup
 }
 
 export type OverlayLoader = (
@@ -86,27 +88,8 @@ export function parseOverlayUrl(
 // lookup and the empty tile.
 export function createOverlayLoader(deps: OverlayLoaderDeps): OverlayLoader {
   const { fetchFn, codec, getKey } = deps
-  // key → DEM tile URL template from tiles.json. A failed lookup is evicted so
-  // the next tile retries instead of caching the failure.
-  const templates = new Map<string, Promise<string>>()
+  const templateFor = deps.templates ?? createDemTemplateLookup(fetchFn)
   let transparentTile: Promise<ArrayBuffer> | null = null
-
-  const templateFor = (key: string): Promise<string> => {
-    let pending = templates.get(key)
-    if (!pending) {
-      pending = (async () => {
-        const res = await fetchFn(terrainSourceUrl(key))
-        if (!res.ok) throw new Error(`Terrain tiles.json returned ${res.status}`)
-        const json = (await res.json()) as { tiles?: unknown }
-        const tile = Array.isArray(json.tiles) ? json.tiles[0] : undefined
-        if (typeof tile !== 'string') throw new Error('Terrain tiles.json has no tile URL')
-        return tile
-      })()
-      pending.catch(() => templates.delete(key))
-      templates.set(key, pending)
-    }
-    return pending
-  }
 
   // Missing DEM tiles (ocean, outside coverage) render as nothing rather than
   // erroring, so they don't trip the tile-error banner.
@@ -132,10 +115,7 @@ export function createOverlayLoader(deps: OverlayLoaderDeps): OverlayLoader {
     const started = performance.now()
 
     const template = await templateFor(key)
-    const demUrl = template
-      .replace('{z}', String(z))
-      .replace('{x}', String(x))
-      .replace('{y}', String(y))
+    const demUrl = demTileUrl(template, z, x, y)
     const res = await fetchFn(demUrl, { signal: abortController.signal })
     if (res.status === 204 || res.status === 404) return { data: await emptyTile() }
     if (!res.ok) throw new Error(`Terrain tile returned ${res.status}`)
