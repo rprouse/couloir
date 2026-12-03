@@ -63,6 +63,11 @@ export interface Route {
   distance_m: number
   elevation_gain_m: number
   elevation_loss_m: number
+  // Phase 17: indices into geojson.coordinates of the points the user placed
+  // when drawing or editing the line (ascending, first 0, last the final
+  // point); the line between them was filled in. Null = none recorded, as on
+  // every imported route.
+  control_indices: number[] | null
   // Phase 15: the folder the item is filed in (null = Unfiled) and its own
   // map switch. `hidden` is view state: StorageProvider.setHidden changes it
   // without touching updated_at.

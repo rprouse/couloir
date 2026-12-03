@@ -41,7 +41,7 @@ describe('BackupSection', () => {
       'metadata.json': strToU8(JSON.stringify({
         bundle_version: 1, app_version: 'x', exported_at: ts,
         routes: [{ id: 'r1', user_id: 'local', name: 'Restored', description: '', geojson: { type: 'LineString', coordinates: [] },
-          source_hash: 'h', source_filename: null, color: '#E05C2A', ates: null, technical_difficulty: null,
+          source_hash: 'h', source_filename: null, color: '#E05C2A', ates: null, technical_difficulty: null, control_indices: null,
           distance_m: 0, elevation_gain_m: 0, elevation_loss_m: 0, tags: [], created_at: ts, updated_at: ts }],
         tracks: [], waypoints: [], photos: [], tags: [], entity_tags: [],
       })),

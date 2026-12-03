@@ -41,6 +41,7 @@ export function buildRoute(overrides: Partial<Route> = {}): Route {
     color: '#E05C2A',
     ates: 'simple',
     technical_difficulty: 'moderate',
+    control_indices: null,
     distance_m: 100,
     elevation_gain_m: 20,
     elevation_loss_m: 0,
@@ -245,6 +246,22 @@ export function storageContract(name: string, options: StorageContractOptions): 
         await storage.deleteRoute('route-1')
         expect(await storage.getRoute('route-1')).toBeNull()
         expect(await storage.getRoutes()).toEqual([])
+      })
+
+      it('round-trips control_indices', async () => {
+        const geojson = {
+          type: 'LineString' as const,
+          coordinates: [
+            [-116.0, 49.5, 1500], [-116.0005, 49.5005, 1510], [-116.001, 49.501, 1520],
+          ] as [number, number, number][],
+        }
+        await storage.saveRoute(buildRoute({ geojson, control_indices: [0, 2] }))
+        expect((await storage.getRoute('route-1'))?.control_indices).toEqual([0, 2])
+      })
+
+      it('reads control_indices that do not fit the line as null', async () => {
+        await storage.saveRoute(buildRoute({ control_indices: [0, 5] }))
+        expect((await storage.getRoute('route-1'))?.control_indices).toBeNull()
       })
 
       it('looks up by source_hash', async () => {
@@ -823,6 +840,15 @@ export function storageContract(name: string, options: StorageContractOptions): 
         const { folders: _folders, ...v2 } = (await storage.exportAll()).bundle
         await storage.importAll({ ...v2, bundle_version: 2 }, new Map(), new Map())
         expect(await storage.getFolders()).toHaveLength(1)
+      })
+
+      it('imports a route without control_indices (older bundle) as null', async () => {
+        await storage.saveRoute(buildRoute())
+        const { bundle } = await storage.exportAll()
+        const routes = bundle.routes.map(({ control_indices: _c, ...r }) => r) as unknown as Route[]
+        const fresh = await open()
+        await fresh.importAll({ ...bundle, routes }, new Map(), new Map())
+        expect((await fresh.getRoute('route-1'))?.control_indices).toBeNull()
       })
 
       it('round-trips ATES areas through export+import', async () => {

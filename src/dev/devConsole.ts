@@ -31,6 +31,7 @@ export function installDevConsole(storage: StorageProvider): void {
         color: DEFAULTS.route.color,
         ates: 'simple',
         technical_difficulty: 'moderate',
+        control_indices: null,
         distance_m: 0,
         elevation_gain_m: 120,
         elevation_loss_m: 0,

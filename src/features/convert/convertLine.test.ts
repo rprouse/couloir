@@ -31,6 +31,7 @@ const route: Route = {
   color: '#123456',
   ates: 'complex',
   technical_difficulty: 'hard',
+  control_indices: null,
 }
 
 const track: Track = {

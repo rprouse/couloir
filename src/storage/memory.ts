@@ -12,6 +12,7 @@ import type {
 } from '../types'
 import { APP_VERSION, BUNDLE_VERSION } from '../types'
 import type { StorageProvider } from './interface'
+import { validControlIndices } from '../utils/controlIndices'
 
 // In-memory reference implementation of StorageProvider. Used by every
 // Vitest test that doesn't need a real database. Never used in production.
@@ -24,6 +25,12 @@ import type { StorageProvider } from './interface'
 // Bundles from before migration 5 have no folder_id / hidden keys; they import
 // Unfiled and visible, matching SqlStorageProvider. A folder_id naming no known
 // folder also imports Unfiled.
+// Same rule as SqlStorageProvider: control_indices that don't fit the line (or
+// are missing, as in older backups) are stored as null.
+function withControlIndices(route: Route): Route {
+  return { ...route, control_indices: validControlIndices(route.control_indices, route.geojson.coordinates.length) }
+}
+
 function withFiling<T extends { folder_id: string | null; hidden: boolean }>(
   e: T,
   folderExists: (id: string) => boolean,
@@ -66,7 +73,7 @@ export class InMemoryStorageProvider implements StorageProvider {
   async saveRoute(route: Route): Promise<void> {
     // Store a deep-enough copy so callers mutating their input don't corrupt
     // our state. JSON round-trip is fine — no Date or Blob fields on Route.
-    this.routes.set(route.id, JSON.parse(JSON.stringify(route)) as Route)
+    this.routes.set(route.id, withControlIndices(JSON.parse(JSON.stringify(route)) as Route))
     this.replaceEntityTags('route', route.id, route.tags)
   }
   async deleteRoute(id: string): Promise<void> {
@@ -340,7 +347,7 @@ export class InMemoryStorageProvider implements StorageProvider {
     for (const r of bundle.routes) {
       const existing = this.routes.get(r.id)
       if (!existing || isNewer(r.updated_at, existing.updated_at)) {
-        this.routes.set(r.id, withFiling(JSON.parse(JSON.stringify(r)) as Route, folderExists))
+        this.routes.set(r.id, withControlIndices(withFiling(JSON.parse(JSON.stringify(r)) as Route, folderExists)))
       }
     }
     for (const t of bundle.tracks) {

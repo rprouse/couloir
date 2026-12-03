@@ -25,7 +25,7 @@ const line = {
 
 describe('GPX export', () => {
   it('round-trips a route through the importer', () => {
-    const route: Route = { ...line, id: 'r1', ates: null, technical_difficulty: null }
+    const route: Route = { ...line, id: 'r1', ates: null, technical_difficulty: null, control_indices: null }
     const parsed = parseGpx(routeToGpx(route), 'out.gpx')
     expect(parsed.kind).toBe('route')
     expect(parsed.name).toBe(route.name)

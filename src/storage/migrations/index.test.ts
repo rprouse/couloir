@@ -38,4 +38,9 @@ describe('MIGRATIONS', () => {
       expect(sql).toMatch(new RegExp(`\\b${col}\\s+TEXT`, 'i'))
     }
   })
+
+  it('migration 6 adds the nullable route control_indices column', () => {
+    const sql = MIGRATIONS.find((m) => m.version === 6)?.sql ?? ''
+    expect(sql).toMatch(/ALTER TABLE routes ADD COLUMN control_indices TEXT\s*;/i)
+  })
 })
