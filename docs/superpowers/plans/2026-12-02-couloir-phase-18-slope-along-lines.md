@@ -25,4 +25,4 @@
 - [x] 18.3 Profile shading, summary and section in the detail panels
 - [x] 18.4 Map layer for the coloured line
 - [x] 18.5 Docs
-- [ ] 18.6 Browser QA (user)
+- [x] 18.6 Browser QA (user)

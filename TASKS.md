@@ -178,7 +178,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 18.3 Profile shaded by slope band, summary line and legend in the route and track detail views
 - [x] 18.4 Map layer colouring the open line by slope
 - [x] 18.5 Docs
-- [ ] 18.6 Browser QA (user)
+- [x] 18.6 Browser QA (user)
 
 ---
 
