@@ -108,7 +108,7 @@ Made while planning:
 - [x] 17.4 Draw store: session, undo/redo, async elevations, save
 - [x] 17.5 Map layer and interaction
 - [x] 17.6 Draw panel, entry points and save form
-- [ ] 17.7 Docs
+- [x] 17.7 Docs
 - [ ] 17.8 Browser QA (user)
 
 ---
@@ -255,7 +255,7 @@ interface, testable with a fake map, like `applyPlacementBinding`).
 
 ### 17.7 Docs
 
-- [ ] SPEC.md (Routes: drawing and editing the line), ARCHITECTURE.md (panel
+- [x] SPEC.md (Routes: drawing and editing the line), ARCHITECTURE.md (panel
       and placement state, draw store, DEM sampler, map layer list, project
       structure), DATA-MODEL.md (`control_indices`, migration 6), AGENTS.md
       (convention: control points and segment preservation; the DEM sampler

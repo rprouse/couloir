@@ -64,7 +64,7 @@ couloir/
 │   │   ├── memory.ts          # InMemoryStorageProvider (used by tests)
 │   │   ├── contract.ts        # storageContract(): the shared suite every provider passes
 │   │   └── migrations/
-│   │       ├── 1.sql … 4.sql  # Schema migrations (the source of truth)
+│   │       ├── 1.sql … 6.sql  # Schema migrations (the source of truth)
 │   │       └── index.ts       # MIGRATIONS list + SCHEMA_VERSION constant
 │   ├── dev/
 │   │   └── devConsole.ts      # window.__couloir helper, dev-only
@@ -77,6 +77,7 @@ couloir/
 │   │   ├── tags.ts            # Tag slice
 │   │   ├── atesAreas.ts       # Imported ATES areas: load, importFile, remove
 │   │   ├── folders.ts         # Folders: create, rename, switch, show only, move, remove; resolveImportFolderId
+│   │   ├── routeDraw.ts       # Drawing/reshaping a route line: session, undo/redo, DEM elevations, save
 │   │   └── ui.ts              # Panel state, placement state, layer toggles, etc.
 │   ├── icons/
 │   │   ├── waypointIcons.ts   # Waypoint icon catalogue, swatches, style resolution, marker image ids
@@ -93,12 +94,15 @@ couloir/
 │   │   │   ├── TerrainOverlayLayer.tsx # Raster slope/aspect/freezing overlay (slope://, aspect://, freezing:// tiles)
 │   │   │   ├── FreezingLevelSync.tsx # Fetches the freezing level for the map centre while that overlay is on
 │   │   │   └── AtesLayer.tsx  # ATES zones + click popup; atesLayerData.ts, atesPopup.ts
+│   │   ├── draw/              # Route editor on the map: RouteDrawLayer, drawLayerData, drawInteraction
+│   │   ├── dem/               # demSampler: terrain elevation at any point from the DEM tiles; the app instance
 │   │   ├── slope/
 │   │   │   ├── slopeMath.ts    # terrain-rgb decode, ground resolution, Horn gradient, slope, aspect
 │   │   │   ├── slopeBands.ts   # Avalanche angle bands + RGBA colouring
 │   │   │   ├── aspectBands.ts  # Eight compass sectors + RGBA colouring
 │   │   │   ├── freezingBands.ts # Above/below freezing level RGBA colouring
 │   │   │   ├── overlayProtocol.ts # slope:// and aspect:// MapLibre protocols (DEM fetch → PNG)
+│   │   │   ├── demTemplate.ts  # tiles.json DEM URL template lookup, shared with the DEM sampler
 │   │   │   └── browserCodec.ts # createImageBitmap / OffscreenCanvas decode+encode
 │   │   ├── controls/
 │   │   │   ├── TerrainControl.tsx # 3D terrain switch + Off/Slope/Aspect/Freezing overlay picker
@@ -123,6 +127,7 @@ couloir/
 │   │   ├── convert/           # Route ↔ track conversion from the edit form (takes the new type's default colour)
 │   │   ├── ates/              # ATES KMZ import (atesImport.ts) and its toast/layer/framing (runAtesImport.ts)
 │   │   ├── munter/            # Munter time calculator: maths (munter.ts), panel, coloured profile
+│   │   ├── routeDraw/         # Route drawing: line model (controls + filled-in segments), RouteDrawPanel
 │   │   └── backup/            # ZIP backup read/write via fflate
 │   ├── components/
 │   │   ├── ElevationProfile/  # Recharts elevation chart; hover marks the point on the map (layers/ProfileHoverMarker.tsx)
@@ -333,6 +338,10 @@ Slope-angle and aspect shading are computed in the browser from the same terrain
 - Off by default, since every overlay tile costs a Maptiler request. The map control picks Off / Slope / Aspect; the shared opacity is set in Settings. Both are saved in `localStorage` (`couloir_terrain_overlay`, `couloir_overlay_opacity`).
 - Accuracy: the DEM is roughly 30 m, so short steep features (cliff bands, rolls, gully walls) read lower than reality. The legend says so.
 
+#### DEM sampler
+
+`createDemSampler()` (`src/map/dem/demSampler.ts`) returns ground elevations for any list of points from the same terrain-rgb tiles, fetched directly at `DEM_SAMPLE_ZOOM` (12: ~12 m per pixel at 50° N on 512 px tiles, finer than the ~30 m DEM; a tile covers ~6 km). Points are grouped by tile, each tile is fetched once (in-flight loads are shared), decoded with `decodeTerrainRgb` and kept in an LRU of 48 tiles; elevations are bilinear between pixel centres. 204/404 give `null`; other failures reject; an aborted signal rejects with `AbortError`. Unlike `queryElevation()` on the live map it works with 3D terrain off and away from the viewport. The app instance (`getDemSampler()`, `src/map/dem/index.ts`, swappable with `setDemSampler()` in tests) shares the `tiles.json` lookup (`demTemplate.ts`) with the overlay protocols. Route drawing uses it; it is meant for any feature that needs terrain along a line.
+
 #### Freezing level
 
 - The third overlay, `freezing://{z}/{x}/{y}?m=<metres>`, colours each DEM pixel blue at or above the freezing level and orange below it (`FREEZING_BANDS`, `src/map/slope/freezingBands.ts`). No gradient is computed. The level is in the URL, so `TerrainOverlayLayer` calls `setTiles()` on its source when it changes; with no `m` the loader returns an empty tile without fetching the DEM.
@@ -386,6 +395,7 @@ type PlacementState =
   | { mode: 'idle' }
   | { mode: 'waypoint' }
   | { mode: 'photo'; pending: PendingPhoto }
+  | { mode: 'route' }   // Phase 17: drawing or reshaping a route line (see Route Drawing)
 ```
 
 The pending photo moves from `placement.photo` to the `create` photo panel on `completePlacement`. The UI store owns its `preview` object URL and revokes it on the transition that drops the last reference.
@@ -399,7 +409,8 @@ All transitions go through explicit actions on the UI slice:
 | `closePanel()` | any → `panel.idle` |
 | `startWaypointPlacement()` | `placement.idle` → `placement.waypoint` |
 | `startPhotoPlacement(pending)` | `placement.idle` → `placement.photo` |
-| `completePlacement(lat, lng)` | `placement.*` → `panel.create` (placement → idle) |
+| `startRouteDrawing()` | → `placement.route` (called by the route draw store) |
+| `completePlacement(lat, lng)` | `placement.waypoint` / `placement.photo` → `panel.create` (placement → idle); no-op for `route` |
 | `cancelPlacement()` | `placement.*` → `placement.idle` |
 
 The map subscribes only to `PlacementState` (cursor and click handling). The detail panel subscribes only to `PanelState`. They communicate via actions, never via shared mutable state.
@@ -433,6 +444,7 @@ The Layers tab lists folders (then Unfiled) with their items (`src/panels/LayerP
 
 `useEscapeKey()` owns the ESC key with this precedence:
 
+0. If `placement.mode === 'route'`, the route draw store handles it: deselect a selected point, else close an open discard prompt, else Cancel (which asks first when there are changes).
 1. If `placement.mode !== 'idle'`, cancel placement.
 2. Else if `panel.mode === 'edit'`, exit to view.
 3. Else if `panel.mode !== 'idle'`, close the panel.
@@ -477,6 +489,16 @@ A Munter-method time estimate (`src/features/munter/`): `time [h] = (distance [k
 - **Loaded files**: parsed with `parseGpx` and held in the store with the `File`; Add to library calls `runImport`, so the duplicate prompt and toast apply.
 - **Profile**: `MunterProfile` draws the line as two Recharts areas, climbing in `--color-accent` and descending in `--color-accent-cool` (`lineProfile()` / `manualProfile()` put each point in the series for its leg's grade, both at a turning point). Manual legs plot a relative elevation from 0.
 - **Map**: `MunterLayer` (`munter-line`, `munter-highlight`) draws a loaded file that isn't in the library and the hovered leg (from a table row or the chart) in its grade colour; the chart hover also moves the profile hover marker. A loaded file is framed on load.
+
+## Route Drawing
+
+Phase 17. A route can be drawn on the map, and any route's line reshaped (`src/features/routeDraw/`, `src/store/routeDraw.ts`, `src/map/draw/`).
+
+- **Line model** (`lineModel.ts`, pure): a `DrawLine` is the *control points* the user placed plus a *segment* of interior points between each pair. A new or reshaped segment is filled in every `DENSIFY_STEP_M` (20 m) with elevations from the DEM. Every control and segment has an id that changes whenever its geometry does; elevation results apply by id, so an answer for a point that has since moved is dropped. `flatten()` produces the stored `LineStringZ` and `control_indices`, interpolating any elevation still unknown.
+- **Imported routes** (no `control_indices`): `fromRoute()` chooses controls by Douglas–Peucker on horizontal distance (15 m, raised until ≤ 200 controls) and keeps the original points as segment interiors. Only the segments next to a moved, inserted or removed control are regenerated, so the rest of the GPX line is untouched.
+- **Store** (`useRouteDrawStore`): `startNew()` / `startEdit(routeId)` close the detail panel and the Munter panel and put the UI in `placement.route`, so every entity layer ignores clicks. Edits push undo history (100 steps). Pending controls and segments are sampled through `getDemSampler()`; results are applied to the line and the undo history alike; a failed sample resolves with no elevation (interpolated) and a warning. `saveNew(fields)` / `saveEdit()` wait for samples in flight, compute distance and gain/loss with the GPX parser's functions, then `add` (with `source_hash` `drawn:<uuid>`) or `update` (geometry and stats only; the source hash stays, so re-importing the original GPX still offers Replace), end the session and open the route. Anything else that ends placement (a search result opening an entity) ends the session.
+- **Panel** (`RouteDrawPanel`): in the detail panel's place (`App.tsx` renders the draw panel, else the Munter panel, else the detail panel). Distance, gain, loss, a Munter estimate (Skiing, the Settings split threshold), the profile, Undo / Redo / Remove point / Reverse, Cancel with an inline discard prompt, and Save; a new route goes through a second step with the route fields (colour, ATES and difficulty via `RouteAttributeFields`, shared with the edit form) and the "New items go to" folder preselected. On phones the panel is capped at 45 % of the height and hides the profile.
+- **Map** (`RouteDrawLayer`, on top of every layer): segments (pending ones dashed in their own layer, since dashes can't be data-driven), a midpoint insert handle per segment and a handle per control, larger on coarse pointers. `bindDrawInteraction()` (tested against a fake map): click/tap appends, pressing a handle calls the MapLibre event's `preventDefault()` so the gesture doesn't pan, a press that moves under 3 px is a click (select a control, or insert at a midpoint), a drag previews locally and commits once on release. `bindDrawKeys()`: Delete/Backspace, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y, ignored in text fields. `RoutesLayer` leaves out the route being edited.
 
 ### Duplicate detection
 
@@ -537,6 +559,11 @@ AtesLayer      → source: 'ates-source' (every imported area; see ATES Ratings)
                  ├── 'ates-decision-points' (circle, amber)
                  └── 'ates-poi'             (symbol, points of interest as wp: markers: parking green, hut blue, destination orange, other violet)
                  (above the terrain overlays, beneath basemap labels and the entity layers)
+
+RouteDrawLayer → source: 'route-draw-source' (Phase 17; empty unless drawing; on top of everything)
+                 ├── 'route-draw-casing' / 'route-draw-line' / 'route-draw-pending' (segments)
+                 ├── 'route-draw-midpoints' (circle, insert handles)
+                 └── 'route-draw-controls'  (circle, control handles, selected in amber)
 
 PhotosLayer    → source: 'photos-source' (unclustered)
                  ├── 'photos-arrows' (symbol layer, minzoom 14, filter ['has', 'bearing'],

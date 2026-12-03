@@ -22,6 +22,7 @@ Couloir is **self-hosted and single-user**. A small server, one Docker container
 ### Routes and tracks
 
 - **Routes** are planned lines; **tracks** are what you actually skied. Routes draw as thin dashed blue lines, tracks as thin dotted orange lines, and each one can have its own colour.
+- **Draw a route** on the map: click to add points, drag to move them, and Couloir fills in the line between them with elevations from the terrain, so the profile, gain and time estimate follow the ground. **Edit line** reshapes any route, imported ones included; only the stretch next to a moved point changes.
 - **GPX import**, one file or a batch, from a file picker or by dropping files on the map. Re-importing a file is caught by content hash, with a replace / skip / keep-both choice.
 - **Stats:** distance, elevation gain and loss. Tracks add recorded date, elapsed time and moving time; routes add an ATES rating and technical difficulty.
 - **Elevation profile** for every line. Hover the chart to see the distance and elevation, with a red dot marking that spot on the map.
@@ -72,7 +73,7 @@ Couloir is **self-hosted and single-user**. A small server, one Docker container
 ## A typical session
 
 1. **Scout.** Photograph a line from across the valley. Add the photos; they land where you stood, with arrows pointing at the terrain you were looking at.
-2. **Plan.** Draw the route in CalTopo or Gaia and import the GPX. Turn on slope shading and ATES, check the elevation profile, and mark the entry gate, the cliff band to avoid and the rollover where it steepens.
+2. **Plan.** Draw the route in Couloir (or in CalTopo or Gaia and import the GPX). Turn on slope shading and ATES, check the elevation profile, and mark the entry gate, the cliff band to avoid and the rollover where it steepens.
 3. **Ski it.** Import the recorded track from your watch or phone and compare it with the plan. Tag both with the zone and season.
 4. **Remember.** Next year, search for the zone and everything you learned is back on the map.
 

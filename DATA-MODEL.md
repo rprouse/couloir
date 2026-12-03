@@ -57,6 +57,7 @@ export interface Route {
   distance_m: number   // metres, derived from geometry
   elevation_gain_m: number
   elevation_loss_m: number
+  control_indices: number[] | null  // Phase 17: indices into geojson.coordinates of the points the user placed (see below); null = none recorded
   folder_id: string | null   // Phase 15: the folder it's filed in; null = Unfiled
   hidden: boolean            // Phase 15: its own map switch (view state; setHidden leaves updated_at alone)
   tags: string[]       // array of tag ids; hydrated from entity_tags by storage layer
@@ -337,6 +338,10 @@ CREATE TABLE folders (
 ALTER TABLE routes ADD COLUMN folder_id TEXT REFERENCES folders(id) ON DELETE SET NULL;
 ALTER TABLE routes ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX idx_routes_folder ON routes(folder_id);
+
+-- src/storage/migrations/6.sql (Phase 17)
+-- Route control points: JSON array of indices into geojson, or NULL.
+ALTER TABLE routes ADD COLUMN control_indices TEXT;
 ```
 
 **Notes**:
@@ -345,6 +350,7 @@ CREATE INDEX idx_routes_folder ON routes(folder_id);
 - No `idx_waypoints_lat_lng` or `idx_photos_lat_lng` indexes. The current read pattern is "load all rows" and B-tree indexes on independent dimensions don't accelerate spatial queries. Re-introduce an `rtree` virtual table if viewport-based filtering is added later.
 - All timestamps are ISO 8601 strings, set by the app via `new Date().toISOString()` at insert and update time. There are no SQL `DEFAULT (datetime('now'))` defaults — a row inserted without explicit timestamps is a bug, not a fallback case.
 - `folder_id` is a real foreign key (`ON DELETE SET NULL`), so an item can only point at a folder that exists. `deleteFolder` also clears `folder_id` explicitly before deleting the row, and `importAll` files an item Unfiled when its folder is in neither the bundle nor the database.
+- `control_indices` (Phase 17) marks the points the user placed when drawing or editing a route's line; the points between them were filled in. Valid only as a strictly ascending list of integers from `0` to the last coordinate index (`validControlIndices()`, `src/utils/controlIndices.ts`); anything else is stored and read as `NULL`. `NULL` on every imported route, on routes from older backups, and after a duplicate GPX replaces the line. A route drawn in Couloir has `source_hash` `drawn:<uuid>` and `source_filename` `NULL`.
 - `hidden` is view state: `setHidden` changes it without touching `updated_at`, so switching items on and off never wins a backup merge or looks like an edit.
 - `entity_tags` has a foreign key on `tag_id` (cleaned up automatically when a tag is deleted) but **no foreign key on `entity_id`** — it would have to span four tables. The storage layer is responsible for deleting matching `entity_tags` rows when an entity is deleted: each of `deleteRoute`/`deleteTrack`/`deleteWaypoint`/`deletePhoto` runs `DELETE FROM entity_tags WHERE entity_type = ? AND entity_id = ?` in the same transaction as the entity row delete.
 
@@ -488,6 +494,8 @@ Migration `2.sql` (Phase 5) collapses the photo subject/camera split into a sing
 Migration `3.sql` (Phase 10) adds the nullable `waypoints.icon` column. Existing rows get `NULL` and keep their category icon; ZIP bundles exported before it carry no `icon` key and import as `NULL`.
 
 Migration `4.sql` (Phase 12) adds the `ates_areas` table. The ZIP backup format goes to `BUNDLE_VERSION` 2 with an `ates_areas` list in `metadata.json`; version 1 bundles have no such key and restore without touching existing areas.
+
+Migration `6.sql` (Phase 17) adds the nullable `routes.control_indices` column. Existing routes get `NULL`. The backup bundle stays at version 3: a route without the field restores with `NULL`, and an older build restoring a newer backup just drops it (the editor re-derives control points).
 
 Migration `5.sql` (Phase 15) adds the `folders` table and `folder_id` + `hidden` on all four entity tables; existing rows become Unfiled and visible. The ZIP format goes to `BUNDLE_VERSION` 3 with a `folders` list; v1/v2 bundles have no such key (nor `folder_id` / `hidden` on items) and restore Unfiled and visible.
 
