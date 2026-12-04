@@ -17,6 +17,7 @@ import { AtesLayer } from './layers/AtesLayer'
 import { RoutesLayer } from './layers/RoutesLayer'
 import { TracksLayer } from './layers/TracksLayer'
 import { MunterLayer } from './layers/MunterLayer'
+import { SlopeLineLayer } from './layers/SlopeLineLayer'
 import { WaypointsLayer } from './layers/WaypointsLayer'
 import { PhotosLayer } from './layers/PhotosLayer'
 import { ProfileHoverMarker } from './layers/ProfileHoverMarker'
@@ -183,6 +184,7 @@ export function MapView() {
       <RoutesLayer />
       <TracksLayer />
       <MunterLayer />
+      <SlopeLineLayer />
       <WaypointsLayer />
       <PhotosLayer />
       <PhotoPositionMarker />

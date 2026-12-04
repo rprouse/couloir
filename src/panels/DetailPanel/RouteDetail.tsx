@@ -7,7 +7,7 @@ import { ATES_LABELS, TECHNICAL_DIFFICULTY_LABELS } from '../../types'
 import type { ATES, Route, TechnicalDifficulty } from '../../types'
 import { formatDistanceKm, formatElevationM, isValidHex } from '../../utils/format'
 import { debug } from '../../utils/debug'
-import { ElevationProfile } from '../../components/ElevationProfile/ElevationProfile'
+import { SlopeProfileSection } from '../../features/slopeProfile/SlopeProfileSection'
 import { TagPills } from './TagPills'
 import { TagPicker } from '../../components/TagPicker/TagPicker'
 import { ConfirmDelete } from './ConfirmDelete'
@@ -97,10 +97,7 @@ function RouteView({ route }: { route: Route }): JSX.Element {
         </div>
       </section>
 
-      <section className={shared.section}>
-        <h3>Elevation profile</h3>
-        <ElevationProfile geojson={route.geojson} />
-      </section>
+      <SlopeProfileSection entityId={route.id} geojson={route.geojson} />
 
       <FolderView entityType="route" entityId={route.id} folderId={route.folder_id} />
 
