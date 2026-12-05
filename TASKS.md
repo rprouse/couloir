@@ -205,7 +205,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 21.3 Terrain elevation through the public API
 - [x] 21.4 WebGL2 failure message, typecheck fixes, filter check
 - [x] 21.5 Build, audit, docs
-- [ ] 21.6 Browser QA (user)
+- [x] 21.6 Browser QA (user)
 
 ---
 

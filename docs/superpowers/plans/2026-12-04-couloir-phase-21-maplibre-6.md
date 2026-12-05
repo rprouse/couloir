@@ -30,4 +30,4 @@ Not affecting us: `on()` returns a `Subscription` (we never chain `on`), nested 
 - [x] 21.3 Terrain elevation through the public API (`terrain.ts`, `navigation.ts`)
 - [x] 21.4 WebGL2 failure message, typecheck fixes, filter check
 - [x] 21.5 Build, audit, docs
-- [ ] 21.6 Browser QA (user): 3D terrain on/off and the elevation readout, all basemaps, every layer (clustered photos, waypoint icons, ATES icons and popups), slope/aspect/freezing overlays, waypoint and photo-pin dragging, route drawing, search fly-to, mobile layout, no console errors
+- [x] 21.6 Browser QA (user): 3D terrain on/off and the elevation readout, all basemaps, every layer (clustered photos, waypoint icons, ATES icons and popups), slope/aspect/freezing overlays, waypoint and photo-pin dragging, route drawing, search fly-to, mobile layout, no console errors
