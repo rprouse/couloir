@@ -45,6 +45,15 @@ describe('MapView', () => {
     expect(args.pitch).toBe(45)
   })
 
+  it('says so when the browser has no WebGL 2', () => {
+    MapMock.mockImplementationOnce(() => {
+      throw new maplibre.GPUInitializationError({}, null)
+    })
+    useSettingsStore.setState({ maptilerKey: 'KEY' })
+    render(<MapView />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/needs WebGL 2/)
+  })
+
   it('opens settings and surfaces an error when the style fetch fails', () => {
     useSettingsStore.setState({ maptilerKey: 'BAD' })
     render(<MapView />)

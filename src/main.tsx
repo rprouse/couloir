@@ -1,5 +1,7 @@
 import React from 'react'
-import maplibregl from 'maplibre-gl'
+import { addProtocol, setWorkerUrl } from 'maplibre-gl'
+// MapLibre 6 is ESM-only; under a bundler its worker URL must be set once.
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './theme.css'
@@ -47,7 +49,8 @@ async function bootstrap(): Promise<void> {
 
   // slope:// and aspect:// tiles read the key live, so a key change needs no
   // re-register.
-  registerOverlayProtocols(maplibregl.addProtocol, {
+  setWorkerUrl(maplibreWorkerUrl)
+  registerOverlayProtocols(addProtocol, {
     fetchFn: fetch.bind(globalThis),
     codec: browserCodec,
     getKey: () => useSettingsStore.getState().maptilerKey,

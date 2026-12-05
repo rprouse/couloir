@@ -171,7 +171,6 @@ src/
 
 The MVP (Phases 1–6) is complete, along with the slope angle overlay (Phase 7), the move to a self-hosted server (Phase 8), the aspect overlay (Phase 9), waypoint icons and colours (Phase 10), photo markers with bearing arrows (Phase 11) ATES terrain ratings (Phase 12), the freezing level overlay (Phase 13) and the Munter time calculator (Phase 14). Next up, tracked as issues:
 
-- [#7](https://github.com/rprouse/couloir/issues/7) Upgrade `maplibre-gl` 4.7 → 6.x (clears a critical `npm audit` advisory)
 - [#9](https://github.com/rprouse/couloir/issues/9) Offline map tile caching for field use
 
 The rest of the backlog (offline use in the field, multi-user, Capacitor apps, …) is in [`TASKS.md`](TASKS.md#post-mvp-backlog).

@@ -22,7 +22,7 @@ describe('WaypointsLayer', () => {
   })
   afterEach(() => act(() => setMap(null)))
 
-  const missing = (id: string) => act(() => map.emit('styleimagemissing', { id }))
+  const missing = (id: string) => act(() => void map.resolveMissingImage(id))
 
   it('reads each feature’s icon image from its image property', () => {
     render(<WaypointsLayer />)
@@ -31,12 +31,10 @@ describe('WaypointsLayer', () => {
     expect(layer.layout['icon-image']).toEqual(['get', 'image'])
   })
 
-  it('listens for missing images before adding the layer', () => {
+  it('sets the missing-image resolver before adding the layer', () => {
     render(<WaypointsLayer />)
-    const onOrder = map.on.mock.invocationCallOrder[
-      map.on.mock.calls.findIndex(([event]) => event === 'styleimagemissing')
-    ]
-    expect(onOrder).toBeLessThan(map.addLayer.mock.invocationCallOrder[0])
+    const resolverOrder = map.setMissingStyleImageResolver.mock.invocationCallOrder[0]
+    expect(resolverOrder).toBeLessThan(map.addLayer.mock.invocationCallOrder[0])
   })
 
   it('draws a waypoint image on demand at 2× pixel ratio', () => {

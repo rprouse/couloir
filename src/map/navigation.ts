@@ -1,4 +1,5 @@
-import type maplibregl from 'maplibre-gl'
+import type * as maplibregl from 'maplibre-gl'
+import { queryElevation } from './terrain'
 
 export interface NavigationReading {
   lat: number
@@ -9,24 +10,15 @@ export interface NavigationReading {
   bearingDeg: number
 }
 
-// Elevation comes from the loaded terrain mesh, so it is only available with
-// 3D terrain on. MapLibre's terrain getters scale by the exaggeration factor;
-// divide it back out to get the real height. Reads 0 until the DEM tile under
-// the centre has loaded.
-function centerElevation(map: maplibregl.Map, center: maplibregl.LngLat): number | null {
-  const terrain = map.terrain
-  if (!terrain) return null
-  const scaled = terrain.getElevationForLngLatZoom(center, map.transform.tileZoom)
-  return terrain.exaggeration > 0 ? scaled / terrain.exaggeration : scaled
-}
-
+// Elevation comes from the loaded terrain, so it is only available with 3D
+// terrain on, and stays null until the DEM tile under the centre has loaded.
 export function readNavigation(map: maplibregl.Map): NavigationReading {
   const center = map.getCenter()
   const bearing = Math.round(map.getBearing())
   return {
     lat: center.lat,
     lng: center.lng,
-    elevationM: centerElevation(map, center),
+    elevationM: queryElevation(map, center.lat, center.lng),
     bearingDeg: ((bearing % 360) + 360) % 360,
   }
 }

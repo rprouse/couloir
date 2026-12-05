@@ -79,7 +79,7 @@ describe('AtesLayer', () => {
       'wp:location_on:A78BFA',
     ])
     expect(poi.layout['icon-size']).toBe(0.8)
-    act(() => map.emit('styleimagemissing', { id: 'wp:flag:F97316' }))
+    act(() => void map.resolveMissingImage('wp:flag:F97316'))
     expect(map.addImage).toHaveBeenCalledWith('wp:flag:F97316', expect.anything(), { pixelRatio: 2 })
   })
 

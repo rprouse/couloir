@@ -33,7 +33,7 @@ export class MockMap {
   remove = vi.fn()
   getCanvas = vi.fn(() => ({ style: {} as CSSStyleDeclaration }))
   setTerrain = vi.fn()
-  getTerrain = vi.fn(() => null)
+  getTerrain = vi.fn((): { source: string; exaggeration?: number } | null => null)
   addSource = vi.fn()
   removeSource = vi.fn()
   getSource = vi.fn(() => null)
@@ -59,8 +59,16 @@ export class MockMap {
   queryTerrainElevation = vi.fn((): number | null => null)
   getCenter = vi.fn(() => ({ lng: -115.063, lat: 49.504 }))
   getBearing = vi.fn(() => 0)
-  terrain: { exaggeration: number; getElevationForLngLatZoom: (...args: unknown[]) => number } | null = null
-  transform = { tileZoom: 11 }
+  // MapLibre 6: one resolver per map for images the style lacks. Tests call
+  // resolveMissingImage(id) to play MapLibre asking for one.
+  missingImageResolver: ((id: string) => void | Promise<void>) | null = null
+  setMissingStyleImageResolver = vi.fn((resolver: ((id: string) => void | Promise<void>) | null) => {
+    this.missingImageResolver = resolver
+    return this
+  })
+  resolveMissingImage(id: string) {
+    return this.missingImageResolver?.(id)
+  }
   once = vi.fn((event: string, handler: (...args: unknown[]) => void) => {
     const wrapped = (...args: unknown[]) => {
       this.off(event, wrapped)
@@ -136,5 +144,16 @@ export const Map = vi.fn().mockImplementation(() => new MockMap())
 
 export const addProtocol = vi.fn()
 export const removeProtocol = vi.fn()
+export const setWorkerUrl = vi.fn()
 
-export default { Map, NavigationControl, ScaleControl, Marker, Popup, addProtocol, removeProtocol }
+// Thrown by the Map constructor when the browser has no WebGL 2.
+export class GPUInitializationError extends Error {
+  constructor(
+    readonly requestedAttributes: WebGLContextAttributes = {},
+    _creationEvent: unknown = null,
+  ) {
+    super('Failed to initialize WebGL')
+  }
+}
+
+// MapLibre 6 has no default export: code uses `import * as maplibregl`.

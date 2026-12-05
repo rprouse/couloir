@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
-import type maplibregl from 'maplibre-gl'
+import type * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource } from 'maplibre-gl'
+import { addMissingImageHandler } from '../missingImages'
 import { useMap } from '../../hooks/useMap'
 import { useWaypointsStore } from '../../store/waypoints'
 import { draftNumber, useUiStore, type PanelState } from '../../store/ui'
@@ -72,20 +73,19 @@ export function WaypointsLayer(): null {
 
   // Install source + layers on style.load. Marker images are drawn on demand:
   // each feature names its image ('wp:<icon>:<HEX>') and MapLibre asks for
-  // any it doesn't have via styleimagemissing. That covers every icon/colour
+  // any it doesn't have through the missing-image resolver. That covers every icon/colour
   // mix and re-registers them after a basemap switch clears the style's
   // images. Re-registering an image with the same name throws — guard with
   // hasImage.
   useEffect(() => {
     if (!map) return
 
-    const onImageMissing = (e: { id: string }) => {
-      const parsed = parseWaypointImageId(e.id)
-      if (!parsed || map.hasImage(e.id)) return
+    const removeImageHandler = addMissingImageHandler(map, (id) => {
+      const parsed = parseWaypointImageId(id)
+      if (!parsed || map.hasImage(id)) return
       const { data, pixelRatio } = buildWaypointIcon(parsed.icon, parsed.color)
-      map.addImage(e.id, data, { pixelRatio })
-    }
-    map.on('styleimagemissing', onImageMissing)
+      map.addImage(id, data, { pixelRatio })
+    })
 
     const install = () => {
       if (map.getSource(WAYPOINTS_SOURCE_ID)) return
@@ -209,7 +209,7 @@ export function WaypointsLayer(): null {
     map.on('mousedown', WAYPOINTS_SYMBOLS_LAYER_ID, onMouseDown)
 
     return () => {
-      map.off('styleimagemissing', onImageMissing)
+      removeImageHandler()
       map.off('style.load', install)
       map.off('click', WAYPOINTS_SYMBOLS_LAYER_ID, onClick)
       map.off('mouseenter', WAYPOINTS_SYMBOLS_LAYER_ID, onEnter)

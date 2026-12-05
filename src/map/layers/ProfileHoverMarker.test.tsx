@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { act } from 'react'
-import maplibregl from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
 import { __mocks__ } from '../../test/mocks/maplibre-gl'
 import { setMap } from '../../hooks/useMap'
 import { useUiStore } from '../../store/ui'

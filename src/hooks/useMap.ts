@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type maplibregl from 'maplibre-gl'
+import type * as maplibregl from 'maplibre-gl'
 
 let current: maplibregl.Map | null = null
 const listeners = new Set<() => void>()

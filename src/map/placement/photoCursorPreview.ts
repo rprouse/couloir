@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import maplibregl from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
 import styles from './PhotoCursorPreview.module.css'
 import { useMap } from '../../hooks/useMap'
 import { useUiStore } from '../../store/ui'

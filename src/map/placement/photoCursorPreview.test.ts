@@ -1,4 +1,4 @@
-import maplibregl from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
 import { __mocks__ } from '../../test/mocks/maplibre-gl'
 import { applyPhotoCursorPreview } from './photoCursorPreview'
 
