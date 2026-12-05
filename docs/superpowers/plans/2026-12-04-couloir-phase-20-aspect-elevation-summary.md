@@ -25,4 +25,4 @@
 - [x] 20.3 Treeline band setting (store + Settings panel)
 - [x] 20.4 Aspect rose and section in the detail panels
 - [x] 20.5 Docs
-- [ ] 20.6 Browser QA (user)
+- [x] 20.6 Browser QA (user)
