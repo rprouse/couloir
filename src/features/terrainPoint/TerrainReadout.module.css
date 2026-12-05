@@ -1,0 +1,97 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 180px;
+}
+
+.message {
+  margin: 0;
+  color: var(--color-text-dim);
+}
+
+.values {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-md);
+  row-gap: 2px;
+  margin: 0;
+}
+
+.values dt {
+  color: var(--color-text-dim);
+}
+
+.values dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-weight: 600;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid var(--color-border);
+  flex: none;
+}
+
+.ates {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-xs);
+}
+
+.atesLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-weight: 600;
+}
+
+.subtle {
+  color: var(--color-text-dim);
+}
+
+.description {
+  margin: var(--space-xs) 0 0;
+  max-width: 240px;
+}
+
+.coords {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-xs);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* 32px tall so it's a fair touch target in a small popup. */
+.copy {
+  min-height: 32px;
+  min-width: 56px;
+  padding: 0 var(--space-sm);
+  background: var(--color-bg-2);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  cursor: pointer;
+}
+
+.copy:hover,
+.copy:focus-visible {
+  border-color: var(--color-accent);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-dim);
+  font-size: 11px;
+}

@@ -131,7 +131,24 @@ export class MockPopup {
     return this
   })
   addTo = vi.fn(() => this)
-  remove = vi.fn(() => this)
+  // Like MapLibre, remove() fires 'close' (so does the popup's × button,
+  // played with emit('close')).
+  private closeListeners = new Set<() => void>()
+  on = vi.fn((event: string, handler: () => void) => {
+    if (event === 'close') this.closeListeners.add(handler)
+    return this
+  })
+  off = vi.fn((event: string, handler: () => void) => {
+    if (event === 'close') this.closeListeners.delete(handler)
+    return this
+  })
+  emit(event: 'close') {
+    if (event === 'close') this.closeListeners.forEach((h) => h())
+  }
+  remove = vi.fn(() => {
+    this.emit('close')
+    return this
+  })
 }
 
 export const Popup = vi.fn().mockImplementation((opts?: Record<string, unknown>) => new MockPopup(opts))

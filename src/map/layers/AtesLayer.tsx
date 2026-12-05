@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import * as maplibregl from 'maplibre-gl'
+import { useEffect } from 'react'
+import type * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource } from 'maplibre-gl'
 import { addMissingImageHandler } from '../missingImages'
 import { useMap } from '../../hooks/useMap'
@@ -8,10 +8,8 @@ import { parseWaypointImageId, waypointImageId } from '../../icons/waypointIcons
 import { ATES_POI_TYPES } from '../../types'
 import { useUiStore } from '../../store/ui'
 import { atesClassColorExpression, buildAtesGeoJson } from './atesLayerData'
-import { atesPopupContent } from './atesPopup'
 import { buildWaypointIcon } from './wpIcons'
 import { buildAtesPathArrowIcon } from './atesIcons'
-import styles from './AtesLayer.module.css'
 import {
   ATES_ACCESS_COLOR,
   ATES_ACCESS_LAYER_ID,
@@ -40,7 +38,7 @@ import {
 } from './layerStyles'
 
 // Routes, tracks, waypoints and photos: drawn above ATES and win a click.
-const ENTITY_LAYER_IDS = COULOIR_OVERLAY_LAYER_IDS.filter(
+export const ENTITY_LAYER_IDS = COULOIR_OVERLAY_LAYER_IDS.filter(
   (id) => !(ATES_LAYER_IDS as readonly string[]).includes(id),
 )
 
@@ -62,8 +60,9 @@ const poiImage = [
 ]
 
 // Clickable layers, and which kind of feature wins when several are hit.
-const CLICK_LAYER_IDS = [ATES_POI_LAYER_ID, ATES_DECISION_LAYER_ID, ATES_ACCESS_LAYER_ID, ATES_FILL_LAYER_ID]
-const CLICK_PRIORITY = ['poi', 'decision_point', 'access_route', 'zone']
+// MapClickPopup handles the clicks.
+export const ATES_CLICK_LAYER_IDS = [ATES_POI_LAYER_ID, ATES_DECISION_LAYER_ID, ATES_ACCESS_LAYER_ID, ATES_FILL_LAYER_ID]
+export const ATES_CLICK_PRIORITY = ['poi', 'decision_point', 'access_route', 'zone']
 const POINTER_LAYER_IDS = [ATES_POI_LAYER_ID, ATES_DECISION_LAYER_ID]
 
 export function AtesLayer(): null {
@@ -71,10 +70,9 @@ export function AtesLayer(): null {
   const areas = useAtesAreasStore((s) => s.areas)
   const visible = useUiStore((s) => s.atesEnabled)
   const opacity = useUiStore((s) => s.atesOpacity)
-  const popupRef = useRef<maplibregl.Popup | null>(null)
 
   // (1) Install on every style.load (basemap/key change clears sources), plus
-  // the click popup and point cursor.
+  // the point cursor.
   useEffect(() => {
     if (!map) return
 
@@ -183,32 +181,6 @@ export function AtesLayer(): null {
     if (map.isStyleLoaded()) install()
     map.on('style.load', install)
 
-    // One map-wide click handler rather than per-layer ones, so routes,
-    // tracks, waypoints and photos can keep priority: their own handlers open
-    // the entity, and this one stands aside when any of them was hit.
-    const present = (ids: readonly string[]) => ids.filter((id) => map.getLayer(id))
-    const onClick = (e: maplibregl.MapMouseEvent) => {
-      popupRef.current?.remove()
-      popupRef.current = null
-      const ui = useUiStore.getState()
-      if (ui.placement.mode !== 'idle' || !ui.atesEnabled) return
-
-      const entityLayers = present(ENTITY_LAYER_IDS)
-      if (entityLayers.length > 0 && map.queryRenderedFeatures(e.point, { layers: entityLayers }).length > 0) return
-
-      const atesLayers = present(CLICK_LAYER_IDS)
-      if (atesLayers.length === 0) return
-      const hits = map.queryRenderedFeatures(e.point, { layers: atesLayers })
-      const hit = CLICK_PRIORITY.map((kind) => hits.find((f) => f.properties?.kind === kind)).find(Boolean) ?? hits[0]
-      if (!hit) return
-
-      popupRef.current = new maplibregl.Popup({ className: styles.popup, maxWidth: '280px' })
-        .setLngLat(e.lngLat)
-        .setDOMContent(atesPopupContent(hit.properties ?? {}))
-        .addTo(map)
-    }
-    map.on('click', onClick)
-
     const onEnter = () => {
       if (useUiStore.getState().placement.mode !== 'idle') return
       map.getCanvas().style.cursor = 'pointer'
@@ -224,13 +196,10 @@ export function AtesLayer(): null {
     return () => {
       removeImageHandler()
       map.off('style.load', install)
-      map.off('click', onClick)
       for (const id of POINTER_LAYER_IDS) {
         map.off('mouseenter', id, onEnter)
         map.off('mouseleave', id, onLeave)
       }
-      popupRef.current?.remove()
-      popupRef.current = null
     }
   }, [map])
 
@@ -242,13 +211,9 @@ export function AtesLayer(): null {
     ;(src as GeoJSONSource).setData(buildAtesGeoJson(areas) as never)
   }, [map, areas])
 
-  // (3) Visibility toggle. Turning the layer off also closes its popup.
+  // (3) Visibility toggle. MapClickPopup closes an ATES popup when it goes off.
   useEffect(() => {
     if (!map) return
-    if (!visible) {
-      popupRef.current?.remove()
-      popupRef.current = null
-    }
     for (const id of ATES_LAYER_IDS) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none')
     }

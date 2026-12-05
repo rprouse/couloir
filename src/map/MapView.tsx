@@ -14,6 +14,7 @@ import { setMap } from '../hooks/useMap'
 import { TerrainOverlayLayer } from './layers/TerrainOverlayLayer'
 import { FreezingLevelSync } from './layers/FreezingLevelSync'
 import { AtesLayer } from './layers/AtesLayer'
+import { MapClickPopup } from './layers/MapClickPopup'
 import { RoutesLayer } from './layers/RoutesLayer'
 import { TracksLayer } from './layers/TracksLayer'
 import { MunterLayer } from './layers/MunterLayer'
@@ -202,6 +203,7 @@ export function MapView() {
       <TerrainOverlayLayer overlay="freezing" />
       <FreezingLevelSync />
       <AtesLayer />
+      <MapClickPopup />
       <RoutesLayer />
       <TracksLayer />
       <MunterLayer />

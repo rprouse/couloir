@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { act } from 'react'
-import { __mocks__, Popup } from '../../test/mocks/maplibre-gl'
+import { __mocks__ } from '../../test/mocks/maplibre-gl'
 import { setMap } from '../../hooks/useMap'
 import { useUiStore } from '../../store/ui'
 import { useAtesAreasStore } from '../../store/atesAreas'
@@ -12,7 +12,6 @@ import {
   ATES_FILL_LAYER_ID,
   ATES_LAYER_IDS,
   ATES_SOURCE_ID,
-  ROUTES_LINE_LAYER_ID,
 } from './layerStyles'
 
 type AddedLayer = { id: string; type: string; filter: unknown; paint: Record<string, unknown>; layout: Record<string, unknown> }
@@ -21,7 +20,6 @@ describe('AtesLayer', () => {
   let map: InstanceType<typeof __mocks__.MockMap>
   beforeEach(() => {
     localStorage.clear()
-    vi.mocked(Popup).mockClear()
     useUiStore.setState(useUiStore.getInitialState())
     useAtesAreasStore.setState({ areas: [buildAtesArea()] })
     map = new __mocks__.MockMap()
@@ -136,101 +134,13 @@ describe('AtesLayer', () => {
     expect(map.addSource).toHaveBeenCalledTimes(2)
   })
 
-  describe('click popup', () => {
-    const click = () =>
-      act(() => map.emit('click', { point: { x: 1, y: 2 }, lngLat: { lng: -116, lat: 49.5 } }))
-
-    const zone = { properties: { kind: 'zone', ates: 'complex', description: 'Steep.', areaName: 'Test Basin' } }
-    const decision = { properties: { kind: 'decision_point', name: 'Col', description: '', areaName: 'Test Basin' } }
-
-    beforeEach(() => {
-      map.getLayer.mockReturnValue({} as never)
-    })
-
-    function hitsFor(entityHits: unknown[], atesHits: unknown[]) {
-      map.queryRenderedFeatures.mockImplementation((_p, opts) =>
-        opts?.layers?.includes(ATES_FILL_LAYER_ID) ? atesHits : entityHits,
-      )
-    }
-
-    it('shows the area, class and definition of a clicked zone', () => {
-      hitsFor([], [zone])
-      render(<AtesLayer />)
-      click()
-      expect(Popup).toHaveBeenCalledTimes(1)
-      const popup = vi.mocked(Popup).mock.results[0].value as InstanceType<typeof __mocks__.MockPopup>
-      expect(popup.setLngLat).toHaveBeenCalledWith({ lng: -116, lat: 49.5 })
-      expect(popup.addTo).toHaveBeenCalledWith(map)
-      expect(popup.content?.textContent).toContain('Test Basin')
-      expect(popup.content?.textContent).toContain('Complex (Class 3)')
-      expect(popup.content?.textContent).toContain('Steep.')
-    })
-
-    it('prefers a decision point over the zone under it', () => {
-      hitsFor([], [zone, decision])
-      render(<AtesLayer />)
-      click()
-      const popup = vi.mocked(Popup).mock.results[0].value as InstanceType<typeof __mocks__.MockPopup>
-      expect(popup.content?.textContent).toContain('Col')
-      expect(popup.content?.textContent).toContain('Decision point')
-    })
-
-    it('prefers a point of interest, and names an access route', () => {
-      const poi = { properties: { kind: 'poi', poi: 'cabin', name: 'Tunnel Creek Hut', description: '', areaName: 'Test Basin' } }
-      const access = { properties: { kind: 'access_route', name: 'Access', description: 'Access', areaName: 'Test Basin' } }
-      hitsFor([], [zone, access, poi])
-      render(<AtesLayer />)
-      click()
-      const popup = vi.mocked(Popup).mock.results[0].value as InstanceType<typeof __mocks__.MockPopup>
-      expect(popup.content?.textContent).toBe('Tunnel Creek HutHut, cabin or shelter · Test Basin')
-      hitsFor([], [zone, access])
-      click()
-      const second = vi.mocked(Popup).mock.results[1].value as InstanceType<typeof __mocks__.MockPopup>
-      // The description repeats the name, so it isn't shown twice.
-      expect(second.content?.textContent).toBe('AccessAccess route · Test Basin')
-    })
-
-    it('stands aside when a route, track, waypoint or photo was clicked', () => {
-      hitsFor([{ properties: { id: 'route-1' } }], [zone])
-      render(<AtesLayer />)
-      click()
-      expect(Popup).not.toHaveBeenCalled()
-      const [, entityQuery] = map.queryRenderedFeatures.mock.calls[0]
-      expect(entityQuery?.layers).toContain(ROUTES_LINE_LAYER_ID)
-      expect(entityQuery?.layers).not.toContain(ATES_FILL_LAYER_ID)
-    })
-
-    it('does nothing while placing a waypoint or photo, or when switched off', () => {
-      hitsFor([], [zone])
-      render(<AtesLayer />)
-      act(() => useUiStore.getState().startWaypointPlacement())
-      click()
-      act(() => useUiStore.getState().cancelPlacement())
-      act(() => useUiStore.getState().setAtesEnabled(false))
-      click()
-      expect(Popup).not.toHaveBeenCalled()
-    })
-
-    it('closes the open popup on the next click and on unmount', () => {
-      hitsFor([], [zone])
-      const { unmount } = render(<AtesLayer />)
-      click()
-      const first = vi.mocked(Popup).mock.results[0].value as InstanceType<typeof __mocks__.MockPopup>
-      click()
-      expect(first.remove).toHaveBeenCalled()
-      const second = vi.mocked(Popup).mock.results[1].value as InstanceType<typeof __mocks__.MockPopup>
-      unmount()
-      expect(second.remove).toHaveBeenCalled()
-    })
-
-    it('shows a pointer over decision points', () => {
-      render(<AtesLayer />)
-      const canvas = { style: { cursor: '' } as CSSStyleDeclaration }
-      map.getCanvas.mockReturnValue(canvas)
-      act(() => map.emitLayer('mouseenter', ATES_DECISION_LAYER_ID))
-      expect(canvas.style.cursor).toBe('pointer')
-      act(() => map.emitLayer('mouseleave', ATES_DECISION_LAYER_ID))
-      expect(canvas.style.cursor).toBe('')
-    })
+  it('shows a pointer over decision points', () => {
+    render(<AtesLayer />)
+    const canvas = { style: { cursor: '' } as CSSStyleDeclaration }
+    map.getCanvas.mockReturnValue(canvas)
+    act(() => map.emitLayer('mouseenter', ATES_DECISION_LAYER_ID))
+    expect(canvas.style.cursor).toBe('pointer')
+    act(() => map.emitLayer('mouseleave', ATES_DECISION_LAYER_ID))
+    expect(canvas.style.cursor).toBe('')
   })
 })
