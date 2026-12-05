@@ -1,6 +1,9 @@
 import { create } from 'zustand'
+import { DEFAULT_TREELINE_BAND, validTreelineBand, type TreelineBand } from '../features/aspectSummary/aspectSummary'
+import { debug } from '../utils/debug'
 
 const STORAGE_KEY = 'couloir_maptiler_key'
+const TREELINE_KEY = 'couloir_treeline_band'
 
 export type MaptilerKeySource = 'local' | 'server'
 
@@ -15,6 +18,20 @@ interface SettingsState {
   hydrateFromStorage: () => void
   /** Fetch the server's key from /api/config. Failure leaves the server key unset. */
   loadServerKey: (fetchFn?: typeof fetch) => Promise<void>
+  /** Treeline elevations for the aspect/elevation summary (Phase 20). */
+  treelineBand: TreelineBand
+  /** Saves the band; an invalid band (not whole metres, low ≥ high) is ignored and returns false. */
+  setTreelineBand: (band: TreelineBand) => boolean
+}
+
+function readTreelineBand(): TreelineBand {
+  try {
+    const stored = localStorage.getItem(TREELINE_KEY)
+    const parsed: unknown = stored ? JSON.parse(stored) : null
+    return validTreelineBand(parsed) ? { lowM: parsed.lowM, highM: parsed.highM } : DEFAULT_TREELINE_BAND
+  } catch {
+    return DEFAULT_TREELINE_BAND
+  }
 }
 
 function readLocalKey(): string | null {
@@ -56,5 +73,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // No server key: the welcome screen asks for one, as before.
     }
     set({ serverMaptilerKey: serverKey, ...effective(readLocalKey(), serverKey) })
+  },
+  treelineBand: readTreelineBand(),
+  setTreelineBand: (band) => {
+    if (!validTreelineBand(band)) return false
+    const next = { lowM: band.lowM, highM: band.highM }
+    set({ treelineBand: next })
+    try {
+      localStorage.setItem(TREELINE_KEY, JSON.stringify(next))
+    } catch (err) {
+      debug('could not save the treeline band', err)
+    }
+    return true
   },
 }))

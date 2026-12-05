@@ -4,7 +4,7 @@ import { SLOPE_BANDS } from '../slope/slopeBands'
 import { buildSlopeLineGeoJson } from './slopeLineData'
 
 function at(i: number, slopeDeg: number | null): SlopeSample {
-  return { distanceM: i * 20, lng: -116 + i * 0.001, lat: 49.5, elevationM: 1000, slopeDeg }
+  return { distanceM: i * 20, lng: -116 + i * 0.001, lat: 49.5, elevationM: 1000, slopeDeg, aspectDeg: null, groundM: null }
 }
 
 describe('buildSlopeLineGeoJson', () => {

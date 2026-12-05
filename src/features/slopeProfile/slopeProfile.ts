@@ -1,6 +1,6 @@
 import type { LineStringZ } from '../../types'
 import type { DemSampler, LngLat } from '../../map/dem/demSampler'
-import { slopeDegrees } from '../../map/slope/slopeMath'
+import { aspectFromGradient, hornGradient, slopeFromGradient } from '../../map/slope/slopeMath'
 import { bandForSlope } from '../../map/slope/slopeBands'
 import { haversineMeters } from '../../utils/geo'
 
@@ -31,6 +31,12 @@ export interface LinePoint {
 export interface SlopeSample extends LinePoint {
   // Null where the DEM has no data around the point.
   slopeDeg: number | null
+  // Compass bearing the terrain faces (0 = N, clockwise). Null without DEM
+  // data or on perfectly flat ground.
+  aspectDeg: number | null
+  // DEM elevation at the point, null without DEM data. elevationM is the
+  // line's own Z, which for a GPS track can be off the ground.
+  groundM: number | null
 }
 
 export interface SlopeSummary {
@@ -85,12 +91,23 @@ export function stencilPoints(lng: number, lat: number, hM = SLOPE_STENCIL_M): L
   return out
 }
 
-// Slope (degrees) at the centre of a 3×3 elevation window hM apart.
-export function stencilSlopeDeg(elevations: readonly number[], hM = SLOPE_STENCIL_M): number {
-  return slopeDegrees(Float32Array.from(elevations), 3, 3, hM)[4]
+// Slope (degrees) and aspect (bearing, null when flat) at the centre of a
+// 3×3 elevation window hM apart, from one Horn gradient.
+export function stencilTerrain(
+  elevations: readonly number[],
+  hM = SLOPE_STENCIL_M,
+): { slopeDeg: number; aspectDeg: number | null } {
+  const gradient = hornGradient(Float32Array.from(elevations), 3, 3, hM)
+  const aspect = aspectFromGradient(gradient)[4]
+  return { slopeDeg: slopeFromGradient(gradient)[4], aspectDeg: Number.isNaN(aspect) ? null : aspect }
 }
 
-// Terrain slope at each sample along the line, in one sampler call.
+export function stencilSlopeDeg(elevations: readonly number[], hM = SLOPE_STENCIL_M): number {
+  return stencilTerrain(elevations, hM).slopeDeg
+}
+
+// Terrain slope, aspect and ground elevation at each sample along the line,
+// in one sampler call.
 export async function sampleSlopeProfile(
   geojson: LineStringZ,
   sampler: DemSampler,
@@ -101,8 +118,9 @@ export async function sampleSlopeProfile(
   const elevations = await sampler.sample(stencils, signal)
   return points.map((p, i) => {
     const window = elevations.slice(i * 9, i * 9 + 9)
-    const complete = window.every((z): z is number => z !== null)
-    return { ...p, slopeDeg: complete ? stencilSlopeDeg(window) : null }
+    const groundM = window[4] ?? null
+    if (!window.every((z): z is number => z !== null)) return { ...p, slopeDeg: null, aspectDeg: null, groundM }
+    return { ...p, ...stencilTerrain(window), groundM }
   })
 }
 

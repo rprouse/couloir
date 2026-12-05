@@ -1,0 +1,38 @@
+.rose {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+/* The bg-coloured stroke is the gap between neighbouring cells. */
+.cell,
+.emptyCell {
+  stroke: var(--color-bg-1);
+  stroke-width: 1.5;
+}
+
+.cell {
+  fill: var(--color-accent-cool);
+}
+
+.emptyCell {
+  fill: var(--color-bg-2);
+}
+
+.cell:hover,
+.emptyCell:hover {
+  stroke: var(--color-text);
+}
+
+.arc {
+  stroke: var(--color-bg-1);
+  stroke-width: 1;
+}
+
+.label {
+  fill: var(--color-text-dim);
+  font-size: 10px;
+}

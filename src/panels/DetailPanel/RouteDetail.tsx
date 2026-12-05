@@ -8,6 +8,7 @@ import type { ATES, Route, TechnicalDifficulty } from '../../types'
 import { formatDistanceKm, formatElevationM, isValidHex } from '../../utils/format'
 import { debug } from '../../utils/debug'
 import { SlopeProfileSection } from '../../features/slopeProfile/SlopeProfileSection'
+import { AspectSummarySection } from '../../features/aspectSummary/AspectSummarySection'
 import { ConditionsSection } from '../../features/conditions/ConditionsSection'
 import { TagPills } from './TagPills'
 import { TagPicker } from '../../components/TagPicker/TagPicker'
@@ -99,6 +100,8 @@ function RouteView({ route }: { route: Route }): JSX.Element {
       </section>
 
       <SlopeProfileSection entityId={route.id} geojson={route.geojson} />
+
+      <AspectSummarySection entityId={route.id} geojson={route.geojson} />
 
       <ConditionsSection routeId={route.id} geojson={route.geojson} />
 

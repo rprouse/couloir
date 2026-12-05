@@ -26,6 +26,19 @@ describe('SettingsPanel', () => {
     expect(screen.getByLabelText('Leg split threshold')).toHaveValue(5)
   })
 
+  it('sets the treeline band and puts back a value that would invert it', () => {
+    useSettingsStore.setState({ treelineBand: { lowM: 1900, highM: 2300 } })
+    render(<SettingsPanel />)
+    fireEvent.change(screen.getByLabelText('Treeline from'), { target: { value: '1700' } })
+    fireEvent.blur(screen.getByLabelText('Treeline from'))
+    expect(useSettingsStore.getState().treelineBand).toEqual({ lowM: 1700, highM: 2300 })
+
+    fireEvent.change(screen.getByLabelText('Alpine from'), { target: { value: '1500' } })
+    fireEvent.keyDown(screen.getByLabelText('Alpine from'), { key: 'Enter' })
+    expect(useSettingsStore.getState().treelineBand).toEqual({ lowM: 1700, highM: 2300 })
+    expect(screen.getByLabelText('Alpine from')).toHaveValue(2300)
+  })
+
   it('labels a key supplied by the server', () => {
     useSettingsStore.setState({ maptilerKey: 'SRV12345', maptilerKeySource: 'server', serverMaptilerKey: 'SRV12345' })
     render(<SettingsPanel />)
