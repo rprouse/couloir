@@ -38,6 +38,26 @@ if (typeof Blob !== 'undefined') {
   }
 }
 
+// Never reach the real forecast services from a test (a route's detail panel
+// loads its conditions on open). Tests that need them stub `fetch` themselves.
+const EXTERNAL_HOSTS = ['api.avalanche.ca', 'api.open-meteo.com']
+if (typeof globalThis.fetch === 'function') {
+  const realFetch = globalThis.fetch
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' || input instanceof URL ? String(input) : input.url
+    let host = ''
+    try {
+      host = new URL(url).hostname
+    } catch {
+      // A relative URL: not one of ours to block.
+    }
+    if (EXTERNAL_HOSTS.includes(host)) {
+      return Promise.reject(new Error(`No network in tests: ${host}`))
+    }
+    return realFetch(input, init)
+  }
+}
+
 // jsdom doesn't implement object URLs. Inert stand-ins let code that mints
 // and revokes previews run under test; tests spy on them where it matters.
 if (typeof URL.createObjectURL !== 'function') {

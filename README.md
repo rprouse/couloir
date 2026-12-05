@@ -4,7 +4,7 @@ A personal backcountry ski route library. Couloir is a map-first web app for bui
 
 The intended workflow: scout terrain from across the valley, pin those photos to the map with the direction you were looking, draw on GPX routes and recorded tracks, and mark the entry gates, cliff bands and rollovers that matter.
 
-Couloir is **self-hosted and single-user**. A small server, one Docker container on a home server such as Unraid, keeps everything in SQLite plus photo files, and serves the app. Open it from any computer on your network or tailnet and you see the same library. Nothing leaves your network except map tile requests to Maptiler. There is no login, so keep it off the public internet.
+Couloir is **self-hosted and single-user**. A small server, one Docker container on a home server such as Unraid, keeps everything in SQLite plus photo files, and serves the app. Open it from any computer on your network or tailnet and you see the same library. Nothing leaves your network except requests your browser makes for map tiles (Maptiler) and forecasts (Open-Meteo and Avalanche Canada). There is no login, so keep it off the public internet.
 
 ## Features
 
@@ -14,7 +14,7 @@ Couloir is **self-hosted and single-user**. A small server, one Docker container
 - **Four basemaps:** Satellite, Satellite Hybrid (imagery with place names and roads), Outdoor topo and Winter. The basemap switcher folds down to just the active basemap.
 - **Slope angle overlay** in avalanche bands (12–24°, 25–29°, 30–34°, 35–39°, 40–44°, 45°+), or an **aspect overlay** shading slopes of 12° and steeper by compass direction. Both are computed in the browser from Maptiler's terrain tiles, with legends and adjustable opacity.
 - **Freezing level overlay**: terrain above and below the modelled freezing level for the map centre (Environment Canada GEM via [Open-Meteo](https://open-meteo.com/), no key), with a slider to step through the next 72 hours.
-- **ATES terrain ratings** from the Avalanche Canada KMZ files you download from its Trip Planner and import (or drop on the map). ATES can sit on top of slope or aspect shading; click a zone to see its class and definition. Couloir never fetches Avalanche Canada data itself.
+- **ATES terrain ratings** from the Avalanche Canada KMZ files you download from its Trip Planner and import (or drop on the map). ATES can sit on top of slope or aspect shading; click a zone to see its class and definition. Couloir doesn't fetch ATES data itself.
 - **Navigation aid:** a centre crosshair with a live latitude/longitude, elevation and bearing readout. Click the readout to copy the coordinates.
 - **Locate:** centre on your GPS position once, then follow it as a moving dot.
 - Compass, zoom, scale bar and pitch/bearing reset. The terrain box and basemap switcher collapse to stay out of the way, and start collapsed on phones.
@@ -25,6 +25,7 @@ Couloir is **self-hosted and single-user**. A small server, one Docker container
 - **Draw a route** on the map: click to add points, drag to move them, and Couloir fills in the line between them with elevations from the terrain, so the profile, gain and time estimate follow the ground. **Edit line** reshapes any route, imported ones included; only the stretch next to a moved point changes.
 - **GPX import**, one file or a batch, from a file picker or by dropping files on the map. Re-importing a file is caught by content hash, with a replace / skip / keep-both choice.
 - **Stats:** distance, elevation gain and loss. Tracks add recorded date, elapsed time and moving time; routes add an ATES rating and technical difficulty.
+- **Conditions** for a route on any day of the coming week: the avalanche forecast covering its trailhead (danger by elevation band, avalanche problems, highlights and travel advice from [Avalanche Canada](https://avalanche.ca/) or Parks Canada, with a link to the full bulletin), and an hourly weather forecast at the trailhead and the high point from three models side by side (GEM, ECMWF and GFS via [Open-Meteo](https://open-meteo.com/)): temperature, wind, precipitation, new snow by model and the freezing level.
 - **Elevation profile** for every line. Hover the chart to see the distance and elevation, with a red dot marking that spot on the map.
 - **Convert** a route into a track or back, keeping its geometry, stats, tags and history.
 - **Download as GPX** to take a line into Gaia, CalTopo, a Garmin or a phone.
