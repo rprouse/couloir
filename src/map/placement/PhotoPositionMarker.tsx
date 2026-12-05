@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import maplibregl from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
 import { useMap } from '../../hooks/useMap'
 import { draftNumber, useUiStore, type PanelState } from '../../store/ui'
 import { PHOTO_PIN_COLOR } from '../layers/layerStyles'

@@ -1,4 +1,4 @@
-import type maplibregl from 'maplibre-gl'
+import type * as maplibregl from 'maplibre-gl'
 import { __mocks__ } from '../test/mocks/maplibre-gl'
 import { formatCoordinate, readNavigation } from './navigation'
 
@@ -23,7 +23,8 @@ describe('readNavigation', () => {
 
   it('removes the terrain exaggeration from the elevation', () => {
     const map = mockMap()
-    map.terrain = { exaggeration: 1.5, getElevationForLngLatZoom: vi.fn(() => 3000) }
+    map.getTerrain.mockReturnValue({ source: 'maptiler-dem', exaggeration: 1.5 })
+    map.queryTerrainElevation.mockReturnValue(3000)
     expect(readNavigation(map as unknown as maplibregl.Map).elevationM).toBe(2000)
   })
 })

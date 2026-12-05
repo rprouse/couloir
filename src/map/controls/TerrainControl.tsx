@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type maplibregl from 'maplibre-gl'
+import type * as maplibregl from 'maplibre-gl'
 import { useMap } from '../../hooks/useMap'
 import styles from './TerrainControl.module.css'
 import { useUiStore } from '../../store/ui'

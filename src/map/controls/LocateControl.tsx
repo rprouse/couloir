@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import maplibregl from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
 import styles from './LocateControl.module.css'
 import { useMap } from '../../hooks/useMap'
 import { POINT_FLY_ZOOM } from '../flyToEntity'

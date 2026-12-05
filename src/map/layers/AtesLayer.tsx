@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
-import maplibregl from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource } from 'maplibre-gl'
+import { addMissingImageHandler } from '../missingImages'
 import { useMap } from '../../hooks/useMap'
 import { useAtesAreasStore } from '../../store/atesAreas'
 import { parseWaypointImageId, waypointImageId } from '../../icons/waypointIcons'
@@ -79,13 +80,12 @@ export function AtesLayer(): null {
 
     // Point-of-interest markers use waypoint image ids. WaypointsLayer draws
     // those on demand too; hasImage keeps the two handlers from both adding.
-    const onImageMissing = (e: { id: string }) => {
-      const parsed = parseWaypointImageId(e.id)
-      if (!parsed || map.hasImage(e.id)) return
+    const removeImageHandler = addMissingImageHandler(map, (id) => {
+      const parsed = parseWaypointImageId(id)
+      if (!parsed || map.hasImage(id)) return
       const { data, pixelRatio } = buildWaypointIcon(parsed.icon, parsed.color)
-      map.addImage(e.id, data, { pixelRatio })
-    }
-    map.on('styleimagemissing', onImageMissing)
+      map.addImage(id, data, { pixelRatio })
+    })
 
     const install = () => {
       if (map.getSource(ATES_SOURCE_ID)) return
@@ -222,7 +222,7 @@ export function AtesLayer(): null {
     }
 
     return () => {
-      map.off('styleimagemissing', onImageMissing)
+      removeImageHandler()
       map.off('style.load', install)
       map.off('click', onClick)
       for (const id of POINTER_LAYER_IDS) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import maplibregl from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import styles from './MapView.module.css'
 import { useSettingsStore } from '../store/settings'
@@ -42,6 +42,8 @@ export function MapView() {
   const terrainEnabled = useUiStore((s) => s.terrainEnabled)
   const terrainExaggeration = useUiStore((s) => s.terrainExaggeration)
   const [styleError, setStyleError] = useState<string | null>(null)
+  // The map couldn't be created at all (no WebGL 2); nothing else will work.
+  const [mapError, setMapError] = useState<string | null>(null)
   const [tileBannerVisible, setTileBannerVisible] = useState(false)
 
   // Map lifecycle driven by maptilerKey + activeBasemap:
@@ -72,14 +74,27 @@ export function MapView() {
       return
     }
 
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: styleUrl(activeBasemap, maptilerKey),
-      center: MAP_DEFAULTS.center,
-      zoom: MAP_DEFAULTS.zoom,
-      pitch: MAP_DEFAULTS.pitch,
-      bearing: MAP_DEFAULTS.bearing,
-    })
+    let map: maplibregl.Map
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: styleUrl(activeBasemap, maptilerKey),
+        center: MAP_DEFAULTS.center,
+        zoom: MAP_DEFAULTS.zoom,
+        pitch: MAP_DEFAULTS.pitch,
+        bearing: MAP_DEFAULTS.bearing,
+      })
+    } catch (err) {
+      // MapLibre 6 needs WebGL 2 and throws GPUInitializationError without it.
+      debug('map could not be created', err)
+      setMapError(
+        err instanceof maplibregl.GPUInitializationError
+          ? "This browser can't draw the map: it needs WebGL 2. Check that hardware acceleration is on."
+          : `The map couldn't start: ${err instanceof Error ? err.message : String(err)}`,
+      )
+      return
+    }
+    setMapError(null)
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left')
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
     mapRef.current = map
@@ -114,9 +129,15 @@ export function MapView() {
     })
     monitorRef.current = monitor
 
-    const handleError = (event: { error?: { status?: number }; source?: { url?: string } }) => {
-      const status = event.error?.status
-      const url = event.source?.url ?? ''
+    const handleError = (event: maplibregl.ErrorEvent) => {
+      // A tile or style request failure carries an AJAXError (with status) and
+      // the source in the event data; neither is in ErrorEvent's type.
+      const { error, source } = event as maplibregl.ErrorEvent & {
+        error: { status?: number }
+        source?: { url?: string }
+      }
+      const status = error?.status
+      const url = source?.url ?? ''
       debug('map error', status, url)
       if (url.includes('style.json') && status && status >= 400) {
         setStyleError(`Maptiler returned ${status}. Check your API key.`)
@@ -190,6 +211,11 @@ export function MapView() {
       <PhotoPositionMarker />
       <ProfileHoverMarker />
       <RouteDrawLayer />
+      {mapError && (
+        <div role="alert" className={styles.banner}>
+          <span>{mapError}</span>
+        </div>
+      )}
       {styleError && (
         <div role="alert" className={styles.banner}>
           <span>{styleError}</span>

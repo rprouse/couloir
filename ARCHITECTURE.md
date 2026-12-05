@@ -114,6 +114,7 @@ couloir/
 │   │   │   ├── LocateControl.tsx  # GPS toggle: centre on the user once, then a moving dot
 │   │   │   └── BasemapControl.tsx
 │   │   ├── navigation.ts      # Reads the map centre for NavigationAid
+│   │   ├── missingImages.ts   # One missing-image resolver per map, shared by the layers that draw icons on demand
 │   │   └── mapConfig.ts       # Maptiler styles, source definitions
 │   ├── panels/
 │   │   ├── LayerPanel/        # Layer toggles, item counts, filter by tag
@@ -585,6 +586,8 @@ Re-encoded JPEGs have all EXIF stripped before storage — both for privacy (no 
 
 ## Map Layer Architecture
 
+MapLibre GL JS 6 is ESM-only with no default export: import it as `import * as maplibregl from 'maplibre-gl'` (or named imports). `main.tsx` calls `setWorkerUrl()` with the worker URL from Vite's `?worker&url` import before any map is created. The map needs WebGL 2; without it the `Map` constructor throws `GPUInitializationError` and `MapView` shows a banner instead of a blank map. Use only MapLibre's public API: there is no `map.transform` in 6.x, and `queryTerrainElevation()` returns the exaggerated altitude above sea level (`queryElevation()` in `src/map/terrain.ts` divides the exaggeration out).
+
 Each data type is a self-contained MapLibre layer component that subscribes to its Zustand slice. Layers add their own sources and layers to the map on mount and remove them on unmount.
 
 ```
@@ -623,7 +626,7 @@ PhotosLayer    → source: 'photos-source' (unclustered)
 
 Each layer uses a GeoJSON source. When data changes in the Zustand store, the layer updates the source data via `map.getSource(id).setData(geojson)`. The data is `selectShown(items, hiddenFolderIds, tagFilter)` (see Folders and map visibility); the category switch is the layer's own `visibility` layout property.
 
-Waypoint markers are drawn on demand. Each feature carries an `image` property naming its marker as `wp:<icon>:<HEX>` (e.g. `wp:cabin:22C55E`), from `resolveWaypointStyle()`: the waypoint's own `icon`/`color`, else its category's. The symbol layer's `icon-image` is `['get', 'image']`. When MapLibre meets an image it doesn't have, it fires `styleimagemissing`, and `WaypointsLayer` parses the id and registers a disc in that colour with the white Material Symbol glyph (`buildWaypointIcon`, drawn at 2× with `pixelRatio: 2`). Ids it didn't make are ignored. That covers every icon/colour combination without pre-registering them, and restores them after a basemap switch clears the style's images.
+Waypoint markers are drawn on demand. Each feature carries an `image` property naming its marker as `wp:<icon>:<HEX>` (e.g. `wp:cabin:22C55E`), from `resolveWaypointStyle()`: the waypoint's own `icon`/`color`, else its category's. The symbol layer's `icon-image` is `['get', 'image']`. When MapLibre meets an image it doesn't have, it asks the map's missing-image resolver (`setMissingStyleImageResolver`, MapLibre 6; `styleimagemissing` is only a notification now). MapLibre allows one resolver per map, so layers add handlers through `addMissingImageHandler()` (`src/map/missingImages.ts`), which offers each id to all of them; `WaypointsLayer` (and `AtesLayer`, for point-of-interest markers) parses the id and registers a disc in that colour with the white Material Symbol glyph (`buildWaypointIcon`, drawn at 2× with `pixelRatio: 2`). Ids it didn't make are ignored. That covers every icon/colour combination without pre-registering them, and restores them after a basemap switch clears the style's images.
 
 Waypoint icons are vendored Material Symbols (Rounded, filled, Apache 2.0), not an npm package. `scripts/fetch-material-symbols.mjs` downloads the chosen symbols from a pinned `google/material-design-icons` commit and writes their SVG path data to `src/icons/symbolPaths.ts`. The same paths draw the map markers (canvas `Path2D`) and the panel badges and picker (inline SVG).
 
@@ -727,7 +730,7 @@ The schema is prepared in the cheap ways (`user_id`, client-generated UUIDs, ISO
 ## PWA Configuration
 
 - `vite-plugin-pwa` (dev dependency) in `generateSW` mode, configured in `vite.config.ts`. `registerType: 'autoUpdate'`: a new build's service worker activates on the next visit.
-- Workbox precaches everything the build emits that matches `**/*.{js,css,html,svg,png,webmanifest}`: `index.html`, the main JS/CSS chunks, the icons and the manifest. `maximumFileSizeToCacheInBytes` is raised to 4 MB because the ~1.5 MB main chunk (mostly MapLibre) is close to Workbox's 2 MB default, which would silently drop it. `navigateFallback: '/index.html'`, with `navigateFallbackDenylist: [/^\/api\//]` so the shell never answers for the API.
+- Workbox precaches everything the build emits that matches `**/*.{js,css,html,svg,png,webmanifest}`: `index.html`, the main JS/CSS chunks, the icons and the manifest. `maximumFileSizeToCacheInBytes` is raised to 4 MB because the ~2 MB main chunk (mostly MapLibre) is at Workbox's 2 MB default, which would silently drop it. MapLibre's worker is its own ~0.5 MB file (`maplibre-gl-worker-*.js`), precached the same way. `navigateFallback: '/index.html'`, with `navigateFallbackDenylist: [/^\/api\//]` so the shell never answers for the API.
 - Neither `/api` data nor map tiles are cached, so the cached shell can start offline but has no data until the server is reachable (see "Deferred items").
 - The service worker exists only in production builds: `devOptions.enabled` is false, and `src/main.tsx` registers it via a dynamic `import('virtual:pwa-register')` behind `import.meta.env.PROD`, so the dev server and Vitest never see it. Registration fails on plain-HTTP origins and that failure is ignored.
 - The plugin emits `manifest.webmanifest` (name/short_name "Couloir", `display: standalone`, theme and background `#0e1014`) and injects the `<link rel="manifest">` into `index.html`.

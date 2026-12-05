@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import type maplibregl from 'maplibre-gl'
+import type * as maplibregl from 'maplibre-gl'
 import { __mocks__ } from '../../test/mocks/maplibre-gl'
 import { setMap } from '../../hooks/useMap'
 import { useUiStore } from '../../store/ui'
@@ -29,7 +29,7 @@ describe('NavigationAid', () => {
     expect(readout).toHaveTextContent('49.50400')
     expect(readout).toHaveTextContent('-115.06300')
     expect(readout).toHaveTextContent('120° ESE')
-    // No terrain mesh: elevation is unavailable.
+    // No terrain: elevation is unavailable.
     expect(readout).toHaveTextContent('—')
   })
 
@@ -38,7 +38,8 @@ describe('NavigationAid', () => {
     try {
       render(<NavigationAid />)
       map.getCenter.mockReturnValue({ lng: -116, lat: 50 })
-      map.terrain = { exaggeration: 1, getElevationForLngLatZoom: vi.fn(() => 2134.4) }
+      map.getTerrain.mockReturnValue({ source: 'maptiler-dem', exaggeration: 1 })
+      map.queryTerrainElevation.mockReturnValue(2134.4)
       act(() => {
         map.emit('move')
         vi.runAllTimers()

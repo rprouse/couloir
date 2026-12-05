@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type maplibregl from 'maplibre-gl'
+import type * as maplibregl from 'maplibre-gl'
 import { useMap } from '../../hooks/useMap'
 import { useUiStore } from '../../store/ui'
 import { selectTileLevel, useFreezingLevelStore } from '../../store/freezingLevel'

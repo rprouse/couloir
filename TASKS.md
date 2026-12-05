@@ -198,6 +198,15 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 20.5 Docs
 - [x] 20.6 Browser QA (user)
 
+### Phase 21 — Upgrade MapLibre GL JS to 6.x  ·  Plan: [`2026-12-04-couloir-phase-21-maplibre-6.md`](docs/superpowers/plans/2026-12-04-couloir-phase-21-maplibre-6.md)  ·  Issue #7
+
+- [x] 21.1 Upgrade the package, namespace imports, worker URL
+- [x] 21.2 Missing-image resolver registry for waypoint and ATES icons
+- [x] 21.3 Terrain elevation through the public API
+- [x] 21.4 WebGL2 failure message, typecheck fixes, filter check
+- [x] 21.5 Build, audit, docs
+- [ ] 21.6 Browser QA (user)
+
 ---
 
 ## Phase 1 - Project Shell

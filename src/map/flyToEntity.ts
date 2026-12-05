@@ -1,4 +1,4 @@
-import type maplibregl from 'maplibre-gl'
+import type * as maplibregl from 'maplibre-gl'
 import type { LineStringZ } from '../types'
 import { lineBounds } from '../utils/geo'
 
