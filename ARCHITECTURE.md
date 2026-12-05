@@ -78,6 +78,7 @@ couloir/
 │   │   ├── atesAreas.ts       # Imported ATES areas: load, importFile, remove
 │   │   ├── folders.ts         # Folders: create, rename, switch, show only, move, remove; resolveImportFolderId
 │   │   ├── routeDraw.ts       # Drawing/reshaping a route line: session, undo/redo, DEM elevations, save
+│   │   ├── conditions.ts      # Conditions for the open route: points, day, loads, cache
 │   │   └── ui.ts              # Panel state, placement state, layer toggles, etc.
 │   ├── icons/
 │   │   ├── waypointIcons.ts   # Waypoint icon catalogue, swatches, style resolution, marker image ids
@@ -129,6 +130,7 @@ couloir/
 │   │   ├── munter/            # Munter time calculator: maths (munter.ts), panel, coloured profile
 │   │   ├── routeDraw/         # Route drawing: line model (controls + filled-in segments), RouteDrawPanel
 │   │   ├── slopeProfile/      # Terrain slope under a route/track: sampling maths, summary, SlopeProfileSection
+│   │   ├── conditions/        # Route conditions: avalanche forecast + multi-model weather, parsers, ConditionsSection
 │   │   └── backup/            # ZIP backup read/write via fflate
 │   ├── components/
 │   │   ├── ElevationProfile/  # Recharts elevation chart; hover marks the point on the map (layers/ProfileHoverMarker.tsx)
@@ -353,7 +355,7 @@ Slope-angle and aspect shading are computed in the browser from the same terrain
 
 ### ATES Ratings
 
-Avalanche Canada's ATES ratings are imported from the per-area KMZ files its Trip Planner offers ("Download ATES data as KMZ", behind a usage and disclaimer dialog). Avalanche Canada has no public ATES API or tile service. Couloir only reads files the user downloads, and never calls Avalanche Canada's endpoints.
+Avalanche Canada's ATES ratings are imported from the per-area KMZ files its Trip Planner offers ("Download ATES data as KMZ", behind a usage and disclaimer dialog). Avalanche Canada has no public ATES API or tile service. For ATES, Couloir only reads files the user downloads. Other Avalanche Canada data, such as the avalanche forecast, may be fetched for Couloir's own features (see AGENTS.md).
 
 - **Reading** (`src/utils/atesKml.ts`): `readKmz` unzips with `fflate` and takes `doc.kml` (or the first `.kml`); `parseAtesKml` reads it with `DOMParser`. Placemarks are typed by `styleUrl`: `area_styles` is the boundary, `zone_{green,blue,black}_style` are Simple/Challenging/Complex zones, `ates_line_*` are rated lines, plus `avalanche_path_styles`, `decision_point_styles`, `access_road_styles` (access routes) and `point_of_interest_{parking,cabin,destination,other}_styles` (points of interest; an unknown type becomes `other`). A zone whose style isn't recognised takes its class from the enclosing `Class N – …` folder (0 = non-avalanche, 4 = extreme); one with neither is skipped and counted. The KMZ's icons are dropped: points of interest are drawn as waypoint-style markers (`wp:<icon>:<HEX>` images, `ATES_POI_ICONS`). `MultiGeometry` becomes one feature per part; altitude is dropped.
 - **Import** (`src/features/ates`): `importAtesKmz` saves the area. Re-importing an area with the same name (ignoring case) replaces it in place, keeping its id and `imported_at`, because Avalanche Canada revises ratings. `runAtesImport` (from Settings or a `.kmz` dropped on the map) toasts each outcome, turns the layer on and frames the last area.
@@ -514,6 +516,34 @@ Phase 18 (issue #29). The route and track detail views show how steep the terrai
 ### Duplicate detection
 
 On import, the app computes the SHA-256 of the file bytes, then checks for an existing route or track with the same hash. If found, the user is prompted: replace, skip, or import as a new copy. This prevents accidental duplicate libraries when re-importing from external tools.
+
+## Route Conditions
+
+Phase 19 (issue #38). A route's detail panel shows the conditions for a chosen day: the avalanche forecast and the weather (`src/features/conditions/`, `src/store/conditions.ts`). Both are fetched from the browser (both APIs send `Access-Control-Allow-Origin: *`, no key), so the server isn't involved, and nothing is stored.
+
+- **Points** (`routePoints.ts`): the trailhead is the route's first coordinate, the high point its highest. The high point is dropped when it is within 50 m of height and 500 m of the trailhead.
+- **Avalanche forecast** (`avalancheForecast.ts`): `GET https://api.avalanche.ca/forecasts/en/products/point?lat=…&long=…` for the trailhead returns the bulletin covering it, Avalanche Canada's or Parks Canada's. A product with an empty `id` means no region covers the point (`null`). `parseAvalancheForecast` is defensive about every field.
+  - Danger ratings are keyed by day: the rating's `date.value` read in the report's `timezone` (`dayKeyInZone`).
+  - Bulletin HTML (`highlights`, advice, `message`) becomes plain text through `DOMParser` and `textContent` and is only rendered as text.
+  - The "Full forecast" link is kept only if it is https on `avalanche.ca`, `pc.gc.ca` or `parks.canada.ca`.
+  - Kept: danger by band, problems (elevations, aspects in compass order, likelihood, size), highlights, advice and confidence. Left out: the summaries, media and problem comments, which the link covers. This follows the AGENTS.md rule that Couloir uses the data inside its own features and doesn't rebuild Avalanche Canada's forecast app.
+- **Weather** (`weatherForecast.ts`): one Open-Meteo request per point with `models=gem_seamless,ecmwf_ifs025,gfs_seamless`, `elevation=<the point's Z>` (downscaled to that height), `forecast_days=7`, `timezone=auto`, `timeformat=unixtime`. Variables come back once per model, suffixed `_<model>`.
+  - Hourly: temperature, wind, gusts, direction, precipitation, snowfall, cloud, `freezing_level_height`, plus temperature and geopotential height at 1000–500 hPa (`CONDITIONS_PRESSURE_LEVELS`).
+  - Freezing level: the model's own `freezing_level_height` where it publishes one (only GFS). Otherwise `computeFreezingLevel()` (the freezing overlay's) runs over the free-air column from sea level up, ignoring the point's own height, so a level below the route still reads. Pressure-level values aren't affected by `elevation=`. Below 0 °C all the way down is `FREEZING_AT_SURFACE` (0), shown as "Surface". Levels the model extrapolates under the terrain count too, so a cold valley can read as a few hundred metres.
+  - The blend is the per-hour median of the models that have a value (circular mean for wind direction).
+  - Days are `YYYY-MM-DD` in the location's time (`utc_offset_seconds`). `summarizeHours` gives the day's temperature range, strongest wind and gust, totals of precipitation and new snow, and the freezing level range.
+- **Days** (`conditionsDays.ts`): the weather forecast's days. If the weather failed, the next seven days by the browser's calendar, so the avalanche forecast still reads.
+- **Store** (`useConditionsStore`):
+  - Holds the route, its points, the chosen day (reset to today for a new route), the weather point and chart variable, and a `Loadable` (status, data, error) per source. The avalanche forecast and each weather point load independently, so one failing leaves the others.
+  - A new route aborts the previous loads. A failed source is retried on the next `load`.
+  - Answers are cached in memory for 30 minutes (`conditionsCache.ts`), keyed by the rounded point (and height for weather).
+  - `open` is saved in `localStorage` (`couloir_conditions_open`, default open). Nothing goes to the server.
+- **Panel** (`ConditionsSection` in `RouteView`, under the elevation profile):
+  - A collapsible "Conditions" header (it fetches only while open), then day chips (Today, Tomorrow, then weekdays).
+  - `AvalancheForecastView`: danger table in the scale's own colours, problems, highlights, advice, confidence, credit and link.
+  - `WeatherView`: trailhead / high point switch, summary metrics, new snow by model, and a Recharts line chart (one line per model in `--color-model-*`, the blend in `--color-text`) for temperature, wind, precipitation or freezing level, with the Open-Meteo credit.
+  - A caveat line closes the section.
+- **Tests** never reach either service: `src/test/setup.ts` rejects `fetch` to `api.avalanche.ca` and `api.open-meteo.com` unless a test stubs `fetch`. Fixtures are synthetic.
 
 ---
 

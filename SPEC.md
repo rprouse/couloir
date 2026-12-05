@@ -80,6 +80,9 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 - Elevation profile chart in detail panel, shaded by the slope of the terrain under the line (the slope overlay's bands), with the angle on hover and a summary such as "1.2 km at 30°+ · max 38°". "Colour line by slope on the map" draws the open line in the same colours.
 - Edit metadata (name, description, color, tags, ATES, technical difficulty)
 - Delete route
+- Conditions (a collapsible section in the detail panel, fetched only while open): pick a day, today to six days out.
+  - Avalanche forecast for the route's trailhead from Avalanche Canada's API (Parks Canada bulletins included): region, issue time, danger by elevation band for the day, avalanche problems (elevations, aspects, likelihood, size), highlights, travel advice and confidence, credited to the issuer with a link to the full bulletin. Says so when no region covers the route, when the bulletin has no rating for the day, or when the forecast can't be fetched. It is part of the route's conditions, not a forecast browser.
+  - Weather at the trailhead and the high point (each at its own height) from GEM, ECMWF and GFS via Open-Meteo: a summary from the per-hour median of the models (temperature range, strongest gust, new snow, precipitation, freezing level range), new snow by model, and an hourly chart with one line per model plus the blend for temperature, wind, precipitation or freezing level.
 
 ### Tracks
 
@@ -150,8 +153,6 @@ The following are explicitly out of scope for the MVP but should not be architec
 
 - Multi-user access or sharing
 - Collaborative editing
-- Avalanche forecast integration
-- Weather integration
 - Real-time GPS tracking in the app
 - Turn-by-turn navigation
 - Social features

@@ -50,8 +50,9 @@ export function AboutDialog(): JSX.Element | null {
           <p>
             Couloir keeps your backcountry skiing in one place: planned routes, recorded
             tracks, terrain waypoints and recon photos, all on a map. Plan an objective on
-            3D terrain with slope-angle and aspect overlays, and check it against
-            Avalanche Canada ATES ratings.
+            3D terrain with slope-angle and aspect overlays, check it against
+            Avalanche Canada ATES ratings, and read the day's avalanche forecast and
+            mountain weather for the route.
           </p>
           <p>
             It's built for Canadian terrain, from the Coast Mountains and the Selkirks to

@@ -180,6 +180,15 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 18.5 Docs
 - [x] 18.6 Browser QA (user)
 
+### Phase 19 — Conditions for a Route  ·  Plan: [`2026-12-04-couloir-phase-19-route-conditions.md`](docs/superpowers/plans/2026-12-04-couloir-phase-19-route-conditions.md)  ·  Issue #38
+
+- [x] 19.1 Route points and multi-model weather forecast (Open-Meteo)
+- [x] 19.2 Avalanche forecast for a point (Avalanche Canada)
+- [x] 19.3 Conditions store: cache, loading, abort
+- [x] 19.4 Conditions section in the route detail view
+- [x] 19.5 Docs
+- [ ] 19.6 Browser QA (user)
+
 ---
 
 ## Phase 1 - Project Shell

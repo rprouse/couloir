@@ -22,6 +22,10 @@
   /* The user's GPS position. */
   --color-location: #2563eb;
   --color-location-halo: rgba(37, 99, 235, 0.5);
+  /* Weather models in the route conditions chart; the blend uses --color-text. */
+  --color-model-gem: #f59e0b;
+  --color-model-ecmwf: #a78bfa;
+  --color-model-gfs: #34d399;
 
   --space-xs: 4px;
   --space-sm: 8px;
