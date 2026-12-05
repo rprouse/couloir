@@ -17,7 +17,7 @@
 | Language | TypeScript | Type safety is worth it for a data-model-heavy app |
 | Map renderer | MapLibre GL JS | Open source, Maptiler-compatible, excellent 3D terrain support |
 | Terrain & tiles | Maptiler | RGB terrain tiles, satellite, topo, and winter basemaps |
-| Server | Node 24 + [Hono](https://hono.dev) (`@hono/node-server`) | Small, TypeScript-first, Web-standard `Request`/`Response`; serves the SPA and `/api` from one process |
+| Server | Node 26 + [Hono](https://hono.dev) (`@hono/node-server`) | Small, TypeScript-first, Web-standard `Request`/`Response`; serves the SPA and `/api` from one process |
 | Database | SQLite via Node's built-in `node:sqlite` | No native module to compile, no dependency; WAL mode; one file on the volume |
 | Photo storage | Plain JPEG files on the server's data volume | Immutable per id, so they're cached forever by browsers and backed up with the volume |
 | Deployment | Docker image on GHCR, built by GitHub Actions; Unraid template | One container, one port, one data directory |
@@ -35,7 +35,7 @@
 
 ```
 couloir/
-├── Dockerfile                 # Multi-stage node:24-alpine image (SPA + single-file server)
+├── Dockerfile                 # Multi-stage node:26-alpine image (SPA + single-file server)
 ├── .github/workflows/docker.yml  # Test, then publish ghcr.io/rprouse/couloir on push to main
 ├── deploy/unraid/couloir.xml  # Unraid container template
 ├── docs/DEPLOY.md             # Install, backups, HTTPS, updates, troubleshooting
