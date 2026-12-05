@@ -7,6 +7,7 @@ import {
   slopeRuns,
   stencilPoints,
   stencilSlopeDeg,
+  stencilTerrain,
   summarizeSlope,
   type SlopeSample,
 } from './slopeProfile'
@@ -32,7 +33,7 @@ function eastwardSampler(degAt: (lng: number) => number): DemSampler {
 }
 
 function sample(distanceM: number, slopeDeg: number | null): SlopeSample {
-  return { distanceM, lng: 0, lat: 0, elevationM: 0, slopeDeg }
+  return { distanceM, lng: 0, lat: 0, elevationM: 0, slopeDeg, aspectDeg: null, groundM: null }
 }
 
 describe('resampleLine', () => {
@@ -72,6 +73,13 @@ describe('stencilPoints and stencilSlopeDeg', () => {
     const z = [rise, rise, rise, 0, 0, 0, -rise, -rise, -rise]
     expect(stencilSlopeDeg(z, h)).toBeCloseTo(35, 5)
   })
+
+  it('reads the aspect a plane faces', () => {
+    // Rising to the north faces south; rising to the east faces west.
+    expect(stencilTerrain([10, 10, 10, 0, 0, 0, -10, -10, -10]).aspectDeg).toBeCloseTo(180, 5)
+    expect(stencilTerrain([-10, 0, 10, -10, 0, 10, -10, 0, 10]).aspectDeg).toBeCloseTo(270, 5)
+    expect(stencilTerrain([0, 0, 0, 0, 0, 0, 0, 0, 0]).aspectDeg).toBeNull()
+  })
 })
 
 describe('sampleSlopeProfile', () => {
@@ -81,13 +89,17 @@ describe('sampleSlopeProfile', () => {
     // The line runs flat along the contour of a 32° slope.
     const samples = await sampleSlopeProfile(line, planeSampler(32))
     expect(samples.length).toBeGreaterThan(2)
-    for (const s of samples) expect(s.slopeDeg).toBeCloseTo(32, 1)
+    for (const s of samples) {
+      expect(s.slopeDeg).toBeCloseTo(32, 1)
+      expect(s.aspectDeg).toBeCloseTo(180, 1)
+      expect(s.groundM).toBeCloseTo(1000, 1)
+    }
   })
 
   it('gives null where part of a window has no DEM', async () => {
     const sampler: DemSampler = { sample: async (pts) => pts.map((_, i) => (i === 0 ? null : 1000)) }
     const samples = await sampleSlopeProfile(line, sampler)
-    expect(samples[0].slopeDeg).toBeNull()
+    expect(samples[0]).toMatchObject({ slopeDeg: null, aspectDeg: null, groundM: 1000 })
     expect(samples[1].slopeDeg).toBe(0)
   })
 

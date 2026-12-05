@@ -187,7 +187,16 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 19.3 Conditions store: cache, loading, abort
 - [x] 19.4 Conditions section in the route detail view
 - [x] 19.5 Docs
-- [ ] 19.6 Browser QA (user)
+- [x] 19.6 Browser QA (user)
+
+### Phase 20 — Aspect and Elevation Summary  ·  Plan: [`2026-12-04-couloir-phase-20-aspect-elevation-summary.md`](docs/superpowers/plans/2026-12-04-couloir-phase-20-aspect-elevation-summary.md)  ·  Issue #31
+
+- [x] 20.1 Aspect and ground elevation in the slope samples
+- [x] 20.2 Aspect/elevation summary maths and tests
+- [x] 20.3 Treeline band setting (store + Settings panel)
+- [x] 20.4 Aspect rose and section in the detail panels
+- [x] 20.5 Docs
+- [x] 20.6 Browser QA (user)
 
 ---
 

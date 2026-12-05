@@ -8,6 +8,7 @@ import { BackupSection } from './BackupSection'
 import { AtesAreasSection } from './AtesAreasSection'
 import { useMunterStore } from '../../store/munter'
 import { SPLIT_THRESHOLD_MAX_M, SPLIT_THRESHOLD_MIN_M } from '../../features/munter/munter'
+import { TREELINE_MAX_M } from '../../features/aspectSummary/aspectSummary'
 
 const MAPTILER_KEYS_URL = 'https://cloud.maptiler.com/account/keys/'
 
@@ -24,6 +25,14 @@ export function SettingsPanel() {
   const setNavigationAidEnabled = useUiStore((s) => s.setNavigationAidEnabled)
   const munterThreshold = useMunterStore((s) => s.thresholdM)
   const setMunterThreshold = useMunterStore((s) => s.setThresholdM)
+  const treelineBand = useSettingsStore((s) => s.treelineBand)
+  const setTreelineBand = useSettingsStore((s) => s.setTreelineBand)
+  // A value that would make the band invalid is dropped; the key change on
+  // the inputs below then puts the saved value back.
+  const [treelineRevision, setTreelineRevision] = useState(0)
+  const commitTreeline = (edge: 'lowM' | 'highM', value: string) => {
+    if (!setTreelineBand({ ...treelineBand, [edge]: Number(value) })) setTreelineRevision((r) => r + 1)
+  }
 
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState(false)
@@ -172,6 +181,48 @@ export function SettingsPanel() {
             Climbs or drops smaller than this are ignored.
           </span>
         </label>
+      </section>
+
+      <section className={styles.section}>
+        <h3>Elevation bands</h3>
+        <div className={styles.row}>
+          <label className={styles.field}>
+            <span>Treeline from (m)</span>
+            <input
+              type="number"
+              aria-label="Treeline from"
+              min={0}
+              max={TREELINE_MAX_M}
+              step={50}
+              key={`low-${treelineBand.lowM}-${treelineRevision}`}
+              defaultValue={treelineBand.lowM}
+              onBlur={(e) => commitTreeline('lowM', e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitTreeline('lowM', e.currentTarget.value)
+              }}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Alpine from (m)</span>
+            <input
+              type="number"
+              aria-label="Alpine from"
+              min={0}
+              max={TREELINE_MAX_M}
+              step={50}
+              key={`high-${treelineBand.highM}-${treelineRevision}`}
+              defaultValue={treelineBand.highM}
+              onBlur={(e) => commitTreeline('highM', e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitTreeline('highM', e.currentTarget.value)
+              }}
+            />
+          </label>
+        </div>
+        <span className={styles.subtle}>
+          Below treeline, treeline and alpine, as in an avalanche bulletin. Used by the aspect and
+          elevation summary of routes and tracks.
+        </span>
       </section>
 
       <section className={styles.section}>

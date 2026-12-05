@@ -78,6 +78,7 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 - Click route on map to open detail panel
 - Detail panel: name, description, distance, elevation gain/loss, ATES rating, technical difficulty, tags
 - Elevation profile chart in detail panel, shaded by the slope of the terrain under the line (the slope overlay's bands), with the angle on hover and a summary such as "1.2 km at 30°+ · max 38°". "Colour line by slope on the map" draws the open line in the same colours.
+- Aspect and elevation summary in the detail panel: a rose of eight aspects by three elevation bands (alpine in the centre, treeline, below treeline), each cell shaded by its share of the line's terrain at 12°+, with a line such as "1.2 km on slopes 12°+ · 40% NE · 25% N · 1,820–2,310 m". Read it against the aspect/elevation rose in an avalanche bulletin. The treeline elevations are a setting (default 1,900–2,300 m).
 - Edit metadata (name, description, color, tags, ATES, technical difficulty)
 - Delete route
 - Conditions (a collapsible section in the detail panel, fetched only while open): pick a day, today to six days out.
@@ -92,6 +93,7 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 - Click track on map to open detail panel
 - Detail panel: name, description, date recorded, distance, total elapsed time, moving time, elevation gain/loss, tags
 - Elevation profile chart in detail panel, shaded by terrain slope as for routes
+- Aspect and elevation summary, as for routes
 - Edit metadata
 - Delete track
 

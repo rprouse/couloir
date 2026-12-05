@@ -173,3 +173,14 @@
   /* Outline separates the black Complex swatch from the dark panel. */
   outline: 1px solid var(--color-text-dim);
 }
+
+/* Two number fields side by side (elevation bands). */
+.row > .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.row > .field input[type='number'] {
+  width: 100%;
+  box-sizing: border-box;
+}

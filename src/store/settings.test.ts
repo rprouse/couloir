@@ -68,3 +68,34 @@ describe('settings store — Maptiler key', () => {
     })
   })
 })
+
+describe('settings store — treeline band', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useSettingsStore.setState({ treelineBand: { lowM: 1900, highM: 2300 } })
+  })
+
+  it('saves a valid band', () => {
+    expect(useSettingsStore.getState().setTreelineBand({ lowM: 1600, highM: 2100 })).toBe(true)
+    expect(useSettingsStore.getState().treelineBand).toEqual({ lowM: 1600, highM: 2100 })
+    expect(JSON.parse(localStorage.getItem('couloir_treeline_band') ?? 'null')).toEqual({ lowM: 1600, highM: 2100 })
+  })
+
+  it('ignores a band with low at or above high', () => {
+    expect(useSettingsStore.getState().setTreelineBand({ lowM: 2300, highM: 2000 })).toBe(false)
+    expect(useSettingsStore.getState().treelineBand).toEqual({ lowM: 1900, highM: 2300 })
+    expect(localStorage.getItem('couloir_treeline_band')).toBeNull()
+  })
+
+  it('reads the saved band on load, falling back to the default when it is bad', async () => {
+    localStorage.setItem('couloir_treeline_band', JSON.stringify({ lowM: 1500, highM: 2000 }))
+    vi.resetModules()
+    let fresh = await import('./settings')
+    expect(fresh.useSettingsStore.getState().treelineBand).toEqual({ lowM: 1500, highM: 2000 })
+
+    localStorage.setItem('couloir_treeline_band', '{not json')
+    vi.resetModules()
+    fresh = await import('./settings')
+    expect(fresh.useSettingsStore.getState().treelineBand).toEqual({ lowM: 1900, highM: 2300 })
+  })
+})

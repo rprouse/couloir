@@ -12,6 +12,7 @@ import {
 } from '../../utils/format'
 import { TagPicker } from '../../components/TagPicker/TagPicker'
 import { SlopeProfileSection } from '../../features/slopeProfile/SlopeProfileSection'
+import { AspectSummarySection } from '../../features/aspectSummary/AspectSummarySection'
 import { TagPills } from './TagPills'
 import { FolderEdit, FolderView } from './FolderField'
 import { ConfirmDelete } from './ConfirmDelete'
@@ -96,6 +97,8 @@ function TrackView({ track }: { track: Track }): JSX.Element {
       </section>
 
       <SlopeProfileSection entityId={track.id} geojson={track.geojson} />
+
+      <AspectSummarySection entityId={track.id} geojson={track.geojson} />
 
       <FolderView entityType="track" entityId={track.id} folderId={track.folder_id} />
 

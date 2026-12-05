@@ -130,6 +130,7 @@ couloir/
 │   │   ├── munter/            # Munter time calculator: maths (munter.ts), panel, coloured profile
 │   │   ├── routeDraw/         # Route drawing: line model (controls + filled-in segments), RouteDrawPanel
 │   │   ├── slopeProfile/      # Terrain slope under a route/track: sampling maths, summary, SlopeProfileSection
+│   │   ├── aspectSummary/     # Aspects and elevation bands a route/track crosses: maths, AspectRose, AspectSummarySection
 │   │   ├── conditions/        # Route conditions: avalanche forecast + multi-model weather, parsers, ConditionsSection
 │   │   └── backup/            # ZIP backup read/write via fflate
 │   ├── components/
@@ -507,11 +508,19 @@ Phase 17. A route can be drawn on the map, and any route's line reshaped (`src/f
 
 Phase 18 (issue #29). The route and track detail views show how steep the terrain *under* the line is, so it's obvious where it crosses avalanche terrain. It measures the ground's slope, not the line's own gradient (the profile already shows that).
 
-- **Sampling** (`src/features/slopeProfile/slopeProfile.ts`, pure): `resampleLine()` keeps every vertex and adds a point every `SLOPE_SAMPLE_STEP_M` (20 m) along longer legs, with elevation interpolated from the line's Z. Each point gets a 3×3 stencil `SLOPE_STENCIL_M` (15 m, about one z12 DEM pixel) apart; all stencils go to `getDemSampler()` in one call, and the slope is Horn's kernel from `slopeMath.ts`, as in the slope overlay. A sample whose stencil touches a missing tile has `slopeDeg: null`.
+- **Sampling** (`src/features/slopeProfile/slopeProfile.ts`, pure): `resampleLine()` keeps every vertex and adds a point every `SLOPE_SAMPLE_STEP_M` (20 m) along longer legs, with elevation interpolated from the line's Z. Each point gets a 3×3 stencil `SLOPE_STENCIL_M` (15 m, about one z12 DEM pixel) apart; all stencils go to `getDemSampler()` in one call, and the slope is Horn's kernel from `slopeMath.ts`, as in the slope overlay. The same stencil gives `aspectDeg` (Horn's aspect, null when flat) and `groundM` (DEM elevation at the centre). A sample whose stencil touches a missing tile has `slopeDeg` and `aspectDeg` null.
 - **Bands and summary**: a leg counts at the steeper of its two ends. `slopeRuns()` groups legs by `SLOPE_BANDS` (under 12° is `SLOPE_GENTLE_COLOR`, no data is `null`); `summarizeSlope()` gives the distance at `STEEP_SLOPE_DEG` (30°)+ and the maximum.
 - **State** (`useSlopeProfileStore`, `src/store/slopeProfile.ts`): the samples for the one line open in the detail panel, keyed by entity id and geometry object; a new load aborts the previous one. `colorLine` is saved in `localStorage` (`couloir_slope_color_line`, default off). Nothing goes to the server.
 - **Panel** (`SlopeProfileSection`, in `RouteView` / `TrackView`): loads on open and clears on close; `ElevationProfile` takes the samples and fills and strokes its area through a hard-stopped horizontal SVG gradient by band, with the angle in the tooltip. Below it: "1.2 km at 30°+ · max 38°", the band legend and the "Colour line by slope on the map" switch. Without a key or tiles the plain profile shows with "Slope unavailable: …".
 - **Map** (`SlopeLineLayer`, `slope-line-casing` and `slope-line`, over the library lines and under the markers): when the switch is on, the open line's runs in band colours; stretches without data are left out.
+
+## Aspect and Elevation Summary
+
+Phase 20 (issue #31). The route and track detail views show which aspects and elevation bands the line crosses on avalanche terrain, to read against the aspect/elevation rose in a bulletin. It reuses the Phase 18 samples, so it costs no extra tile requests.
+
+- **Maths** (`src/features/aspectSummary/aspectSummary.ts`, pure): only samples at `ASPECT_MIN_SLOPE_DEG` (12°, the aspect overlay's cut-off)+ with an aspect count. Each stands for half the distance to each neighbour and goes into a cell by `sectorForAspect()` (the aspect overlay's eight sectors) and `zoneFor()` (below treeline / treeline / alpine), using the ground elevation, or the line's Z where the DEM has none. `topAspects()` names up to three aspects with 10%+ of that distance; `describeAspects()` gives "32% NE · 31% N · 1,820–2,310 m".
+- **Treeline**: one global `TreelineBand` (`treelineBand` in `useSettingsStore`, Settings → Elevation bands), saved in `localStorage` (`couloir_treeline_band`, default 1,900–2,300 m). Invalid bands (not whole metres, low ≥ high, over 9,000 m) are refused.
+- **Panel** (`AspectSummarySection`, after `SlopeProfileSection`): reads `useSlopeProfileStore` and shows nothing until the samples for this line are ready (the profile reports loading and errors). `AspectRose` is an SVG of three rings by eight wedges, alpine in the centre as in Avalanche Canada's rose, each cell shaded in `--color-accent-cool` by its share of the steep distance with a `<title>` tooltip; a thin outer arc per wedge carries the aspect overlay's colour. Below: the summary line and the ring legend with the thresholds.
 
 ### Duplicate detection
 
