@@ -94,7 +94,8 @@ couloir/
 │   │   │   ├── PhotosLayer.tsx
 │   │   │   ├── TerrainOverlayLayer.tsx # Raster slope/aspect/freezing overlay (slope://, aspect://, freezing:// tiles)
 │   │   │   ├── FreezingLevelSync.tsx # Fetches the freezing level for the map centre while that overlay is on
-│   │   │   └── AtesLayer.tsx  # ATES zones + click popup; atesLayerData.ts, atesPopup.ts
+│   │   │   ├── AtesLayer.tsx  # ATES zones; atesLayerData.ts, atesPopup.ts (popup body)
+│   │   │   └── MapClickPopup.tsx # The one map click popup: terrain readout or ATES feature
 │   │   ├── draw/              # Route editor on the map: RouteDrawLayer, drawLayerData, drawInteraction
 │   │   ├── dem/               # demSampler: terrain elevation at any point from the DEM tiles; the app instance
 │   │   ├── slope/
@@ -133,6 +134,7 @@ couloir/
 │   │   ├── slopeProfile/      # Terrain slope under a route/track: sampling maths, summary, SlopeProfileSection
 │   │   ├── aspectSummary/     # Aspects and elevation bands a route/track crosses: maths, AspectRose, AspectSummarySection
 │   │   ├── conditions/        # Route conditions: avalanche forecast + multi-model weather, parsers, ConditionsSection
+│   │   ├── terrainPoint/      # Terrain at a tapped point: readTerrainAt, TerrainReadout (popup body)
 │   │   └── backup/            # ZIP backup read/write via fflate
 │   ├── components/
 │   │   ├── ElevationProfile/  # Recharts elevation chart; hover marks the point on the map (layers/ProfileHoverMarker.tsx)
@@ -363,7 +365,7 @@ Avalanche Canada's ATES ratings are imported from the per-area KMZ files its Tri
 - **Import** (`src/features/ates`): `importAtesKmz` saves the area. Re-importing an area with the same name (ignoring case) replaces it in place, keeping its id and `imported_at`, because Avalanche Canada revises ratings. `runAtesImport` (from Settings or a `.kmz` dropped on the map) toasts each outcome, turns the layer on and frames the last area.
 - **Layer**: `AtesLayer` draws every area from one GeoJSON source (attribution "ATES ratings © Avalanche Canada"). Its layers are inserted before the first basemap `symbol` layer or Couloir entity layer, so they sit above the slope/aspect raster (which goes under all Couloir layers, ATES included) and below routes, tracks, waypoints and photos. Fill colours are fixed per class (`ATES_CLASS_COLORS`), not taken from the KML.
 - **Controls**: a separate ATES switch in the terrain control (shown once an area exists) with a legend of the classes present and the caveat that ATES rates exposure, not today's danger. Its fill opacity is set in Settings. Both are saved in `localStorage` (`couloir_ates_enabled`, default on; `couloir_ates_opacity`, default 0.45).
-- **Click**: one map-wide `click` handler. It does nothing in placement mode or when the layer is off, and stands aside when the click hit a route, track, waypoint or photo, whose own handlers open the entity. Otherwise it opens a MapLibre popup for what's under the cursor, preferring a point of interest, then a decision point, an access route and finally a zone (area, class, definition), built with `textContent` because the strings come from an imported file.
+- **Click**: handled by `MapClickPopup` (see Terrain at a Point). When the layer is on, a point of interest, decision point or access route under the click opens its own popup (`atesPopupContent`, built with `textContent` because the strings come from an imported file), preferred in that order. A zone adds its area, class and definition to the terrain readout. Switching the layer off closes a popup showing ATES data.
 
 ### Error handling
 
@@ -523,6 +525,13 @@ Phase 20 (issue #31). The route and track detail views show which aspects and el
 - **Treeline**: one global `TreelineBand` (`treelineBand` in `useSettingsStore`, Settings → Elevation bands), saved in `localStorage` (`couloir_treeline_band`, default 1,900–2,300 m). Invalid bands (not whole metres, low ≥ high, over 9,000 m) are refused.
 - **Panel** (`AspectSummarySection`, after `SlopeProfileSection`): reads `useSlopeProfileStore` and shows nothing until the samples for this line are ready (the profile reports loading and errors). `AspectRose` is an SVG of three rings by eight wedges, alpine in the centre as in Avalanche Canada's rose, each cell shaded in `--color-accent-cool` by its share of the steep distance with a `<title>` tooltip; a thin outer arc per wedge carries the aspect overlay's colour. Below: the summary line and the ring legend with the thresholds.
 
+## Terrain at a Point
+
+Phase 22 (issue #37). Tapping empty map shows the terrain at that point: ground elevation, slope angle (in its `SLOPE_BANDS` colour), aspect (compass point and bearing, in the aspect overlay's sector colour, "Flat" under 3°), and the coordinates with a copy button (`copyText()`). Nothing is stored.
+
+- **Reading** (`src/features/terrainPoint/terrainAtPoint.ts`): `readTerrainAt()` reads one 3×3 stencil through `getDemSampler()` (`stencilPoints` + `stencilTerrain`, the same as the slope along a line), so it works with 3D terrain off and matches the line's profile at that spot. `null` means no DEM data. `demCellSizeM()` gives the z12 cell width at that latitude for the note "From a ~25 m elevation grid: short steep rolls read gentler."
+- **Popup** (`src/map/layers/MapClickPopup.tsx`, mounted in `MapView`): the one map-wide `click` handler for popups, so two can't stack. It does nothing in placement mode (waypoint, photo, route drawing and editing) and stands aside when a route, track, waypoint or photo was hit, whose own handlers open the entity. It shows an ATES feature's popup (see ATES Ratings) or else the readout. The readout is React (`TerrainAtPointReadout` → `TerrainReadout`) mounted with `createRoot` into the popup's DOM node. The popup's `close` event (× button, the next click, unmount) unmounts it, deferred a microtask because the cleanup runs during React's commit, and unmounting aborts the read in flight. States: "Reading terrain…", the values, "No elevation data here.", or "Couldn't read the terrain here.". Popup styling is shared in `MapPopup.module.css`.
+
 ### Duplicate detection
 
 On import, the app computes the SHA-256 of the file bytes, then checks for an existing route or track with the same hash. If found, the user is prompted: replace, skip, or import as a new copy. This prevents accidental duplicate libraries when re-importing from external tools.
@@ -637,7 +646,7 @@ Click handlers:
 - Route / track / waypoint click → `openEntity(type, id)`.
 - Individual photo thumbnail click → `openEntity('photo', id)`.
 - Photo cluster click → ease the map to the cluster's expansion zoom (`getClusterExpansionZoom`), so the cluster splits naturally.
-- ATES zone, point of interest, decision point or access route click → popup, unless an entity layer was hit too (see ATES Ratings).
+- Any other click (outside placement mode) → `MapClickPopup`: an ATES point of interest, decision point or access route popup, or else the terrain readout, with the ATES zone's rating when one is under the point (see Terrain at a Point).
 
 ---
 

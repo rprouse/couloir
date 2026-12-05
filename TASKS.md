@@ -207,6 +207,14 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 21.5 Build, audit, docs
 - [x] 21.6 Browser QA (user)
 
+### Phase 22 — Terrain at a Point  ·  Plan: [`2026-12-04-couloir-phase-22-terrain-at-point.md`](docs/superpowers/plans/2026-12-04-couloir-phase-22-terrain-at-point.md)  ·  Issue #37
+
+- [x] 22.1 Terrain-at-a-point maths and formatting
+- [x] 22.2 TerrainReadout component
+- [x] 22.3 One map click handler (readout + ATES popups)
+- [x] 22.4 Docs
+- [x] 22.5 Browser QA (user)
+
 ---
 
 ## Phase 1 - Project Shell
