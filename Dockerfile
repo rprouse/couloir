@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # --- Build: install everything, build the SPA and bundle the server ---------
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -11,7 +11,7 @@ RUN npm run build
 # --- Runtime: just Node, the built SPA and the single-file server -----------
 # The server bundle inlines its dependencies (vite.server.config.ts), so no
 # node_modules are copied.
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=8080 \

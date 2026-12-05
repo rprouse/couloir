@@ -125,7 +125,7 @@ If Vitest hangs on Windows with an esbuild service error, run `npx vitest run --
 | UI | React 18, TypeScript (strict), CSS Modules with theme custom properties |
 | State | Zustand |
 | Map | MapLibre GL JS + Maptiler (tiles, terrain-RGB) |
-| Server | Node 24, [Hono](https://hono.dev), SQLite via the built-in `node:sqlite`; photos as files |
+| Server | Node 26, [Hono](https://hono.dev), SQLite via the built-in `node:sqlite`; photos as files |
 | Deployment | Docker image on GHCR (GitHub Actions), Unraid template |
 | Charts | Recharts (elevation profiles) |
 | GPX | Custom `DOMParser` parser and writer |
