@@ -8,6 +8,7 @@ import type { StorageProvider } from '../src/storage/interface'
 import { SqlStorageProvider } from '../src/storage/sqlProvider'
 import { createApp } from './app'
 import { NodeSqlBackend } from './nodeBackend'
+import { stubAuth } from './testAuth'
 
 // The whole stack the browser will use, minus the network: HttpStorageProvider
 // → Hono app (in-process via app.fetch) → SqlStorageProvider → node:sqlite and
@@ -22,7 +23,7 @@ async function serverStack(): Promise<HttpStorageProvider> {
   const storage = new SqlStorageProvider(new NodeSqlBackend(dir))
   await storage.init()
   servers.push(storage)
-  const app = createApp({ storage, config: { maptilerKey: null } })
+  const app = createApp({ storage, config: { maptilerKey: null }, auth: stubAuth() })
   return new HttpStorageProvider({
     fetchFn: async (input, init) => app.fetch(new Request(new URL(String(input), 'http://couloir.test'), init)),
   })

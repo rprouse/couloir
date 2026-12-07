@@ -215,6 +215,19 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 22.4 Docs
 - [x] 22.5 Browser QA (user)
 
+### Phase 23 — Sign-in (step 1 of multi-user)  ·  Plan: [`2026-12-06-couloir-phase-23-sign-in.md`](docs/superpowers/plans/2026-12-06-couloir-phase-23-sign-in.md)
+
+- [x] 23.0 Spike: BetterAuth on `node:sqlite` (dependency approval first)
+- [x] 23.1 Database download and restore leave the app (server CLI `backup` / `restore`)
+- [x] 23.2 Auth module
+- [x] 23.3 Gate the API
+- [x] 23.4 User commands in the CLI
+- [x] 23.5 Client sign-in
+- [x] 23.6 Backups include `auth.db`
+- [x] 23.7 Deployment
+- [x] 23.8 Docs
+- [ ] 23.9 Browser QA (user)
+
 ---
 
 ## Phase 1 - Project Shell
@@ -1100,7 +1113,7 @@ These are confirmed future features, not part of the MVP:
 - Offline use in the field: cache library data (`/api` GETs) and map tiles (Workbox), or local-first sync if editing offline matters
 - ~~Cloud sync via PowerSync or ElectricSQL~~ → superseded by Phase 8 (self-hosted server)
 - ~~Photo blob sync to S3 / MinIO~~ → superseded by Phase 8 (photos as files on the server)
-- Multi-user support with auth (forward-auth `Remote-User` header + filtering by `user_id`)
+- ~~Multi-user support with auth (forward-auth `Remote-User` header + filtering by `user_id`)~~ → Phase 23 (sign-in on BetterAuth) and Phase 24 (private libraries)
 - Stale-write detection: `409` when another computer changed the item since it was loaded
 - Capacitor wrapper for native iOS/Android
 - Waypoint import from GPX `<wpt>` elements

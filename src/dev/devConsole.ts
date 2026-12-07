@@ -204,12 +204,6 @@ export function installDevConsole(storage: StorageProvider): void {
       )
       return result
     },
-
-    async reimport(exported: Awaited<ReturnType<typeof storage.exportAll>>) {
-      await storage.importAll(exported.bundle, exported.photos, exported.thumbs)
-      // eslint-disable-next-line no-console
-      console.log('[couloir] re-imported (idempotent if same bundle)')
-    },
   }
 
   ;(globalThis as unknown as { __couloir: typeof helper }).__couloir = helper

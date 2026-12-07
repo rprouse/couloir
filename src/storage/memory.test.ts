@@ -1,6 +1,10 @@
 import { InMemoryStorageProvider } from './memory'
-import { storageContract } from './contract'
+import { importContract, storageContract } from './contract'
 
 storageContract('InMemoryStorageProvider', {
+  create: async () => new InMemoryStorageProvider(),
+})
+
+importContract('InMemoryStorageProvider', {
   create: async () => new InMemoryStorageProvider(),
 })

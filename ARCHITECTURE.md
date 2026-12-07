@@ -18,6 +18,7 @@
 | Map renderer | MapLibre GL JS | Open source, Maptiler-compatible, excellent 3D terrain support |
 | Terrain & tiles | Maptiler | RGB terrain tiles, satellite, topo, and winter basemaps |
 | Server | Node 26 + [Hono](https://hono.dev) (`@hono/node-server`) | Small, TypeScript-first, Web-standard `Request`/`Response`; serves the SPA and `/api` from one process |
+| Sign-in | [BetterAuth](https://www.better-auth.com) (server only), username plugin | Sessions, password hashing and rate limiting done carefully, on the same `node:sqlite`, in its own `auth.db`; the browser talks to its HTTP endpoints with plain `fetch` |
 | Database | SQLite via Node's built-in `node:sqlite` | No native module to compile, no dependency; WAL mode; one file on the volume |
 | Photo storage | Plain JPEG files on the server's data volume | Immutable per id, so they're cached forever by browsers and backed up with the volume |
 | Deployment | Docker image on GHCR, built by GitHub Actions; Unraid template | One container, one port, one data directory |
@@ -39,22 +40,26 @@ couloir/
 ├── .github/workflows/docker.yml  # Test, then publish ghcr.io/rprouse/couloir on push to main
 ├── deploy/unraid/couloir.xml  # Unraid container template
 ├── docs/DEPLOY.md             # Install, backups, HTTPS, updates, troubleshooting
-├── vite.server.config.ts      # Bundles server/main.ts into dist-server/main.js
+├── vite.server.config.ts      # Bundles server/main.ts → dist-server/main.js and server/cliMain.ts → cli.js
 ├── public/
 │   └── icons/                 # App icons (icon.svg source + rendered PNGs)
 ├── server/                    # Node server (own tsconfig; tests use the node environment)
 │   ├── main.ts                # Production entry: env → storage → app → listen; backups; SIGTERM
-│   ├── app.ts                 # createApp(): the /api routes + static SPA serving
+│   ├── app.ts                 # createApp(): the /api routes + static SPA serving, behind sign-in
+│   ├── auth.ts                # Sign-in on BetterAuth (DATA_DIR/auth.db), env settings, account functions
+│   ├── testAuth.ts            # stubAuth() for route tests
 │   ├── nodeBackend.ts         # SqlBackend over node:sqlite + files under DATA_DIR
 │   ├── sqlite.ts              # Loads node:sqlite via createRequire (see Server below)
-│   ├── backups.ts             # Daily VACUUM INTO snapshots + retention; snapshot download
+│   ├── backups.ts             # Daily VACUUM INTO snapshots + retention; backupNow() for the CLI
+│   ├── cli.ts / cliMain.ts    # Server command line: user accounts, backup, restore (never API routes)
+│   ├── passwordPrompt.ts      # Hidden password input for the CLI
 │   ├── devApp.ts / devPlugin.ts  # Mount the API inside the Vite dev server
 │   └── log.ts                 # stderr logging for the container log
 ├── src/
 │   ├── main.tsx               # App entry point
 │   ├── App.tsx                # Root component, layout shell
 │   ├── storage/
-│   │   ├── interface.ts       # StorageProvider interface (the abstraction)
+│   │   ├── interface.ts       # StorageProvider (the abstraction) + ImportableStorage (adds importAll)
 │   │   ├── errors.ts          # SchemaVersionError, StorageNotInitializedError
 │   │   ├── provider.ts        # getStorage / setStorage DI seam
 │   │   ├── http.ts            # HttpStorageProvider: the browser's provider, over /api
@@ -62,7 +67,7 @@ couloir/
 │   │   ├── sqlBackend.ts      # SqlBackend interface + SqlValue/SqlRow/SqlOp
 │   │   ├── schema.ts          # ensureSchema(): runs pending migrations
 │   │   ├── memory.ts          # InMemoryStorageProvider (used by tests)
-│   │   ├── contract.ts        # storageContract(): the shared suite every provider passes
+│   │   ├── contract.ts        # storageContract() for every provider; importContract() for ImportableStorage
 │   │   └── migrations/
 │   │       ├── 1.sql … 6.sql  # Schema migrations (the source of truth)
 │   │       └── index.ts       # MIGRATIONS list + SCHEMA_VERSION constant
@@ -79,6 +84,7 @@ couloir/
 │   │   ├── folders.ts         # Folders: create, rename, switch, show only, move, remove; resolveImportFolderId
 │   │   ├── routeDraw.ts       # Drawing/reshaping a route line: session, undo/redo, DEM elevations, save
 │   │   ├── conditions.ts      # Conditions for the open route: points, day, loads, cache
+│   │   ├── auth.ts            # Sign-in state: check, signIn, signOut, markSignedOut (401)
 │   │   └── ui.ts              # Panel state, placement state, layer toggles, etc.
 │   ├── icons/
 │   │   ├── waypointIcons.ts   # Waypoint icon catalogue, swatches, style resolution, marker image ids
@@ -123,6 +129,7 @@ couloir/
 │   │   ├── SettingsPanel/     # API key, map defaults, ATES areas, export/import, tags
 │   │   └── SearchPanel/       # Global search
 │   ├── features/
+│   │   ├── auth/              # Sign-in: authApi (fetch to /api/auth), AuthGate, SignInScreen, library load/reset
 │   │   ├── routes/            # Route import, form, list
 │   │   ├── tracks/            # Track import, form, list
 │   │   ├── waypoints/         # Waypoint creation, form
@@ -220,6 +227,11 @@ export interface StorageProvider {
 
   // Backup
   exportAll(): Promise<{ bundle: ExportBundle; photos: Map<string, Blob>; thumbs: Map<string, Blob> }>
+}
+
+// SQL and in-memory only. The browser's HttpStorageProvider is deliberately not
+// one: bulk restore is a server command (`cli.js restore`), never an API route.
+export interface ImportableStorage extends StorageProvider {
   importAll(bundle: ExportBundle, photos: Map<string, Blob>, thumbs: Map<string, Blob>): Promise<void>
 }
 ```
@@ -240,7 +252,7 @@ HttpStorageProvider ── fetch /api/* ──▶  Hono app (server/app.ts)
 - **`NodeSqlBackend`** (`server/nodeBackend.ts`) implements `SqlBackend` on `node:sqlite` and the filesystem under `DATA_DIR`.
 - **`InMemoryStorageProvider`** (`src/storage/memory.ts`) backs most unit tests.
 
-All four run the same `storageContract()` suite (`src/storage/contract.ts`). `server/httpProvider.test.ts` runs it end to end: `HttpStorageProvider` → the Hono app in-process (via `app.fetch`, no network) → `SqlStorageProvider` → `node:sqlite` in a temp directory.
+All four run the same `storageContract()` suite (`src/storage/contract.ts`); `SqlStorageProvider` and `InMemoryStorageProvider` also run `importContract()`, the `importAll` cases. `server/httpProvider.test.ts` runs it end to end: `HttpStorageProvider` → the Hono app in-process (via `app.fetch`, no network) → `SqlStorageProvider` → `node:sqlite` in a temp directory.
 
 `updatePhotoMetadata` rewrites only the row and tag junction rows; it never touches the stored photo files. All photo edits (including drag-to-reposition) use it.
 
@@ -250,25 +262,28 @@ All four run the same `storageContract()` suite (`src/storage/contract.ts`). `se
 
 ## Server
 
-One Node process serves the built SPA and the API (`server/main.ts`, bundled by `vite.server.config.ts` into `dist-server/main.js` with its dependencies inlined, so the Docker image carries no `node_modules`). In development, `server/devPlugin.ts` mounts the same API inside the Vite dev server, so `npm run dev` is still one process on one port, with data in `./data`.
+One Node process serves the built SPA and the API (`server/main.ts`, bundled by `vite.server.config.ts` into `dist-server/main.js` with its dependencies inlined, so the Docker image carries no `node_modules`). The same build bundles the command line (`server/cliMain.ts` → `dist-server/cli.js`, see "Command line" below); code both use goes into a shared chunk in `dist-server/assets/`. In development, `server/devPlugin.ts` mounts the same API inside the Vite dev server, so `npm run dev` is still one process on one port, with data in `./data`.
 
 ### Data directory
 
 ```
 DATA_DIR (/data in Docker)
-├── couloir.db             SQLite, WAL mode, foreign keys on
+├── couloir.db             the library: SQLite, WAL mode, foreign keys on
+├── auth.db                accounts and sessions: SQLite, owned by BetterAuth's own schema
+├── auth-secret            session-signing key (mode 0600), unless BETTER_AUTH_SECRET is set
 ├── photos/{id}.jpg        full-size photo
 ├── photos/{id}_thumb.jpg  thumbnail
-└── backups/couloir-YYYYMMDD.db   daily snapshots
+└── backups/               daily snapshots: couloir-YYYYMMDD.db, auth-YYYYMMDD.db
 ```
 
 ### API
 
-One route per `StorageProvider` method. Writes return `204`; missing entities and blobs `404 { error }`; bad input `400 { error }`; anything else `500 { error }`, logged to stderr.
+One route per `StorageProvider` method, plus BetterAuth's endpoints under `/api/auth/`. Everything except `/api/health` and `/api/auth/*` needs a session (`401 { error: 'sign in required' }`; see "Sign-in" below). Writes return `204`; missing entities and blobs `404 { error }`; bad input `400 { error }`; anything else `500 { error }`, logged to stderr.
 
 | Method | Path | |
 |---|---|---|
-| GET | `/api/health` | `{ ok, schemaVersion }` |
+| GET | `/api/health` | `{ ok, schemaVersion }`. No session needed (Docker's healthcheck) |
+| GET / POST | `/api/auth/*` | BetterAuth: `get-session`, `sign-in/username`, `sign-out`, … No session needed; its own rules apply |
 | GET | `/api/config` | `{ maptilerKey }` from `MAPTILER_KEY`, or null |
 | GET / PUT / DELETE | `/api/routes[/:id]`, `/api/tracks[/:id]`, `/api/waypoints[/:id]` | list / read / upsert / delete |
 | GET | `/api/routes/by-hash/:hash`, `/api/tracks/by-hash/:hash` | duplicate detection |
@@ -280,24 +295,49 @@ One route per `StorageProvider` method. Writes return `204`; missing entities an
 | PUT | `/api/entity-tags/:type/:id` | `{ tagIds }` |
 | GET / PUT / DELETE | `/api/folders[/:id]` | list / upsert / delete (items become Unfiled) |
 | PUT | `/api/hidden/:type` | `{ ids, hidden }`: set the map switch on items of one type |
-| POST | `/api/import` | backup restore: multipart `bundle` + `full:{id}` / `thumb:{id}` files |
-| GET | `/api/backup/db` | a fresh database snapshot as a download |
+
+There is deliberately no route for bulk restore or for downloading the database: those act on the whole library and are server commands.
 
 - **IDs** must match `^[A-Za-z0-9_-]{1,64}$` before they reach storage, since they become file names; the backend also refuses any blob path that resolves outside `DATA_DIR`. A `PUT` body's `id` must match the URL.
-- **Caching**: photo JPEGs are immutable per id (`Cache-Control: immutable`). Hashed `/assets/*` bundles are immutable; `index.html`, `sw.js` and the manifest are `no-cache`. Extension-less paths fall back to `index.html`.
+- **Caching**: photo JPEGs are immutable per id (`Cache-Control: private, max-age=31536000, immutable`): `private` so a CDN or tunnel in front never hands one person's photo to another. Hashed `/assets/*` bundles are immutable; `index.html`, `sw.js` and the manifest are `no-cache`. Extension-less paths fall back to `index.html`.
 - **Concurrency**: one SQLite connection serves every request, so `NodeSqlBackend.tx()` is synchronous from `BEGIN` to `COMMIT`: an `await` inside it would let another request's statements join the transaction. Writes are last-write-wins.
 - **`node:sqlite` is loaded through `createRequire`** (`server/sqlite.ts`). Vitest 2's module runner strips the `node:` prefix from every builtin except `node:test`, so `import 'node:sqlite'` fails under test. Import `DatabaseSync` from `./sqlite`, never from `node:sqlite`.
-- **Shutdown**: on SIGTERM/SIGINT the server stops accepting connections, waits for in-flight requests and any running snapshot (up to 5 s), then closes the database, which checkpoints the WAL.
+- **Shutdown**: on SIGTERM/SIGINT the server stops accepting connections, waits for in-flight requests and any running snapshot (up to 5 s), then closes both databases, which checkpoints their WALs.
 
 ### Backups
 
-At startup and every 24 hours, `VACUUM INTO` writes `backups/couloir-YYYYMMDD.db` (UTC date) via a temp file and rename; the newest `BACKUP_KEEP` (default 14) are kept. A tick that arrives while a snapshot is running is skipped. Photos are not in the snapshots: they're immutable files covered by backing up the volume. The ZIP export (below) is the all-in-one copy.
+At startup and every 24 hours, `VACUUM INTO` writes `backups/couloir-YYYYMMDD.db` and `backups/auth-YYYYMMDD.db` (UTC date) via a temp file and rename; the newest `BACKUP_KEEP` (default 14) of each are kept. Each is snapshotted and pruned on its own, so one failing (logged) doesn't stop the other, and a failed one's old snapshots stay. The auth snapshot reads through a separate read-only connection, since BetterAuth may hold a transaction open on its own and `VACUUM` can't run inside one. A tick that arrives while a snapshot is running is skipped. Photos are not in the snapshots: they're immutable files covered by backing up the volume. The ZIP export (below) is the all-in-one copy.
+
+### Command line
+
+`server/cli.ts` holds the commands; `server/cliMain.ts` is the entry (`dist-server/cli.js`, or `npm run cli -- <command>` in development). It reads `DATA_DIR` and `BACKUP_KEEP` like the server and can run while the server is up: its connection has the same `busy_timeout`, so SQLite's WAL serializes its writes with the server's.
+
+- `backup`: `backupNow()`, the same snapshots and prune the daily schedule does, for both databases. Exits 1 if either snapshot failed.
+- `restore <zip> [--yes]`: `readBackup` → `prepareImport` → `SqlStorageProvider.importAll`, after printing what the ZIP holds and asking. There is no image library on the server, so a photo whose thumbnail is missing from the ZIP gets its full image as the thumbnail. Open browsers see the result after a reload.
+- `user add <username> [--name …] [--email …]`, `user reset-password <username>`, `user list`, `user remove <username> [--yes]`: accounts in `auth.db`, through `server/auth.ts` (`createAccount`, `resetPassword`, `listAccounts`, `removeAccount`). There is no public sign-up, so this is the only way to make an account. The username is checked before the password is asked for. On a terminal the password is typed twice without echo (`server/passwordPrompt.ts`); otherwise it's the next line of stdin. Resetting a password ends that account's sessions.
+
+A question (restore, remove) is only asked on a terminal; without one the answer is no, so scripts pass `--yes`.
+
+Neither entry may use top-level `await`: the bundle inlines BetterAuth's dynamic imports as module namespaces placed after the entry code, and a top-level `await` would run before they're initialized.
 
 ### Plain HTTP
 
 Browsers only provide some APIs in secure contexts (HTTPS or localhost), and on a LAN address like `http://unraid:8080` they are missing. The app works there anyway: `newId()` builds UUIDs from `getRandomValues` when `crypto.randomUUID` is absent, `sha256Hex` falls back to a pure-JS SHA-256 when `crypto.subtle` is absent (identical digests), and service-worker registration failure is ignored (the app just can't be installed). Any new use of a secure-context-only API needs the same treatment. HTTPS options (Tailscale, reverse proxy) are in `docs/DEPLOY.md`.
 
-There is no authentication. The server is meant for a home network or tailnet only.
+### Sign-in
+
+Every `/api` request needs a session except `/api/health` and BetterAuth's own `/api/auth/*`. The app shell (`index.html`, JS, CSS, icons) is public: it holds no data and must load before it can show the sign-in screen.
+
+- **`server/auth.ts`** builds BetterAuth on its own `DatabaseSync` (`DATA_DIR/auth.db`, from `server/sqlite.ts`) and migrates it at startup with `getMigrations()`, never through `src/storage/migrations`. Username and password sign-in (the `username` plugin), no public sign-up (`disableSignUp`), sessions of 60 days renewed daily, no cookie cache (ending a session takes effect at once), telemetry off. Accounts are made only by the CLI (`createAccount`, through BetterAuth's internal adapter and password hasher). BetterAuth needs an email per user, so a placeholder `<username>@users.couloir.invalid` stands in.
+- **`createApp({ storage, config, auth, access })`** takes `auth: AppAuth` (`getUser(headers)`, `handler(request)`), not BetterAuth itself, so route tests pass `stubAuth()` (`server/testAuth.ts`); `server/auth.test.ts` runs the real thing. `auth` is required: no setting turns sign-in off. Middleware order on `/api/*`:
+  1. **Origin check.** A non-GET request whose `Origin` isn't trusted gets `403 { error: 'cross-origin request refused' }`. With no `Origin`, `Sec-Fetch-Site: cross-site` is refused; requests with neither header (curl) pass. Needed because BetterAuth's username sign-in skips its own CSRF check.
+  2. **`/api/auth/*` → BetterAuth**, after the server replaces `x-couloir-client-ip` with the client's address: the socket's, or with `TRUST_PROXY` the rightmost `X-Forwarded-For` entry (`unknown` if there's none). BetterAuth rate-limits by that header only (sign-in: 5 a minute per address), so a client can't fake its way around the limit.
+  3. **Guard.** `auth.getUser()`, then `401` or `c.set('user', user)` (typed by `AppEnv`), for Phase 24's per-user queries.
+- **Access settings** (`settingsFromEnv()`): `PUBLIC_URL` (the one public https address: trusted origin, BetterAuth's `baseURL`, Secure cookies), `TRUSTED_ORIGINS`, `TRUST_PROXY`. Without `PUBLIC_URL` (LAN mode) the request's own host is trusted over http or https, since behind `tailscale serve` or an HTTPS proxy the server sees http while the browser's `Origin` says https. `allowedOrigins()` feeds both the origin check and BetterAuth's `trustedOrigins`. The startup log says which mode is in effect (`describeAccess()`).
+- **Secret**: `BETTER_AUTH_SECRET`, else `DATA_DIR/auth-secret`, generated once (`loadSecret()`), so sessions survive restarts and image updates.
+- **Browser**: `src/features/auth/authApi.ts` calls the endpoints with `fetch` (no `better-auth/client` in the bundle). `useAuthStore` (`checking` | `signedIn` | `signedOut` | `unreachable`) and `AuthGate`, which wraps `<App />` in `main.tsx`, show the loading, sign-in or unreachable screen until signed in. `check()` and `signIn()` call `loadLibrary()` (the server's Maptiler key, then every store's load); `signOut()` and any `401` (`HttpStorageProvider`'s `onUnauthorized` → `markSignedOut()`) call `resetLibrary()`, which empties the library stores and closes what's open, so the next person on that browser never sees the last one's library. Settings → Account shows the username and **Sign out**.
+
+With one account, every signed-in request is the owner. Data rows still carry `user_id = 'local'`; Phase 24 gives each user a private library (ATES areas stay shared).
 
 ---
 
@@ -688,9 +728,9 @@ couloir-backup-2026-05-05.zip
 
 **Export** builds `metadata.json` from the entity getters (`getRoutes()`, `getTags()`, …; the `entity_tags` rows are rebuilt from each entity's hydrated `tags`), then reads photos from storage one at a time and streams everything through `fflate.Zip`. JPEGs are stored, not deflated. The ZIP goes either to a File System Access writable (`showSaveFilePicker`, Chrome/Edge), so it streams straight to disk, or, in other browsers, into an in-memory `Blob` that downloads when the archive is complete.
 
-**Import** collects the picked file and reads it through the ZIP central directory with `fflate.unzipSync`, holding the extracted entries in memory because `importAll` takes `Map`s of every blob. It deliberately does not use the streaming `fflate.Unzip`: `fflate.Zip` writes every entry with a trailing data descriptor, and the streaming reader finds the end of such an entry by scanning for the descriptor's signature bytes, which can occur inside JPEG data and truncate a photo. Backups whose `bundle_version` is newer than `BUNDLE_VERSION` are rejected. `BUNDLE_VERSION` is 3: version 2 added `ates_areas`, which version 1 backups lack (they restore with existing areas untouched); version 3 added `folders` plus `folder_id` and `hidden` on items, which older backups lack (their items restore Unfiled and visible). Folders merge before the items that reference them.
+**Import** (`cli.js restore` on the server) reads the ZIP file through the ZIP central directory with `fflate.unzipSync`, holding the extracted entries in memory because `importAll` takes `Map`s of every blob. It deliberately does not use the streaming `fflate.Unzip`: `fflate.Zip` writes every entry with a trailing data descriptor, and the streaming reader finds the end of such an entry by scanning for the descriptor's signature bytes, which can occur inside JPEG data and truncate a photo. Backups whose `bundle_version` is newer than `BUNDLE_VERSION` are rejected. `BUNDLE_VERSION` is 3: version 2 added `ates_areas`, which version 1 backups lack (they restore with existing areas untouched); version 3 added `folders` plus `folder_id` and `hidden` on items, which older backups lack (their items restore Unfiled and visible). Folders merge before the items that reference them.
 
-`StorageProvider.exportAll()` remains (the dev console's `window.__couloir.exportAll` uses it), but the backup UI doesn't. Restore does go through `importAll()`, which `HttpStorageProvider` sends as one multipart `POST /api/import`; the server applies it with `SqlStorageProvider.importAll`.
+`StorageProvider.exportAll()` remains (the dev console's `window.__couloir.exportAll` uses it), but the backup UI doesn't. Restore is not in the app: it runs on the server through `ImportableStorage.importAll()` (see "Command line" under Server). The browser's provider has no `importAll`.
 
 The Settings UI shows a pre-export size estimate ("Backup will be ~412 MB. Continue?") computed by summing photo `file_size_bytes` plus a small overhead.
 
@@ -728,7 +768,7 @@ Enable from DevTools: `localStorage.setItem('couloir_debug', '1')` (then reload)
 
 Intentionally not implemented yet; each has a clear path:
 
-- **Authentication and multiple users.** Every entity row already has `user_id` (`'local'` today). The planned route is forward-auth in front of the container (Authelia, Authentik or Tailscale identity) passing a `Remote-User` header, with the server filtering by `user_id`. The server would never handle passwords.
+- **Private libraries per user (Phase 24).** Sign-in is in place (see "Sign-in" under Server). Every entity row already has `user_id` (`'local'` today); Phase 24 moves the rows to the first real user's id and filters every query by the session's user (`c.get('user')`). ATES areas stay shared.
 - **Stale-write detection.** Writes are last-write-wins. If two computers editing the same item becomes a real problem, the client sends the `updated_at` it loaded and the server answers `409` when the row has moved on.
 - **Offline use in the field.** The app is online-only. Options, cheapest first: a read-only cache of `/api` GETs and map tiles in the service worker; or local-first storage with two-way sync to the server, which would need `deleted_at` tombstones (one `ALTER TABLE` per entity table plus `WHERE deleted_at IS NULL` on list queries) and per-device sync cursors.
 
@@ -740,7 +780,7 @@ The schema is prepared in the cheap ways (`user_id`, client-generated UUIDs, ISO
 
 - `vite-plugin-pwa` (dev dependency) in `generateSW` mode, configured in `vite.config.ts`. `registerType: 'autoUpdate'`: a new build's service worker activates on the next visit.
 - Workbox precaches everything the build emits that matches `**/*.{js,css,html,svg,png,webmanifest}`: `index.html`, the main JS/CSS chunks, the icons and the manifest. `maximumFileSizeToCacheInBytes` is raised to 4 MB because the ~2 MB main chunk (mostly MapLibre) is at Workbox's 2 MB default, which would silently drop it. MapLibre's worker is its own ~0.5 MB file (`maplibre-gl-worker-*.js`), precached the same way. `navigateFallback: '/index.html'`, with `navigateFallbackDenylist: [/^\/api\//]` so the shell never answers for the API.
-- Neither `/api` data nor map tiles are cached, so the cached shell can start offline but has no data until the server is reachable (see "Deferred items").
+- Neither `/api` data nor map tiles are cached, so the cached shell can start offline but has no data until the server is reachable (see "Deferred items"). The shell is public; everything under `/api` but health and sign-in needs a session, and the service worker never answers for it.
 - The service worker exists only in production builds: `devOptions.enabled` is false, and `src/main.tsx` registers it via a dynamic `import('virtual:pwa-register')` behind `import.meta.env.PROD`, so the dev server and Vitest never see it. Registration fails on plain-HTTP origins and that failure is ignored.
 - The plugin emits `manifest.webmanifest` (name/short_name "Couloir", `display: standalone`, theme and background `#0e1014`) and injects the `<link rel="manifest">` into `index.html`.
 - Icons live in `public/icons/`. `icon.svg` is the hand-written source (full-bleed so it doubles as maskable). `icon-192.png`, `icon-512.png` (also the maskable entry) and `apple-touch-icon.png` (180 px) are rendered once from it and committed; no icon tooling is in the repo.

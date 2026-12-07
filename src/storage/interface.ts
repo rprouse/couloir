@@ -79,12 +79,21 @@ export interface StorageProvider {
    */
   setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void>
 
-  // Backup (in-memory shape; ZIP packaging lives in Phase 6.4)
+  // Backup (in-memory shape; ZIP packaging lives in src/features/backup)
   exportAll(): Promise<{
     bundle: ExportBundle
     photos: Map<string, Blob>
     thumbs: Map<string, Blob>
   }>
+}
+
+/**
+ * A provider that can also merge a whole backup in: SQL (on the server) and
+ * in-memory. The browser's HttpStorageProvider deliberately isn't one: bulk
+ * restore is a server command (`cli.js restore`), never an API route.
+ */
+export interface ImportableStorage extends StorageProvider {
+  /** Merge a backup: newer rows win by updated_at, nothing is deleted. */
   importAll(
     bundle: ExportBundle,
     photos: Map<string, Blob>,

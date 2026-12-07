@@ -141,10 +141,8 @@ describe('SettingsPanel', () => {
     expect(screen.getByText(/stored on your couloir server/i)).toBeInTheDocument()
   })
 
-  it('links to the database snapshot download', () => {
+  it('has no database download link: that is a server command', () => {
     render(<SettingsPanel />)
-    const link = screen.getByRole('link', { name: /download the database only/i })
-    expect(link).toHaveAttribute('href', '/api/backup/db')
-    expect(link).toHaveAttribute('download')
+    expect(screen.queryByRole('link', { name: /download the database/i })).not.toBeInTheDocument()
   })
 })

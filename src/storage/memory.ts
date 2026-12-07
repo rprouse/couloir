@@ -11,7 +11,7 @@ import type {
   Waypoint,
 } from '../types'
 import { APP_VERSION, BUNDLE_VERSION } from '../types'
-import type { StorageProvider } from './interface'
+import type { ImportableStorage } from './interface'
 import { validControlIndices } from '../utils/controlIndices'
 
 // In-memory reference implementation of StorageProvider. Used by every
@@ -39,7 +39,7 @@ function withFiling<T extends { folder_id: string | null; hidden: boolean }>(
   return { ...e, folder_id: folderId, hidden: e.hidden ?? false }
 }
 
-export class InMemoryStorageProvider implements StorageProvider {
+export class InMemoryStorageProvider implements ImportableStorage {
   private routes = new Map<string, Route>()
   private tracks = new Map<string, Track>()
   private waypoints = new Map<string, Waypoint>()

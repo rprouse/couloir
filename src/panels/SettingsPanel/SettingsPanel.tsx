@@ -5,6 +5,7 @@ import { OVERLAY_OPACITY_MAX, OVERLAY_OPACITY_MIN, useUiStore } from '../../stor
 import { APP_VERSION } from '../../types'
 import { TagManager } from './TagManager'
 import { BackupSection } from './BackupSection'
+import { AccountSection } from './AccountSection'
 import { AtesAreasSection } from './AtesAreasSection'
 import { useMunterStore } from '../../store/munter'
 import { SPLIT_THRESHOLD_MAX_M, SPLIT_THRESHOLD_MIN_M } from '../../features/munter/munter'
@@ -239,13 +240,12 @@ export function SettingsPanel() {
         <h3>Backup</h3>
         <BackupSection />
         <p className={styles.subtle}>
-          Your library is stored on your Couloir server, which also keeps daily database snapshots.
+          Your library is stored on your Couloir server, which keeps daily snapshots.
           Export a backup to keep a copy somewhere else.
         </p>
-        <a className={styles.subtle} href="/api/backup/db" download>
-          Download the database only (no photos) →
-        </a>
       </section>
+
+      <AccountSection />
 
       <section className={styles.section}>
         <h3>About</h3>

@@ -100,3 +100,31 @@ describe('HttpStorageProvider', () => {
     }
   })
 })
+
+describe('HttpStorageProvider sign-in', () => {
+  it('calls onUnauthorized on a 401 and still throws', async () => {
+    const onUnauthorized = vi.fn()
+    const storage = new HttpStorageProvider({
+      fetchFn: (async () => json({ error: 'sign in required' }, 401)) as typeof fetch,
+      onUnauthorized,
+    })
+    const err = await storage.getRoutes().catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(HttpStorageError)
+    expect((err as HttpStorageError).status).toBe(401)
+    expect(String(err)).toMatch(/sign in required/)
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+    // getXOrNull paths too, which return null on a 404.
+    await expect(storage.getRoute('r1')).rejects.toThrow(HttpStorageError)
+    expect(onUnauthorized).toHaveBeenCalledTimes(2)
+  })
+
+  it("doesn't call it for other errors", async () => {
+    const onUnauthorized = vi.fn()
+    const storage = new HttpStorageProvider({
+      fetchFn: (async () => json({ error: 'nope' }, 403)) as typeof fetch,
+      onUnauthorized,
+    })
+    await expect(storage.getRoutes()).rejects.toThrow(HttpStorageError)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+})

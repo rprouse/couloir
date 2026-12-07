@@ -4,7 +4,7 @@ A personal backcountry ski route library. Couloir is a map-first web app for bui
 
 The intended workflow: scout terrain from across the valley, pin those photos to the map with the direction you were looking, draw on GPX routes and recorded tracks, and mark the entry gates, cliff bands and rollovers that matter.
 
-Couloir is **self-hosted and single-user**. A small server, one Docker container on a home server such as Unraid, keeps everything in SQLite plus photo files, and serves the app. Open it from any computer on your network or tailnet and you see the same library. Nothing leaves your network except requests your browser makes for map tiles (Maptiler) and forecasts (Open-Meteo and Avalanche Canada). There is no login, so keep it off the public internet.
+Couloir is **self-hosted**. A small server, one Docker container on a home server such as Unraid, keeps everything in SQLite plus photo files, and serves the app. Sign in from any computer or phone, on your network, your tailnet or (behind HTTPS) the internet, and you see the same library. Accounts are made on the server; there's no public sign-up. Nothing leaves your server except requests your browser makes for map tiles (Maptiler) and forecasts (Open-Meteo and Avalanche Canada).
 
 ## Features
 
@@ -84,16 +84,18 @@ Couloir is a planning aid. It doesn't know about current avalanche conditions; c
 
 ### Run it on a server
 
-Couloir is published as a Docker image, `ghcr.io/rprouse/couloir:latest`. [`docs/DEPLOY.md`](docs/DEPLOY.md) covers installing it on Unraid (a template is included), settings, backups, HTTPS with Tailscale or a reverse proxy, and updates. In short:
+Couloir is published as a Docker image, `ghcr.io/rprouse/couloir:latest`. [`docs/DEPLOY.md`](docs/DEPLOY.md) covers installing it on Unraid (a template is included), accounts, settings, backups, reaching it over Tailscale or from the internet (Cloudflare Tunnel or a reverse proxy), and updates. In short:
 
 ```bash
 docker run -d --name couloir -p 8080:8080 \
   -v /path/to/couloir-data:/data \
   -e MAPTILER_KEY=your-key \
   ghcr.io/rprouse/couloir:latest
+
+docker exec -it couloir node dist-server/cli.js user add yourname
 ```
 
-You'll want a free [Maptiler API key](https://cloud.maptiler.com/account/keys/). Set it once on the server (`MAPTILER_KEY`), or enter one per browser in Settings.
+The second command makes your account (it asks for a password). You'll want a free [Maptiler API key](https://cloud.maptiler.com/account/keys/). Set it once on the server (`MAPTILER_KEY`), or enter one per browser in Settings.
 
 ### Develop
 
@@ -104,7 +106,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The dev server also serves the API, with data in `./data`.
+Make an account for the dev data in `./data` with `npm run cli -- user add yourname`, then open http://localhost:5173 and sign in. The dev server also serves the API.
 
 ## Scripts
 
@@ -114,7 +116,8 @@ Open http://localhost:5173. The dev server also serves the API, with data in `./
 | `npm test` | Vitest tests (jsdom for the app, Node for the server) |
 | `npm run typecheck` | `tsc` for the app and the server |
 | `npm run build` | Typecheck + production build of the app (`dist/`) and the server (`dist-server/`) |
-| `npm start` | Run the production server on port 8080 (`PORT`, `DATA_DIR`, `MAPTILER_KEY`, `BACKUP_KEEP`) |
+| `npm start` | Run the production server on port 8080 (`PORT`, `DATA_DIR`, `MAPTILER_KEY`, `BACKUP_KEEP`, `PUBLIC_URL`, `TRUSTED_ORIGINS`, `TRUST_PROXY`) |
+| `npm run cli -- <command>` | Server command line: `user add <username>` (and `reset-password`, `list`, `remove`), `backup` (snapshot now), `restore <zip>` (merge a backup ZIP) |
 
 If Vitest hangs on Windows with an esbuild service error, run `npx vitest run --pool=forks --poolOptions.forks.singleFork=true`.
 
@@ -125,7 +128,7 @@ If Vitest hangs on Windows with an esbuild service error, run `npx vitest run --
 | UI | React 18, TypeScript (strict), CSS Modules with theme custom properties |
 | State | Zustand |
 | Map | MapLibre GL JS + Maptiler (tiles, terrain-RGB) |
-| Server | Node 26, [Hono](https://hono.dev), SQLite via the built-in `node:sqlite`; photos as files |
+| Server | Node 26, [Hono](https://hono.dev), SQLite via the built-in `node:sqlite`; photos as files; sign-in with [BetterAuth](https://www.better-auth.com) |
 | Deployment | Docker image on GHCR (GitHub Actions), Unraid template |
 | Charts | Recharts (elevation profiles) |
 | GPX | Custom `DOMParser` parser and writer |
@@ -163,7 +166,7 @@ src/
 
 ## Development notes
 
-- In dev builds, `window.__couloir` exposes the live storage provider and helpers: `createDummyRoute`, `createDummyTrack`, `createDummyWaypoint`, `createDummyPhoto`, `createDummyPhotos(n)`, `listAll`, `exportAll`, `reimport`, `inspectPhotoExif(id)`.
+- In dev builds, `window.__couloir` exposes the live storage provider and helpers: `createDummyRoute`, `createDummyTrack`, `createDummyWaypoint`, `createDummyPhoto`, `createDummyPhotos(n)`, `listAll`, `exportAll`, `inspectPhotoExif(id)`.
 - Debug logging: `localStorage.setItem('couloir_debug', '1')`, then reload.
 - No `console.log` in committed code; use `debug()` from `src/utils/debug.ts`.
 

@@ -13,7 +13,7 @@ import type {
 import { APP_VERSION, BUNDLE_VERSION } from '../types'
 import { isWaypointIcon } from '../icons/waypointIcons'
 import { validControlIndices } from '../utils/controlIndices'
-import type { StorageProvider } from './interface'
+import type { ImportableStorage } from './interface'
 import { ensureSchema } from './schema'
 import type { SqlBackend, SqlOp, SqlRow, SqlValue } from './sqlBackend'
 
@@ -97,7 +97,7 @@ function filingFromRow(row: SqlRow): { folder_id: string | null; hidden: boolean
   }
 }
 
-export class SqlStorageProvider implements StorageProvider {
+export class SqlStorageProvider implements ImportableStorage {
   // Track the state so close() is safely idempotent.
   private closed = false
 

@@ -28,7 +28,7 @@ export type WaypointCategory =
 // area. One level (no nesting); an item is in at most one folder.
 export interface Folder {
   id: string           // uuid
-  user_id: string      // 'local' until there are multiple users
+  user_id: string      // 'local' until Phase 24 (private libraries); accounts are in auth.db
   name: string
   visible: boolean     // the folder's map switch
   sort_order: number   // ascending; ties sort by name (ignoring case), then id
@@ -45,7 +45,7 @@ export interface Tag {
 
 export interface Route {
   id: string           // uuid
-  user_id: string      // 'local' until there are multiple users
+  user_id: string      // 'local' until Phase 24 (private libraries); accounts are in auth.db
   name: string
   description: string
   geojson: GeoJSON.LineString  // parsed from GPX, stored as JSON string in DB
@@ -501,11 +501,17 @@ Migration `5.sql` (Phase 15) adds the `folders` table and `folder_id` + `hidden`
 
 ---
 
+## Accounts
+
+Accounts and sessions are not in this schema. They live in `DATA_DIR/auth.db`, a separate SQLite file whose tables (`user`, `session`, `account`, `verification`) belong to BetterAuth and are created and migrated by it at startup (`server/auth.ts`), never by `src/storage/migrations`. The two files never reference each other: `user_id` is TEXT with no foreign key. A ZIP restore doesn't touch accounts, and `auth.db` is snapshotted on its own (`backups/auth-YYYYMMDD.db`).
+
+Until Phase 24 every row's `user_id` stays `'local'` and every signed-in user sees the one library. Phase 24 moves the rows to the first real user's id and filters by the session's user; ATES areas stay shared.
+
 ## Deferred schema changes
 
 Intentionally *not* added now; each is a small migration when its feature arrives (see ARCHITECTURE.md, "Deferred items"):
 
-- **Multiple users:** nothing to add. `user_id` already exists on every entity table; the server would start filtering by it.
+- **Private libraries (Phase 24):** no new columns. `user_id` already exists on every entity table; a migration moves `'local'` rows to a real user id and the server starts filtering by it.
 - **Offline sync:** `deleted_at TEXT` on every entity table, with all read paths gaining `WHERE deleted_at IS NULL`, plus whatever per-device sync state the chosen approach needs.
 
 Only the cheapest, no-runtime-cost preparation has been done (`user_id`, client-generated UUIDs, ISO 8601 timestamps).
