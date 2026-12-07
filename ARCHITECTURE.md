@@ -300,13 +300,13 @@ There is deliberately no route for bulk restore or for downloading the database:
 
 ### Backups
 
-At startup and every 24 hours, `VACUUM INTO` writes `backups/couloir-YYYYMMDD.db` (UTC date) via a temp file and rename; the newest `BACKUP_KEEP` (default 14) are kept. A tick that arrives while a snapshot is running is skipped. Photos are not in the snapshots: they're immutable files covered by backing up the volume. The ZIP export (below) is the all-in-one copy.
+At startup and every 24 hours, `VACUUM INTO` writes `backups/couloir-YYYYMMDD.db` and `backups/auth-YYYYMMDD.db` (UTC date) via a temp file and rename; the newest `BACKUP_KEEP` (default 14) of each are kept. Each is snapshotted and pruned on its own, so one failing (logged) doesn't stop the other, and a failed one's old snapshots stay. The auth snapshot reads through a separate read-only connection, since BetterAuth may hold a transaction open on its own and `VACUUM` can't run inside one. A tick that arrives while a snapshot is running is skipped. Photos are not in the snapshots: they're immutable files covered by backing up the volume. The ZIP export (below) is the all-in-one copy.
 
 ### Command line
 
 `server/cli.ts` holds the commands; `server/cliMain.ts` is the entry (`dist-server/cli.js`, or `npm run cli -- <command>` in development). It reads `DATA_DIR` and `BACKUP_KEEP` like the server and can run while the server is up: its connection has the same `busy_timeout`, so SQLite's WAL serializes its writes with the server's.
 
-- `backup`: `backupNow()`, the same snapshot and prune the daily schedule does.
+- `backup`: `backupNow()`, the same snapshots and prune the daily schedule does, for both databases. Exits 1 if either snapshot failed.
 - `restore <zip> [--yes]`: `readBackup` → `prepareImport` → `SqlStorageProvider.importAll`, after printing what the ZIP holds and asking. There is no image library on the server, so a photo whose thumbnail is missing from the ZIP gets its full image as the thumbnail. Open browsers see the result after a reload.
 - `user add <username> [--name …] [--email …]`, `user reset-password <username>`, `user list`, `user remove <username> [--yes]`: accounts in `auth.db`, through `server/auth.ts` (`createAccount`, `resetPassword`, `listAccounts`, `removeAccount`). There is no public sign-up, so this is the only way to make an account. The username is checked before the password is asked for. On a terminal the password is typed twice without echo (`server/passwordPrompt.ts`); otherwise it's the next line of stdin. Resetting a password ends that account's sessions.
 

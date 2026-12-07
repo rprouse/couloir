@@ -6,7 +6,7 @@ import { SqlStorageProvider } from '../src/storage/sqlProvider'
 import {
   AccountError, checkNewAccount, createAccount, createAuth, listAccounts, loadSecret, MIN_PASSWORD_LENGTH, removeAccount,
   requireAccount, resetPassword,
-  type BetterAuthInstance,
+  type BetterAuthInstance, type CouloirAuth,
 } from './auth'
 import { backupNow } from './backups'
 import { NodeSqlBackend } from './nodeBackend'
@@ -44,7 +44,7 @@ Commands:
   user list              List accounts and how many sessions are signed in
   user remove <username> [--yes]
                          Delete an account and end its sessions
-  backup                 Snapshot the database into DATA_DIR/backups now
+  backup                 Snapshot couloir.db and auth.db into DATA_DIR/backups now
   restore <zip> [--yes]  Merge a Couloir backup ZIP into the library
                          (newer rows win, nothing is deleted)
   help                   Show this help
@@ -75,10 +75,15 @@ async function withStorage<T>(io: CliIo, fn: (storage: SqlStorageProvider, backe
 
 async function backup(io: CliIo): Promise<number> {
   const dir = join(dataDir(io), 'backups')
-  const { file, removed } = await withStorage(io, (_storage, backend) => backupNow(backend, dir, backupKeep(io)))
-  io.out(`Wrote ${file}\n`)
+  const { files, removed, failures } = await withStorage(io, (_storage, backend) =>
+    withCouloirAuth(io, (auth) =>
+      backupNow([{ name: 'couloir', db: backend }, { name: 'auth', db: auth }], dir, backupKeep(io))))
+  for (const file of files) io.out(`Wrote ${file}\n`)
   if (removed.length) io.out(`Pruned ${removed.join(', ')}\n`)
-  return 0
+  for (const { name, error } of failures) {
+    io.err(`Couldn't snapshot ${name}.db: ${error instanceof Error ? error.message : String(error)}\n`)
+  }
+  return failures.length ? 1 : 0
 }
 
 async function* bytesOf(data: Uint8Array): AsyncIterable<Uint8Array> {
@@ -181,16 +186,20 @@ function oneUsername(parsed: ParsedArgs, usage: string): string {
 // Opens DATA_DIR/auth.db the same way the server does (same secret file), so
 // the server sees changes at once. BetterAuth's own log is silenced: these
 // commands make no HTTP requests, and failures arrive as exceptions.
-async function withAuth<T>(io: CliIo, fn: (auth: BetterAuthInstance) => Promise<T>): Promise<T> {
+async function withCouloirAuth<T>(io: CliIo, fn: (auth: CouloirAuth) => Promise<T>): Promise<T> {
   const dir = dataDir(io)
   await mkdir(dir, { recursive: true })
   const auth = createAuth({ dataDir: dir, secret: await loadSecret(dir, io.env), publicUrl: null, trustedOrigins: [], log: () => {} })
   try {
     await auth.migrate()
-    return await fn(auth.auth)
+    return await fn(auth)
   } finally {
     auth.close()
   }
+}
+
+function withAuth<T>(io: CliIo, fn: (auth: BetterAuthInstance) => Promise<T>): Promise<T> {
+  return withCouloirAuth(io, (auth) => fn(auth.auth))
 }
 
 async function askNewPassword(io: CliIo): Promise<string> {

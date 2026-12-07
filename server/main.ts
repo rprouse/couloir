@@ -52,7 +52,11 @@ async function start(): Promise<void> {
   })
   await auth.migrate()
 
-  const stopBackups = scheduleBackups({ db: backend, dir: backupDir, keep: backupKeep })
+  const stopBackups = scheduleBackups({
+    targets: [{ name: 'couloir', db: backend }, { name: 'auth', db: auth }],
+    dir: backupDir,
+    keep: backupKeep,
+  })
   const app = createApp({
     storage,
     config: { maptilerKey },

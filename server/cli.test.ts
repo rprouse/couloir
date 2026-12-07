@@ -88,12 +88,13 @@ describe('runCli', () => {
   })
 
   describe('backup', () => {
-    it('writes a snapshot into DATA_DIR/backups', async () => {
+    it('writes snapshots of the library and auth.db into DATA_DIR/backups', async () => {
+      await runCli(['user', 'add', 'rob'], fakeIo(false, ['correct horse battery']))
       const io = fakeIo()
       expect(await runCli(['backup'], io)).toBe(0)
-      const files = await readdir(join(dir, 'data', 'backups'))
-      expect(files).toEqual([expect.stringMatching(/^couloir-\d{8}\.db$/)])
-      expect(io.stdout).toMatch(/Wrote .*couloir-\d{8}\.db/)
+      const files = (await readdir(join(dir, 'data', 'backups'))).sort()
+      expect(files).toEqual([expect.stringMatching(/^auth-\d{8}\.db$/), expect.stringMatching(/^couloir-\d{8}\.db$/)])
+      expect(io.stdout).toMatch(/Wrote .*couloir-\d{8}\.db\nWrote .*auth-\d{8}\.db\n/)
     })
   })
 

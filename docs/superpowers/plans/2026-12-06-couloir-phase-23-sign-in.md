@@ -285,9 +285,9 @@ Finding: with two bundle entries sharing BetterAuth, Rollup moves it into a shar
 
 ### 23.6 Backups include `auth.db`
 
-- [ ] Generalize the snapshot names and prune over a prefix
-- [ ] Add the auth snapshotter to `scheduleBackups` and `cli.js backup`
-- [ ] Tests
+- [x] Generalize the snapshot names and prune over a prefix: `BackupTarget { name: 'couloir' | 'auth', db }`; `backupNow(targets, dir, keep)` returns `{ files, removed, failures }`, carrying on past a failed target and not pruning it
+- [x] Add the auth snapshotter to `scheduleBackups` and `cli.js backup`. `CouloirAuth.snapshotTo()` runs `VACUUM INTO` from its own read-only connection: on the main one it fails whenever BetterAuth has a transaction open (a test checks this)
+- [x] Tests
 
 ### 23.7 Deployment
 

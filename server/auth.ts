@@ -169,11 +169,14 @@ export interface CouloirAuth {
   /** Create or update auth.db's tables. Safe to run on every start. */
   migrate(): Promise<void>
   appAuth: AppAuth
+  /** Write a consistent copy of auth.db to `targetPath` (VACUUM INTO), for the backups. */
+  snapshotTo(targetPath: string): Promise<void>
   close(): void
 }
 
 export function createAuth(opts: AuthOptions): CouloirAuth {
-  const db = new DatabaseSync(join(opts.dataDir, AUTH_DB_FILE))
+  const dbPath = join(opts.dataDir, AUTH_DB_FILE)
+  const db = new DatabaseSync(dbPath)
   db.exec('PRAGMA journal_mode = WAL')
   db.exec('PRAGMA busy_timeout = 5000')
   const auth = buildAuth(db, opts)
@@ -192,6 +195,17 @@ export function createAuth(opts: AuthOptions): CouloirAuth {
         return { id, name, username: username ?? '' }
       },
       handler: (request) => auth.handler(request),
+    },
+    async snapshotTo(targetPath) {
+      // From a connection of its own: BetterAuth may have a transaction open
+      // on the main one, and VACUUM can't run inside a transaction. WAL lets
+      // this reader see the last committed state while BetterAuth writes.
+      const reader = new DatabaseSync(dbPath, { readOnly: true })
+      try {
+        reader.prepare('VACUUM INTO ?').run(targetPath)
+      } finally {
+        reader.close()
+      }
     },
     close() {
       if (closed) return
