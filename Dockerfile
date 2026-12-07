@@ -13,9 +13,12 @@ RUN npm run build
 # node_modules are copied.
 FROM node:26-alpine
 WORKDIR /app
+# BetterAuth's telemetry is also off in server/auth.ts; this covers any code
+# path that reads only the environment.
 ENV NODE_ENV=production \
     PORT=8080 \
-    DATA_DIR=/data
+    DATA_DIR=/data \
+    BETTER_AUTH_TELEMETRY=0
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/dist-server ./dist-server
 # Runs as the image's unprivileged `node` user by default. On Unraid the

@@ -86,8 +86,14 @@ export function settingsFromEnv(env: Record<string, string | undefined>): Access
  */
 export function allowedOrigins(settings: Pick<AccessSettings, 'publicUrl' | 'trustedOrigins'>, requestUrl: string | undefined): string[] {
   const origins = [...settings.trustedOrigins]
-  if (settings.publicUrl) origins.push(new URL(settings.publicUrl).origin)
-  else if (requestUrl) origins.push(new URL(requestUrl).origin)
+  if (settings.publicUrl) {
+    origins.push(new URL(settings.publicUrl).origin)
+  } else if (requestUrl) {
+    // Either scheme: behind an HTTPS front end (tailscale serve, a proxy) the
+    // server sees http://host while the browser's Origin says https://host.
+    const { host } = new URL(requestUrl)
+    origins.push(`http://${host}`, `https://${host}`)
+  }
   return origins
 }
 

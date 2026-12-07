@@ -460,10 +460,13 @@ describe('sign-in and access', () => {
       expect(await storage.getTags()).toEqual([])
     })
 
-    it('in LAN mode, accepts the request\'s own origin', async () => {
+    it('in LAN mode, accepts the request\'s own host over either scheme', async () => {
       const site = createApp({ storage, config: { maptilerKey: null }, auth: stubAuth() })
       expect((await putTag(site, { Origin: 'http://couloir.lan' })).status).toBe(204)
+      // Behind tailscale serve or an HTTPS proxy, the browser says https.
+      expect((await putTag(site, { Origin: 'https://couloir.lan' })).status).toBe(204)
       expect((await putTag(site, { Origin: 'http://couloir.lan:8080' })).status).toBe(403)
+      expect((await putTag(site, { Origin: 'https://evil.couloir.lan' })).status).toBe(403)
       expect((await putTag(site, { Origin: 'null' })).status).toBe(403)
     })
 

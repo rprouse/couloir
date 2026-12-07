@@ -41,7 +41,7 @@ The database download and restore leave the app and become server commands, whic
 
    `/api/config` **is** gated, because it hands out the server's `MAPTILER_KEY`. The SPA shell (`index.html`, JS, CSS, icons) stays public: it holds no data, and it has to load before it can show the sign-in screen. Without a valid session, the API answers `401 {"error":"sign in required"}`.
 9. **Photo caching becomes `private`.** Blob responses are `public, max-age=31536000, immutable` today. Behind a CDN or tunnel (Cloudflare), `public` would let a shared cache hand one person's photo to anyone who has the URL. Change to `private, max-age=31536000, immutable`.
-10. **One public HTTPS origin.** New env var `PUBLIC_URL` (e.g. `https://couloir.example.com`), passed as BetterAuth's `baseURL`. It sets the origin check (CSRF) and turns on `Secure` cookies. Once it's set, sign in through that URL, at home too. Plain `http://unraid:8080` still serves the app but can't keep a session cookie. Optional `TRUSTED_ORIGINS` (comma-separated) adds more origins, e.g. a Tailscale name. Without `PUBLIC_URL` (dev, LAN-only), cookies aren't `Secure` and the request's own origin is trusted. The startup log says which mode it's in.
+10. **One public HTTPS origin.** New env var `PUBLIC_URL` (e.g. `https://couloir.example.com`), passed as BetterAuth's `baseURL`. It sets the origin check (CSRF) and turns on `Secure` cookies. Once it's set, sign in through that URL, at home too. Plain `http://unraid:8080` still serves the app but can't keep a session cookie. Optional `TRUSTED_ORIGINS` (comma-separated) adds more origins, e.g. a Tailscale name. Without `PUBLIC_URL` (dev, LAN-only), cookies aren't `Secure` and the request's own host is trusted over either scheme (23.7: behind `tailscale serve` or an HTTPS proxy the server sees `http://host` while the browser sends `Origin: https://host`). The startup log says which mode it's in.
 11. **Secret:** `BETTER_AUTH_SECRET` from the environment if set. Otherwise the server generates 32 random bytes on first start and keeps them in `DATA_DIR/auth-secret` (mode 0600). Unraid then needs no extra setup, and sessions survive restarts and image updates.
 12. **Sessions:**
     - Last 60 days and are renewed when used (`updateAge` 1 day), so the phone stays signed in.
@@ -57,7 +57,7 @@ The database download and restore leave the app and become server commands, whic
       - BetterAuth reads only that header (`advanced.ipAddress.ipAddressHeaders: ['x-couloir-client-ip']`).
 13a. **Couloir checks `Origin` itself** (23.0 finding):
     - BetterAuth's username sign-in endpoint skips its CSRF middleware, and its global origin check only applies to requests that carry a cookie, so a cross-origin sign-in is accepted.
-    - Couloir's own middleware therefore refuses any non-GET `/api` request (auth and data alike) whose `Origin` isn't `PUBLIC_URL`, a `TRUSTED_ORIGINS` entry or, with no `PUBLIC_URL`, the request's own origin. It answers `403 {"error":"cross-origin request refused"}`. A missing `Origin` falls back to `Sec-Fetch-Site`: `cross-site` is refused. Requests with neither header (curl, the CLI's tests) pass, since a browser always sends one.
+    - Couloir's own middleware therefore refuses any non-GET `/api` request (auth and data alike) whose `Origin` isn't `PUBLIC_URL`, a `TRUSTED_ORIGINS` entry or, with no `PUBLIC_URL`, the request's own host over `http` or `https`. It answers `403 {"error":"cross-origin request refused"}`. A missing `Origin` falls back to `Sec-Fetch-Site`: `cross-site` is refused. Requests with neither header (curl, the CLI's tests) pass, since a browser always sends one.
     - BetterAuth is also configured with `advanced.disableOriginCheck: false` explicitly. It turns the check off by default whenever `NODE_ENV=test`, which would make our tests check something different from production.
 14. **Telemetry off:** `telemetry: { enabled: false }` in config, plus `BETTER_AUTH_TELEMETRY=0` in the Dockerfile.
 15. **Testable without BetterAuth:** `createApp` takes an `auth` option of our own small interface, not the BetterAuth instance:
@@ -291,14 +291,16 @@ Finding: with two bundle entries sharing BetterAuth, Rollup moves it into a shar
 
 ### 23.7 Deployment
 
-- [ ] `Dockerfile`: `BETTER_AUTH_TELEMETRY=0`
-- [ ] `deploy/unraid/` template: add `PUBLIC_URL`, `TRUSTED_ORIGINS` and `TRUST_PROXY` (and an optional, masked `BETTER_AUTH_SECRET`)
-- [ ] `docs/DEPLOY.md`:
-  - [ ] new settings rows
-  - [ ] "Create your account" (`docker exec -it couloir node dist-server/cli.js user add rob`)
-  - [ ] rewrite "Reaching it from other computers": internet access through Cloudflare Tunnel, or a reverse proxy with a real certificate, `PUBLIC_URL` set to that URL and `TRUST_PROXY=1`; keep the body-size note; Tailscale stays as the no-exposure option
-  - [ ] Backups section mentions `auth.db` and `auth-secret`
-  - [ ] Troubleshooting: "signed out on every request" → `PUBLIC_URL` doesn't match the address in the browser, or it's plain HTTP with `PUBLIC_URL` set
+- [x] `Dockerfile`: `BETTER_AUTH_TELEMETRY=0`
+- [x] `deploy/unraid/` template: add `PUBLIC_URL`, `TRUSTED_ORIGINS` and `TRUST_PROXY` (and an optional, masked `BETTER_AUTH_SECRET`)
+- [x] `docs/DEPLOY.md`:
+  - [x] new settings rows
+  - [x] "Create your account" (`docker exec -it couloir node dist-server/cli.js user add rob`)
+  - [x] rewrite "Reaching it from other computers": internet access through Cloudflare Tunnel, or a reverse proxy with a real certificate, `PUBLIC_URL` set to that URL and `TRUST_PROXY=1`; keep the body-size note; Tailscale stays as the no-exposure option
+  - [x] Backups section mentions `auth.db` and `auth-secret`
+  - [x] Troubleshooting: "signed out on every request" → `PUBLIC_URL` doesn't match the address in the browser, or it's plain HTTP with `PUBLIC_URL` set
+
+Finding: LAN mode as first built (the request's exact origin) refused sign-in behind `tailscale serve`, the setup DEPLOY.md recommended: the server sees `http://host`, the browser sends `https://host`. `allowedOrigins()` now accepts the request's host over either scheme when `PUBLIC_URL` is unset (tests with the stub and with real BetterAuth). Whether `tailscale serve` passes the original `Host` through is for 23.9 to confirm; if it doesn't, adding the `ts.net` address to `TRUSTED_ORIGINS` works, and DEPLOY.md says so.
 
 ### 23.8 Docs
 

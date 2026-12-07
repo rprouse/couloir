@@ -224,7 +224,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 23.4 User commands in the CLI
 - [x] 23.5 Client sign-in
 - [x] 23.6 Backups include `auth.db`
-- [ ] 23.7 Deployment
+- [x] 23.7 Deployment
 - [ ] 23.8 Docs
 - [ ] 23.9 Browser QA (user)
 

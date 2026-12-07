@@ -155,6 +155,18 @@ describe('createAuth', () => {
     expect(out.status).toBe(200)
   })
 
+  it('without PUBLIC_URL, works behind an HTTPS front end (tailscale serve)', async () => {
+    const a = await setup({ publicUrl: null })
+    await createAccount(a.auth, { username: 'rob', password: PASSWORD })
+    // The server sees plain http; the browser's Origin is https.
+    const behind = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+      request(path, body, { origin: 'https://tower.tail1234.ts.net', ...headers }, 'http://tower.tail1234.ts.net')
+    const res = await a.appAuth.handler(behind('/sign-in/username', { username: 'rob', password: PASSWORD }))
+    expect(res.status).toBe(200)
+    const out = await a.appAuth.handler(behind('/sign-out', {}, { cookie: cookieFrom(res) }))
+    expect(out.status).toBe(200)
+  })
+
   it('trusts TRUSTED_ORIGINS as well as PUBLIC_URL', async () => {
     const tailnet = 'https://unraid.tail1234.ts.net'
     const a = await setup({ trustedOrigins: [tailnet] })
