@@ -44,11 +44,14 @@ couloir/
 │   └── icons/                 # App icons (icon.svg source + rendered PNGs)
 ├── server/                    # Node server (own tsconfig; tests use the node environment)
 │   ├── main.ts                # Production entry: env → storage → app → listen; backups; SIGTERM
-│   ├── app.ts                 # createApp(): the /api routes + static SPA serving
+│   ├── app.ts                 # createApp(): the /api routes + static SPA serving, behind sign-in
+│   ├── auth.ts                # Sign-in on BetterAuth (DATA_DIR/auth.db), env settings, account functions
+│   ├── testAuth.ts            # stubAuth() for route tests
 │   ├── nodeBackend.ts         # SqlBackend over node:sqlite + files under DATA_DIR
 │   ├── sqlite.ts              # Loads node:sqlite via createRequire (see Server below)
 │   ├── backups.ts             # Daily VACUUM INTO snapshots + retention; backupNow() for the CLI
-│   ├── cli.ts / cliMain.ts    # Server command line: backup, restore (never API routes)
+│   ├── cli.ts / cliMain.ts    # Server command line: user accounts, backup, restore (never API routes)
+│   ├── passwordPrompt.ts      # Hidden password input for the CLI
 │   ├── devApp.ts / devPlugin.ts  # Mount the API inside the Vite dev server
 │   └── log.ts                 # stderr logging for the container log
 ├── src/
@@ -305,6 +308,9 @@ At startup and every 24 hours, `VACUUM INTO` writes `backups/couloir-YYYYMMDD.db
 
 - `backup`: `backupNow()`, the same snapshot and prune the daily schedule does.
 - `restore <zip> [--yes]`: `readBackup` → `prepareImport` → `SqlStorageProvider.importAll`, after printing what the ZIP holds and asking. There is no image library on the server, so a photo whose thumbnail is missing from the ZIP gets its full image as the thumbnail. Open browsers see the result after a reload.
+- `user add <username> [--name …] [--email …]`, `user reset-password <username>`, `user list`, `user remove <username> [--yes]`: accounts in `auth.db`, through `server/auth.ts` (`createAccount`, `resetPassword`, `listAccounts`, `removeAccount`). There is no public sign-up, so this is the only way to make an account. The username is checked before the password is asked for. On a terminal the password is typed twice without echo (`server/passwordPrompt.ts`); otherwise it's the next line of stdin. Resetting a password ends that account's sessions.
+
+A question (restore, remove) is only asked on a terminal; without one the answer is no, so scripts pass `--yes`.
 
 Neither entry may use top-level `await`: the bundle inlines BetterAuth's dynamic imports as module namespaces placed after the entry code, and a top-level `await` would run before they're initialized.
 

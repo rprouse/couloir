@@ -248,15 +248,16 @@ function checkPassword(password: string): void {
 }
 
 /**
- * Create an account. Public sign-up is off, which also blocks BetterAuth's
- * server-side signUpEmail, so this goes through its internal adapter and its
- * own password hasher (the hash format stays BetterAuth's).
+ * Check a new account's username and email (format, not taken) before asking
+ * for its password. Resolves to the forms that will be stored.
  */
-export async function createAccount(auth: BetterAuthInstance, account: NewAccount): Promise<SessionUser> {
+export async function checkNewAccount(
+  auth: BetterAuthInstance,
+  account: Pick<NewAccount, 'username' | 'email'>,
+): Promise<{ username: string; email: string }> {
   if (!USERNAME_PATTERN.test(account.username)) {
     throw new AccountError('Usernames are 3–30 letters, digits, underscores or dots.')
   }
-  checkPassword(account.password)
   // The username plugin stores the lowercased form and matches sign-ins on it.
   const username = account.username.toLowerCase()
   const ctx = await auth.$context
@@ -265,7 +266,18 @@ export async function createAccount(auth: BetterAuthInstance, account: NewAccoun
   // BetterAuth requires an email; nothing sends mail, so a placeholder will do.
   const email = (account.email ?? `${username}@users.couloir.invalid`).toLowerCase()
   if (await ctx.internalAdapter.findUserByEmail(email)) throw new AccountError(`${email} is already used by another account.`)
+  return { username, email }
+}
 
+/**
+ * Create an account. Public sign-up is off, which also blocks BetterAuth's
+ * server-side signUpEmail, so this goes through its internal adapter and its
+ * own password hasher (the hash format stays BetterAuth's).
+ */
+export async function createAccount(auth: BetterAuthInstance, account: NewAccount): Promise<SessionUser> {
+  checkPassword(account.password)
+  const { username, email } = await checkNewAccount(auth, account)
+  const ctx = await auth.$context
   const user = await ctx.internalAdapter.createUser({
     email,
     name: account.name?.trim() || account.username,
@@ -279,4 +291,70 @@ export async function createAccount(auth: BetterAuthInstance, account: NewAccoun
     password: await ctx.password.hash(account.password),
   })
   return { id: user.id, username, name: user.name }
+}
+
+const PLACEHOLDER_EMAIL = /@users\.couloir\.invalid$/
+
+export interface AccountSummary {
+  id: string
+  username: string
+  name: string
+  /** Null when it's the placeholder createAccount filled in. */
+  email: string | null
+  createdAt: Date
+  activeSessions: number
+}
+
+async function requireUser(auth: BetterAuthInstance, username: string) {
+  const ctx = await auth.$context
+  const user = await ctx.adapter.findOne<{ id: string; username: string }>({
+    model: 'user',
+    where: [{ field: 'username', value: username.toLowerCase() }],
+  })
+  if (!user) throw new AccountError(`There's no account called ${username.toLowerCase()}.`)
+  return { ctx, user }
+}
+
+/** Throws AccountError when there's no account with this username. */
+export async function requireAccount(auth: BetterAuthInstance, username: string): Promise<void> {
+  await requireUser(auth, username)
+}
+
+/** Every account, oldest first, with how many sessions are still signed in. */
+export async function listAccounts(auth: BetterAuthInstance): Promise<AccountSummary[]> {
+  const ctx = await auth.$context
+  const users = await ctx.internalAdapter.listUsers(undefined, undefined, { field: 'createdAt', direction: 'asc' })
+  return Promise.all(users.map(async (u) => {
+    const { username } = u as typeof u & { username?: string | null }
+    const sessions = await ctx.internalAdapter.listSessions(u.id, { onlyActiveSessions: true })
+    return {
+      id: u.id,
+      username: username ?? '',
+      name: u.name,
+      email: PLACEHOLDER_EMAIL.test(u.email) ? null : u.email,
+      createdAt: new Date(u.createdAt),
+      activeSessions: sessions.length,
+    }
+  }))
+}
+
+/** Set a new password and sign the account out everywhere. Resolves to the number of sessions ended. */
+export async function resetPassword(auth: BetterAuthInstance, username: string, password: string): Promise<number> {
+  checkPassword(password)
+  const { ctx, user } = await requireUser(auth, username)
+  if (!(await ctx.internalAdapter.findCredentialAccount(user.id))) {
+    throw new AccountError(`${user.username} has no password to reset.`)
+  }
+  const ended = (await ctx.internalAdapter.listSessions(user.id, { onlyActiveSessions: true })).length
+  await ctx.internalAdapter.updatePassword(user.id, await ctx.password.hash(password))
+  await ctx.internalAdapter.deleteUserSessions(user.id)
+  return ended
+}
+
+/** Delete an account, its password and its sessions. */
+export async function removeAccount(auth: BetterAuthInstance, username: string): Promise<void> {
+  const { ctx, user } = await requireUser(auth, username)
+  await ctx.internalAdapter.deleteUserSessions(user.id)
+  await ctx.internalAdapter.deleteAccounts(user.id)
+  await ctx.internalAdapter.deleteUser(user.id)
 }

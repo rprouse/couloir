@@ -137,7 +137,7 @@ The database download and restore leave the app and become server commands, whic
   - `user add <username> [--name "…"] [--email …]`: prompts twice for the password with no echo, or reads it from stdin when piped. Minimum 10 characters.
   - `user reset-password <username>`: new password, and ends all of that user's sessions.
   - `user list`: username, name, created, active sessions.
-  - `user remove <username>`: refuses unless `--yes`.
+  - `user remove <username>`: asks first on a terminal (like `restore`); without one, refuses unless `--yes`. The library is kept (one shared library in this phase).
   - `backup`: snapshot `couloir.db` and `auth.db` now, then prune. Prints the file paths.
   - `restore <zip> [--yes]`:
     - reads the file in chunks, then `readBackup` → `prepareImport`
@@ -269,8 +269,10 @@ Until 23.5 lands, the app itself can't sign in: under `npm run dev` the library 
 
 ### 23.4 User commands in the CLI
 
-- [ ] `user add`, `reset-password`, `list`, `remove`, with a hidden password prompt and stdin support
-- [ ] Tests against a temp `DATA_DIR`
+- [x] `user add`, `reset-password`, `list`, `remove`, with a hidden password prompt and stdin support. `server/auth.ts` adds `checkNewAccount` (split out of `createAccount`, so a bad or taken username is refused before the password prompt), `requireAccount`, `listAccounts`, `resetPassword` and `removeAccount`. The raw-mode prompt and the piped-line reader are in `server/passwordPrompt.ts`.
+- [x] Tests against a temp `DATA_DIR` (each command signs in or fails through the real `auth.db`), plus the prompt's key handling
+
+Finding: with two bundle entries sharing BetterAuth, Rollup moves it into a shared chunk (`dist-server/assets/index-*.js`, about 1.6 MB); `main.js` is now about 120 KB and `cli.js` about 26 KB. Both still run with no `node_modules` (the Dockerfile copies `dist-server/` whole).
 
 ### 23.5 Client sign-in
 

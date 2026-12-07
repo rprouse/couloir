@@ -221,7 +221,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 23.1 Database download and restore leave the app (server CLI `backup` / `restore`)
 - [x] 23.2 Auth module
 - [x] 23.3 Gate the API
-- [ ] 23.4 User commands in the CLI
+- [x] 23.4 User commands in the CLI
 - [ ] 23.5 Client sign-in
 - [ ] 23.6 Backups include `auth.db`
 - [ ] 23.7 Deployment

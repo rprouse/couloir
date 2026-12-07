@@ -7,6 +7,7 @@ import { writeBackup, type BackupSink } from '../src/features/backup/writeBackup
 import { buildPhoto, buildRoute, buildTag } from '../src/storage/contract'
 import { InMemoryStorageProvider } from '../src/storage/memory'
 import { SqlStorageProvider } from '../src/storage/sqlProvider'
+import { createAuth, loadSecret } from './auth'
 import { runCli, type CliIo } from './cli'
 import { NodeSqlBackend } from './nodeBackend'
 
@@ -20,18 +21,31 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-function fakeIo(answer = false): CliIo & { stdout: string; stderr: string; asked: string[] } {
-  const io = {
+interface FakeIo extends CliIo {
+  stdout: string
+  stderr: string
+  asked: string[]
+}
+
+/** `passwords` are handed out in order by readPassword, then null. */
+function fakeIo(answer = false, passwords: string[] = [], interactive = false): FakeIo {
+  const queue = [...passwords]
+  const io: FakeIo = {
     stdout: '',
     stderr: '',
-    asked: [] as string[],
-    out(text: string) { io.stdout += text },
-    err(text: string) { io.stderr += text },
-    async confirm(question: string) {
+    asked: [],
+    out(text) { io.stdout += text },
+    err(text) { io.stderr += text },
+    async confirm(question) {
       io.asked.push(question)
       return answer
     },
-    env: { DATA_DIR: join(dir, 'data') } as Record<string, string | undefined>,
+    async readPassword(prompt) {
+      io.asked.push(prompt)
+      return queue.shift() ?? null
+    },
+    interactive,
+    env: { DATA_DIR: join(dir, 'data') },
   }
   return io
 }
@@ -152,5 +166,147 @@ describe('runCli', () => {
       expect(await runCli(['restore'], noArg)).toBe(2)
       expect(noArg.stderr).toMatch(/exactly one ZIP/)
     })
+  })
+})
+
+const PASSWORD = 'correct horse battery'
+
+// BetterAuth's in-memory rate limiter is shared across instances: one IP per call.
+let nextIp = 1
+
+/** Signs in through the real auth.db the CLI wrote; resolves to the response status. */
+async function signInStatus(username: string, password: string): Promise<number> {
+  const dataDir = join(dir, 'data')
+  const a = createAuth({ dataDir, secret: await loadSecret(dataDir, {}), publicUrl: null, trustedOrigins: [], log: () => {} })
+  try {
+    const res = await a.appAuth.handler(new Request('http://couloir.lan/api/auth/sign-in/username', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'http://couloir.lan', 'x-couloir-client-ip': `192.0.2.${nextIp++ % 250}` },
+      body: JSON.stringify({ username, password }),
+    }))
+    return res.status
+  } finally {
+    a.close()
+  }
+}
+
+async function addUser(username: string, extra: string[] = []): Promise<FakeIo> {
+  const io = fakeIo(false, [PASSWORD])
+  expect(await runCli(['user', 'add', username, ...extra], io)).toBe(0)
+  return io
+}
+
+describe('user commands', () => {
+  it('adds an account that can sign in', async () => {
+    const io = await addUser('Rob', ['--name', 'Rob P', '--email=rob@example.com'])
+    expect(io.stdout).toMatch(/Created rob/)
+    expect(io.asked).toEqual([expect.stringMatching(/New password \(at least 10/)])
+    expect(await signInStatus('rob', PASSWORD)).toBe(200)
+
+    const list = fakeIo()
+    expect(await runCli(['user', 'list'], list)).toBe(0)
+    expect(list.stdout).toMatch(/^USERNAME\s+NAME\s+EMAIL\s+CREATED\s+SESSIONS\n/)
+    expect(list.stdout).toMatch(/rob\s+Rob P\s+rob@example\.com\s+\d{4}-\d{2}-\d{2}\s+1\n/)
+  })
+
+  it('asks twice on a terminal and refuses a mismatch', async () => {
+    const ok = fakeIo(false, [PASSWORD, PASSWORD], true)
+    expect(await runCli(['user', 'add', 'rob'], ok)).toBe(0)
+    expect(ok.asked).toHaveLength(2)
+
+    const mismatch = fakeIo(false, [PASSWORD, 'something else!'], true)
+    expect(await runCli(['user', 'add', 'sam'], mismatch)).toBe(1)
+    expect(mismatch.stderr).toMatch(/don't match/)
+    expect(await signInStatus('sam', PASSWORD)).toBe(401)
+  })
+
+  it('refuses a short password, no password, and a bad or taken username before asking', async () => {
+    const short = fakeIo(false, ['short'])
+    expect(await runCli(['user', 'add', 'rob'], short)).toBe(1)
+    expect(short.stderr).toMatch(/at least 10/)
+
+    const none = fakeIo()
+    expect(await runCli(['user', 'add', 'rob'], none)).toBe(1)
+    expect(none.stderr).toMatch(/No password given/)
+
+    const bad = fakeIo(false, [PASSWORD])
+    expect(await runCli(['user', 'add', 'no spaces'], bad)).toBe(1)
+    expect(bad.asked).toEqual([])
+
+    await addUser('rob')
+    const taken = fakeIo(false, [PASSWORD])
+    expect(await runCli(['user', 'add', 'ROB'], taken)).toBe(1)
+    expect(taken.stderr).toMatch(/already an account called rob/)
+    expect(taken.asked).toEqual([])
+  })
+
+  it('lists no accounts with a hint', async () => {
+    const io = fakeIo()
+    expect(await runCli(['user', 'list'], io)).toBe(0)
+    expect(io.stdout).toMatch(/No accounts yet/)
+  })
+
+  it('resets a password, ending its sessions', async () => {
+    await addUser('rob')
+    expect(await signInStatus('rob', PASSWORD)).toBe(200)
+
+    const before = fakeIo()
+    await runCli(['user', 'list'], before)
+    expect(before.stdout).toMatch(/rob\s+rob\s+-\s+\S+\s+1\n/)
+
+    const io = fakeIo(false, ['a brand new password'])
+    expect(await runCli(['user', 'reset-password', 'ROB'], io)).toBe(0)
+    expect(io.stdout).toMatch(/Password changed for rob\. Signed out of 1 session\./)
+    expect(await signInStatus('rob', PASSWORD)).toBe(401)
+    expect(await signInStatus('rob', 'a brand new password')).toBe(200)
+  })
+
+  it('refuses to reset or remove an unknown account, before asking anything', async () => {
+    const reset = fakeIo(true, [PASSWORD])
+    expect(await runCli(['user', 'reset-password', 'nobody'], reset)).toBe(1)
+    expect(reset.stderr).toMatch(/no account called nobody/)
+    expect(reset.asked).toEqual([])
+
+    const remove = fakeIo(true)
+    expect(await runCli(['user', 'remove', 'nobody'], remove)).toBe(1)
+    expect(remove.asked).toEqual([])
+  })
+
+  it('removes an account after a yes, or with --yes', async () => {
+    await addUser('rob')
+    await addUser('sam')
+
+    const no = fakeIo(false)
+    expect(await runCli(['user', 'remove', 'rob'], no)).toBe(1)
+    expect(no.stdout).toMatch(/Nothing removed/)
+    expect(await signInStatus('rob', PASSWORD)).toBe(200)
+
+    expect(await runCli(['user', 'remove', 'rob'], fakeIo(true))).toBe(0)
+    expect(await signInStatus('rob', PASSWORD)).toBe(401)
+
+    const forced = fakeIo(false)
+    expect(await runCli(['user', 'remove', 'sam', '--yes'], forced)).toBe(0)
+    expect(forced.asked).toEqual([])
+
+    const list = fakeIo()
+    await runCli(['user', 'list'], list)
+    expect(list.stdout).toMatch(/No accounts yet/)
+  })
+
+  it('explains usage mistakes', async () => {
+    const cases: [string[], RegExp][] = [
+      [['user'], /needs a command/],
+      [['user', 'rename'], /Unknown user command: rename/],
+      [['user', 'add'], /Usage: cli\.js user add/],
+      [['user', 'add', 'a', 'b'], /Usage: cli\.js user add/],
+      [['user', 'add', 'rob', '--name'], /--name needs a value/],
+      [['user', 'add', 'rob', '--admin'], /Unknown option: --admin/],
+      [['user', 'remove', 'rob', '--yes=no'], /Unknown option/],
+    ]
+    for (const [argv, message] of cases) {
+      const io = fakeIo(false, [PASSWORD])
+      expect(await runCli(argv, io), argv.join(' ')).toBe(2)
+      expect(io.stderr).toMatch(message)
+    }
   })
 })

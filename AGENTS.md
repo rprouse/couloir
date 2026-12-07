@@ -22,7 +22,7 @@ npm test           # Vitest run (jsdom by default; server tests opt into the nod
 npm run typecheck  # tsc for the browser (tsconfig.json) and the server (server/tsconfig.json)
 npm run build      # Typecheck + SPA build (dist/) + server bundle (dist-server/main.js)
 npm start          # Run the production server on :8080 (PORT, DATA_DIR, MAPTILER_KEY, BACKUP_KEEP)
-npm run cli -- backup|restore <zip>   # Server command line (dist-server/cli.js in the container)
+npm run cli -- user add <name>|backup|restore <zip>   # Server command line (dist-server/cli.js in the container)
 docker build -t couloir:local .   # The image CI publishes to ghcr.io/rprouse/couloir
 ```
 
