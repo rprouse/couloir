@@ -215,6 +215,19 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 22.4 Docs
 - [x] 22.5 Browser QA (user)
 
+### Phase 23 — Sign-in (step 1 of multi-user)  ·  Plan: [`2026-12-06-couloir-phase-23-sign-in.md`](docs/superpowers/plans/2026-12-06-couloir-phase-23-sign-in.md)
+
+- [x] 23.0 Spike: BetterAuth on `node:sqlite` (dependency approval first)
+- [ ] 23.1 Database download and restore leave the app (server CLI `backup` / `restore`)
+- [ ] 23.2 Auth module
+- [ ] 23.3 Gate the API
+- [ ] 23.4 User commands in the CLI
+- [ ] 23.5 Client sign-in
+- [ ] 23.6 Backups include `auth.db`
+- [ ] 23.7 Deployment
+- [ ] 23.8 Docs
+- [ ] 23.9 Browser QA (user)
+
 ---
 
 ## Phase 1 - Project Shell
