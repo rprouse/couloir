@@ -46,7 +46,7 @@ The database download and restore leave the app and become server commands, whic
 12. **Sessions:**
     - Last 60 days and are renewed when used (`updateAge` 1 day), so the phone stays signed in.
     - Signing out ends that session. The CLI's `user reset-password` ends all of a user's sessions.
-    - Session lookups use BetterAuth's cookie cache (`session.cookieCache`, 5 min), so most requests don't read `auth.db`.
+    - **No cookie cache** (changed in 23.2). BetterAuth's `session.cookieCache` would let a session keep working for up to 5 minutes after it was ended. Every request reads the session row instead: one indexed lookup in a local file. Ending sessions takes effect at once.
 13. **Rate limiting:**
     - BetterAuth's built-in limiter, turned on explicitly in every environment, in memory (one process).
     - Sign-in gets a tight rule: 5 attempts per minute per IP (`customRules['/sign-in/username']`).
@@ -109,14 +109,15 @@ The database download and restore leave the app and become server commands, whic
 
 ### Server
 
-- `server/auth.ts`:
-  - `createAuth({ dataDir, publicUrl, trustedOrigins, trustProxy, secret })` builds the BetterAuth instance:
+- `server/auth.ts` (as built in 23.2):
+  - `createAuth({ dataDir, secret, publicUrl, trustedOrigins, log? })` returns `{ auth, migrate(), appAuth, close() }`. `trustProxy` isn't its concern: the server sets the client-IP header (23.3). `log` defaults to stderr; tests silence it. It builds the BetterAuth instance:
     - `database: new DatabaseSync(join(dataDir, 'auth.db'))`, using `server/sqlite.ts`
     - `username()` plugin
     - `emailAndPassword: { enabled: true, disableSignUp: true }`
     - the session, rate-limit and telemetry settings from Decisions 12–14
-  - `migrateAuth(auth)` runs BetterAuth's schema migrations at startup. The mechanism (`getMigrations` from `better-auth/db`, or equivalent) is confirmed in 23.0. Never the CLI at runtime.
-  - `toAppAuth(auth): AppAuth` wraps `auth.api.getSession({ headers })` into `SessionUser | null` and passes `auth.handler` through.
+  - `migrate()` runs `getMigrations(auth.options).runMigrations()` from `better-auth/db/migration` at startup. Never the BetterAuth CLI at runtime.
+  - `appAuth: AppAuth` wraps `auth.api.getSession({ headers })` into `SessionUser | null` and passes `auth.handler` through. `CLIENT_IP_HEADER` (`x-couloir-client-ip`) is exported for 23.3.
+  - `createAccount(auth, { username, password, name?, email? })` (for the CLI): checks the username pattern (3–30 of `[a-zA-Z0-9_.]`), password length (10–128) and duplicates, case-insensitively. It stores the username lowercased, as the plugin matches on that. It goes through `internalAdapter.createUser(…, { method: 'admin' })`, `linkAccount` and `ctx.password.hash`. Errors are `AccountError` with a message meant for the person at the terminal.
   - `loadSecret(dataDir)` reads `BETTER_AUTH_SECRET`, or creates and reads `auth-secret` (Decision 11).
   - Closes its `DatabaseSync` on shutdown.
 - `server/app.ts`:
@@ -249,8 +250,8 @@ This task doesn't depend on BetterAuth, so it can land before 23.0 is approved.
 
 ### 23.2 Auth module
 
-- [ ] `server/auth.ts`: `createAuth`, `migrateAuth`, `toAppAuth`, `loadSecret`, close
-- [ ] `server/auth.test.ts`: migrations, sign-in, wrong password, sign-up refused, sign-out, secret file, rate limit
+- [x] `server/auth.ts`: `createAuth` (`migrate`, `appAuth`, `close`), `loadSecret`, `createAccount`
+- [x] `server/auth.test.ts`: migrations, sign-in (case-insensitive), wrong password, sign-up refused, sign-out, ending sessions, cross-origin refused with a cookie, rate limit per IP, Secure cookies, LAN mode, TRUSTED_ORIGINS, account checks, secret file
 
 ### 23.3 Gate the API
 

@@ -1,0 +1,233 @@
+import { randomBytes } from 'node:crypto'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { betterAuth } from 'better-auth'
+import { getMigrations } from 'better-auth/db/migration'
+import { username as usernamePlugin } from 'better-auth/plugins/username'
+import { DatabaseSync } from './sqlite'
+
+// Sign-in for Couloir (Phase 23), on BetterAuth. Accounts and sessions live in
+// their own SQLite file, DATA_DIR/auth.db, owned by BetterAuth's schema and
+// migrations, never by src/storage/migrations. The rest of the server sees
+// only AppAuth: who is signed in, and a handler for /api/auth/*.
+//
+// Two BetterAuth behaviours are covered outside this file (see the Phase 23
+// plan, 23.0 findings): the client IP it rate-limits by must come from the
+// server (CLIENT_IP_HEADER, set in server/app.ts after stripping any copy the
+// client sent), and the username sign-in endpoint has no CSRF check of its
+// own, so server/app.ts checks Origin on every non-GET /api request.
+
+/** The header BetterAuth reads the client IP from. Only Couloir's server sets it. */
+export const CLIENT_IP_HEADER = 'x-couloir-client-ip'
+
+const AUTH_DB_FILE = 'auth.db'
+const SECRET_FILE = 'auth-secret'
+const DAY_S = 24 * 60 * 60
+const SESSION_DAYS = 60
+export const MIN_PASSWORD_LENGTH = 10
+const MAX_PASSWORD_LENGTH = 128
+const SIGN_IN_PER_MINUTE = 5
+// The username plugin's own defaults, enforced again here because accounts
+// are created through BetterAuth's internal adapter, which skips them.
+const USERNAME_PATTERN = /^[a-zA-Z0-9_.]{3,30}$/
+
+/** Who is signed in, as the rest of the server sees it. */
+export interface SessionUser {
+  id: string
+  username: string
+  name: string
+}
+
+/** What server/app.ts needs from sign-in. Tests pass a stub. */
+export interface AppAuth {
+  /** The signed-in user for these request headers, or null. */
+  getUser(headers: Headers): Promise<SessionUser | null>
+  /** BetterAuth's handler for everything under /api/auth/. */
+  handler(request: Request): Promise<Response>
+}
+
+export interface AuthOptions {
+  dataDir: string
+  secret: string
+  /**
+   * The one public address (PUBLIC_URL), e.g. https://couloir.example.com.
+   * Sets the origin BetterAuth trusts and turns on Secure cookies for https.
+   * Null on a LAN-only server: each request's own origin is trusted and
+   * cookies aren't Secure, so plain http://unraid:8080 works.
+   */
+  publicUrl: string | null
+  /** Extra origins to trust (TRUSTED_ORIGINS), e.g. a Tailscale name. */
+  trustedOrigins: string[]
+  /** Where BetterAuth's warnings go (failed sign-ins, refused origins). Defaults to stderr, the container log. */
+  log?: (line: string) => void
+}
+
+function buildAuth(db: InstanceType<typeof DatabaseSync>, opts: AuthOptions) {
+  const log = opts.log ?? ((line: string) => { process.stderr.write(line) })
+  return betterAuth({
+    appName: 'Couloir',
+    database: db,
+    secret: opts.secret,
+    ...(opts.publicUrl ? { baseURL: opts.publicUrl } : {}),
+    basePath: '/api/auth',
+    trustedOrigins: (request) => {
+      const origins = [...opts.trustedOrigins]
+      if (opts.publicUrl) origins.push(new URL(opts.publicUrl).origin)
+      else if (request) origins.push(new URL(request.url).origin)
+      return origins
+    },
+    telemetry: { enabled: false },
+    emailAndPassword: {
+      enabled: true,
+      // Accounts are made with the server CLI only.
+      disableSignUp: true,
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+      maxPasswordLength: MAX_PASSWORD_LENGTH,
+    },
+    plugins: [usernamePlugin()],
+    session: {
+      expiresIn: SESSION_DAYS * DAY_S,
+      // Renewed at most daily while in use, so a phone stays signed in.
+      updateAge: DAY_S,
+      // No cookie cache: every request reads the session row, so ending a
+      // user's sessions (reset-password) takes effect immediately. auth.db
+      // is a local file; the lookup is one indexed read.
+    },
+    rateLimit: {
+      // On in every environment (BetterAuth's default is production only).
+      enabled: true,
+      storage: 'memory',
+      customRules: { '/sign-in/username': { window: 60, max: SIGN_IN_PER_MINUTE } },
+    },
+    advanced: {
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+      // BetterAuth switches both off when NODE_ENV=test; keep tests honest.
+      disableOriginCheck: false,
+      disableCSRFCheck: false,
+      useSecureCookies: opts.publicUrl?.startsWith('https:') ?? false,
+    },
+    logger: {
+      level: 'warn',
+      log: (level, message) => log(`couloir auth ${level}: ${message}\n`),
+    },
+  })
+}
+
+export type BetterAuthInstance = ReturnType<typeof buildAuth>
+
+export interface CouloirAuth {
+  auth: BetterAuthInstance
+  /** Create or update auth.db's tables. Safe to run on every start. */
+  migrate(): Promise<void>
+  appAuth: AppAuth
+  close(): void
+}
+
+export function createAuth(opts: AuthOptions): CouloirAuth {
+  const db = new DatabaseSync(join(opts.dataDir, AUTH_DB_FILE))
+  db.exec('PRAGMA journal_mode = WAL')
+  db.exec('PRAGMA busy_timeout = 5000')
+  const auth = buildAuth(db, opts)
+  let closed = false
+  return {
+    auth,
+    async migrate() {
+      const { runMigrations } = await getMigrations(auth.options)
+      await runMigrations()
+    },
+    appAuth: {
+      async getUser(headers) {
+        const session = await auth.api.getSession({ headers })
+        if (!session) return null
+        const { id, name, username } = session.user
+        return { id, name, username: username ?? '' }
+      },
+      handler: (request) => auth.handler(request),
+    },
+    close() {
+      if (closed) return
+      closed = true
+      db.close()
+    },
+  }
+}
+
+/**
+ * The session-signing secret: BETTER_AUTH_SECRET if set, else
+ * DATA_DIR/auth-secret, generated (32 random bytes, mode 0600) on first use.
+ * Kept on the volume so sessions survive restarts and image updates.
+ */
+export async function loadSecret(dataDir: string, env: Record<string, string | undefined>): Promise<string> {
+  const fromEnv = env.BETTER_AUTH_SECRET?.trim()
+  if (fromEnv) {
+    if (fromEnv.length < 32) throw new Error('BETTER_AUTH_SECRET must be at least 32 characters')
+    return fromEnv
+  }
+  const path = join(dataDir, SECRET_FILE)
+  try {
+    return (await readFile(path, 'utf8')).trim()
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+  }
+  const secret = randomBytes(32).toString('base64url')
+  try {
+    // 'wx' fails if another process created it first; then use theirs.
+    await writeFile(path, `${secret}\n`, { mode: 0o600, flag: 'wx' })
+    return secret
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
+    return (await readFile(path, 'utf8')).trim()
+  }
+}
+
+// --- Accounts (used by the server CLI) ---------------------------------------
+
+export class AccountError extends Error {
+  name = 'AccountError'
+}
+
+export interface NewAccount {
+  username: string
+  password: string
+  name?: string
+  email?: string
+}
+
+function checkPassword(password: string): void {
+  if (password.length < MIN_PASSWORD_LENGTH) throw new AccountError(`Passwords need at least ${MIN_PASSWORD_LENGTH} characters.`)
+  if (password.length > MAX_PASSWORD_LENGTH) throw new AccountError(`Passwords can be at most ${MAX_PASSWORD_LENGTH} characters.`)
+}
+
+/**
+ * Create an account. Public sign-up is off, which also blocks BetterAuth's
+ * server-side signUpEmail, so this goes through its internal adapter and its
+ * own password hasher (the hash format stays BetterAuth's).
+ */
+export async function createAccount(auth: BetterAuthInstance, account: NewAccount): Promise<SessionUser> {
+  if (!USERNAME_PATTERN.test(account.username)) {
+    throw new AccountError('Usernames are 3–30 letters, digits, underscores or dots.')
+  }
+  checkPassword(account.password)
+  // The username plugin stores the lowercased form and matches sign-ins on it.
+  const username = account.username.toLowerCase()
+  const ctx = await auth.$context
+  const taken = await ctx.adapter.findOne({ model: 'user', where: [{ field: 'username', value: username }] })
+  if (taken) throw new AccountError(`There's already an account called ${username}.`)
+  // BetterAuth requires an email; nothing sends mail, so a placeholder will do.
+  const email = (account.email ?? `${username}@users.couloir.invalid`).toLowerCase()
+  if (await ctx.internalAdapter.findUserByEmail(email)) throw new AccountError(`${email} is already used by another account.`)
+
+  const user = await ctx.internalAdapter.createUser({
+    email,
+    name: account.name?.trim() || account.username,
+    username,
+    displayUsername: account.username,
+  }, { method: 'admin' })
+  await ctx.internalAdapter.linkAccount({
+    userId: user.id,
+    providerId: 'credential',
+    accountId: user.id,
+    password: await ctx.password.hash(account.password),
+  })
+  return { id: user.id, username, name: user.name }
+}

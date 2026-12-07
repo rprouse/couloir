@@ -219,7 +219,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 
 - [x] 23.0 Spike: BetterAuth on `node:sqlite` (dependency approval first)
 - [x] 23.1 Database download and restore leave the app (server CLI `backup` / `restore`)
-- [ ] 23.2 Auth module
+- [x] 23.2 Auth module
 - [ ] 23.3 Gate the API
 - [ ] 23.4 User commands in the CLI
 - [ ] 23.5 Client sign-in
