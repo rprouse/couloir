@@ -276,12 +276,12 @@ Finding: with two bundle entries sharing BetterAuth, Rollup moves it into a shar
 
 ### 23.5 Client sign-in
 
-- [ ] `authApi.ts` and `useAuthStore`
-- [ ] `onUnauthorized` in `HttpStorageProvider`
-- [ ] `SignInScreen`
-- [ ] `App.tsx` gating; library loads only when signed in
-- [ ] Settings **Account** section with sign-out, which clears the stores
-- [ ] Tests
+- [x] `authApi.ts` and `useAuthStore`. The store has a fourth status, `unreachable` (the session check couldn't reach the server), with a **Try again** screen. `check()` and `signIn()` call `loadLibrary()` themselves (server key, then the store loads), so it runs once per sign-in rather than from a React effect that StrictMode would run twice.
+- [x] `onUnauthorized` in `HttpStorageProvider`
+- [x] `SignInScreen` (plus the loading and unreachable screens, in the same file)
+- [x] Gating: `AuthGate` (`src/features/auth/AuthGate.tsx`) wraps `<App />` in `main.tsx`, which no longer loads the library itself. `App.tsx` is unchanged.
+- [x] Settings **Account** section with sign-out. `resetLibrary()` (`src/features/auth/library.ts`) empties the library stores (zustand `getInitialState()`), the conditions cache and the time calculator, closes the panel and placement, and drops the server's Maptiler key; localStorage preferences, including the browser's own key, stay. A 401 does the same, with "Your session ended. Sign in again." on the form.
+- [x] Tests: `authApi`, the store, `AuthGate` with the screens and `AccountSection`, and the provider's 401 hook, against a scripted server (`src/test/fakeAuthServer.ts`). Checked the real server's `get-session`, sign-in and sign-out JSON against what `authApi` parses.
 
 ### 23.6 Backups include `auth.db`
 

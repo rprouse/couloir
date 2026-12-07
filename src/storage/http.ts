@@ -20,6 +20,12 @@ export interface HttpStorageOptions {
   baseUrl?: string
   /** Injected in tests to call an in-process server instead of the network. */
   fetchFn?: typeof fetch
+  /**
+   * Called when the server answers 401 (no session, or it ended), before the
+   * request's HttpStorageError is thrown. main.tsx wires it to the auth
+   * store, which shows the sign-in screen.
+   */
+  onUnauthorized?: () => void
 }
 
 /** A non-2xx answer from the Couloir server. */
@@ -85,12 +91,14 @@ function entityTagRows(groups: [EntityType, { id: string; tags: string[] }[]][])
 export class HttpStorageProvider implements StorageProvider {
   private readonly baseUrl: string
   private readonly fetchFn: typeof fetch
+  private readonly onUnauthorized: () => void
 
   constructor(options: HttpStorageOptions = {}) {
     this.baseUrl = options.baseUrl ?? ''
     // Wrapped rather than stored bare: calling a detached window.fetch throws
     // "Illegal invocation" in browsers.
     this.fetchFn = options.fetchFn ?? ((input, init) => fetch(input, init))
+    this.onUnauthorized = options.onUnauthorized ?? (() => {})
   }
 
   async init(): Promise<void> {
@@ -313,12 +321,16 @@ export class HttpStorageProvider implements StorageProvider {
   // --- Transport ------------------------------------------------------------
 
   private async request(path: string, init?: RequestInit): Promise<Response> {
+    let res: Response
     try {
-      return await this.fetchFn(`${this.baseUrl}${path}`, init)
+      res = await this.fetchFn(`${this.baseUrl}${path}`, init)
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err)
       throw new Error(`Couloir server unreachable (${path}): ${reason}`)
     }
+    // Every caller then throws on the non-2xx status (check()).
+    if (res.status === 401) this.onUnauthorized()
+    return res
   }
 
   // Throws HttpStorageError carrying the server's { error } message.
