@@ -132,7 +132,7 @@ The database download and restore leave the app and become server commands, whic
   - The auth snapshot uses `VACUUM INTO` on the auth connection, through a small `Snapshotter`.
   - `snapshotBytes` is removed (its only caller was `/api/backup/db`).
   - A `backupNow(targets, dir, keep)` helper is shared by the scheduler and `cli.js backup`.
-- `server/cli.ts` → bundled as `dist-server/cli.js` (a second entry in `vite.server.config.ts`), plus an `npm run cli` script (`vite-node server/cli.ts`, or whatever runs TS without a new dev dependency; checked in 23.3). One CLI, three groups:
+- `server/cli.ts` (`runCli(argv, io)`, no side effects on import, so tests call it directly) and `server/cliMain.ts` (the entry, bundled as `dist-server/cli.js` through a second `rollupOptions.input` in `vite.server.config.ts`). `npm run cli -- <command>` runs it with `vite-node`, which Vitest already installs. Commands:
   - `user add <username> [--name "…"] [--email …]`: prompts twice for the password with no echo, or reads it from stdin when piped. Minimum 10 characters.
   - `user reset-password <username>`: new password, and ends all of that user's sessions.
   - `user list`: username, name, created, active sessions.
@@ -141,12 +141,13 @@ The database download and restore leave the app and become server commands, whic
   - `restore <zip> [--yes]`:
     - reads the file in chunks, then `readBackup` → `prepareImport`
     - prints the counts (routes, tracks, waypoints, photos, tags, folders, ATES areas, and any photos skipped by `prepareImport`), then confirms
-    - calls `SqlStorageProvider.importAll` on its own `NodeSqlBackend` with `busy_timeout`
+    - calls `SqlStorageProvider.importAll` on its own `NodeSqlBackend` (which already sets `busy_timeout`)
+    - a photo whose thumbnail is missing from the ZIP gets its full image as the thumbnail, since the server has no image library (23.1); exports always include both, so only a damaged ZIP hits this
     - prints "Done. Reload Couloir in your browser to see it."
     - errors go through `BackupFormatError`'s message; exit code 1
 
   Creating a user while sign-up is off goes through BetterAuth's server-side API or its internal adapter plus password hasher. 23.0 confirms which, so the hash format is always BetterAuth's own.
-- `server/nodeBackend.ts`: an optional `busyTimeoutMs` (CLI only; the server's single connection doesn't need it).
+- `server/nodeBackend.ts`: unchanged. Every connection already sets `busy_timeout = 5000` (23.1 finding).
 - `Dockerfile`:
   - `ENV BETTER_AUTH_TELEMETRY=0`
   - both bundle files ship (already covered by copying `dist-server/`)
@@ -238,13 +239,13 @@ Vitest, synthetic data, no real network:
 
 This task doesn't depend on BetterAuth, so it can land before 23.0 is approved.
 
-- [ ] Split `ImportableStorage` out of `StorageProvider`; update the SQL, in-memory and HTTP providers
-- [ ] `importContract()` split, and wire it into the SQL and in-memory test files
-- [ ] Remove `/api/import`, `/api/backup/db`, the `databaseSnapshot` option and `snapshotBytes`
-- [ ] Remove the restore button, dialog and state, the download link, and `reimport`; update the Backup section text and tests
-- [ ] `server/cli.ts` skeleton with `backup` and `restore`; the `dist-server/cli.js` bundle entry; the `npm run cli` script; `busyTimeoutMs` on `NodeSqlBackend`
-- [ ] `server/cli.test.ts` for `backup` and `restore`
-- [ ] Docs in the same change, since the interface changed: AGENTS.md (the StorageProvider "Never Do" line lists `ImportableStorage`; commands list), ARCHITECTURE.md (Storage Interface, Backup Format, Server), DEPLOY.md (Backups: `cli.js backup` and `cli.js restore`, how to get a ZIP into the container through the appdata share)
+- [x] Split `ImportableStorage` out of `StorageProvider`; update the SQL, in-memory and HTTP providers
+- [x] `importContract()` split, and wire it into the SQL and in-memory test files
+- [x] Remove `/api/import`, `/api/backup/db`, the `databaseSnapshot` option and `snapshotBytes` (replaced by `backupNow()`)
+- [x] Remove the restore button, dialog and state, the download link, and `reimport`; update the Backup section text and tests
+- [x] `server/cli.ts` + `server/cliMain.ts` with `backup` and `restore`; the `dist-server/cli.js` bundle entry; the `npm run cli` script (`busyTimeoutMs` not needed: `busy_timeout` was already set)
+- [x] `server/cli.test.ts` for `backup` and `restore`
+- [x] Docs in the same change, since the interface changed: AGENTS.md (the StorageProvider "Never Do" line lists `ImportableStorage`; commands list), ARCHITECTURE.md (Storage Interface, Backup Format, Server), DEPLOY.md (Backups: `cli.js backup` and `cli.js restore`, how to get a ZIP into the container through the appdata share)
 
 ### 23.2 Auth module
 

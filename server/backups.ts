@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, rm } from 'node:fs/promises'
+import { mkdir, readdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { logError } from './log'
 
@@ -43,16 +43,11 @@ export async function prune(dir: string, keep: number): Promise<string[]> {
   return stale
 }
 
-/** Snapshot to a temp file in `dir`, read it, and remove it. For download. */
-export async function snapshotBytes(db: Snapshotter, dir: string): Promise<Uint8Array> {
-  await mkdir(dir, { recursive: true })
-  const temp = join(dir, `.download-${process.pid}-${Date.now()}.db`)
-  try {
-    await db.snapshotTo(temp)
-    return await readFile(temp)
-  } finally {
-    await rm(temp, { force: true })
-  }
+/** Snapshot now and prune to `keep`. Returns the snapshot path and the names removed. */
+export async function backupNow(db: Snapshotter, dir: string, keep: number, now: Date = new Date()): Promise<{ file: string; removed: string[] }> {
+  const file = await snapshot(db, dir, now)
+  const removed = await prune(dir, keep)
+  return { file, removed }
 }
 
 /**
@@ -71,8 +66,7 @@ export function scheduleBackups(opts: {
   let inFlight: Promise<void> | null = null
   const backup = async () => {
     try {
-      const file = await snapshot(opts.db, opts.dir, now())
-      const removed = await prune(opts.dir, opts.keep)
+      const { file, removed } = await backupNow(opts.db, opts.dir, opts.keep, now())
       process.stdout.write(
         `couloir: backup ${file}${removed.length ? `, pruned ${removed.join(', ')}` : ''}\n`,
       )

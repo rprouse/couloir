@@ -310,18 +310,6 @@ export class HttpStorageProvider implements StorageProvider {
     return { bundle, photos: photoBlobs, thumbs: thumbBlobs }
   }
 
-  async importAll(
-    bundle: ExportBundle,
-    photos: Map<string, Blob>,
-    thumbs: Map<string, Blob>,
-  ): Promise<void> {
-    const form = new FormData()
-    form.append('bundle', JSON.stringify(bundle))
-    for (const [id, blob] of photos) form.append(`full:${id}`, blob, `${id}.jpg`)
-    for (const [id, blob] of thumbs) form.append(`thumb:${id}`, blob, `${id}_thumb.jpg`)
-    await this.send('/api/import', { method: 'POST', body: form })
-  }
-
   // --- Transport ------------------------------------------------------------
 
   private async request(path: string, init?: RequestInit): Promise<Response> {

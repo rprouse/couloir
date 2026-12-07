@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SqlStorageProvider } from '../src/storage/sqlProvider'
 import { createApp } from './app'
-import { scheduleBackups, snapshotBytes } from './backups'
+import { scheduleBackups } from './backups'
 import { logError } from './log'
 import { NodeSqlBackend } from './nodeBackend'
 
@@ -37,7 +37,6 @@ const app = createApp({
   storage,
   config: { maptilerKey },
   staticDir,
-  databaseSnapshot: () => snapshotBytes(backend, backupDir),
 })
 const server = serve({ fetch: app.fetch, port }, () => {
   process.stdout.write(

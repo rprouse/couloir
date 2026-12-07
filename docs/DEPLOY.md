@@ -58,11 +58,21 @@ docker run -d --name couloir --restart unless-stopped \
 
 ## Backups
 
-- **Daily database snapshots.** At startup and every 24 hours the server writes a consistent copy of the database to `backups/couloir-YYYYMMDD.db` (UTC date) and keeps the newest `BACKUP_KEEP`. Settings → **Download the database only** grabs a fresh one on demand.
+- **Daily database snapshots.** At startup and every 24 hours the server writes a consistent copy of the database to `backups/couloir-YYYYMMDD.db` (UTC date) and keeps the newest `BACKUP_KEEP`. To take one now (before an update, say):
+  ```sh
+  docker exec couloir node dist-server/cli.js backup
+  ```
 - **Photos are not in those snapshots.** They're immutable files in `photos/`. **Back up the whole data folder**, for example with the *Appdata Backup* plugin, which stops the container while it copies.
 - **Off-box copy.** Settings → Backup → **Export backup…** makes a ZIP of everything, photos included. Keep one somewhere other than the server now and then.
 
-To restore: stop the container, replace `couloir.db` with a snapshot (deleting any `couloir.db-wal` and `couloir.db-shm` beside it), make sure `photos/` is intact, then start it. Alternatively, start with an empty data folder and use **Restore from backup…** with a ZIP export.
+Restoring is done on the server, not in the app:
+
+- **From a database snapshot:** stop the container, replace `couloir.db` with a snapshot (deleting any `couloir.db-wal` and `couloir.db-shm` beside it), make sure `photos/` is intact, then start it.
+- **From a ZIP export:** copy the ZIP into the appdata folder (it's `/data` inside the container), then run:
+  ```sh
+  docker exec -it couloir node dist-server/cli.js restore /data/couloir-backup-2026-12-06.zip
+  ```
+  It shows what the ZIP holds and asks before writing. A restore *merges*: an item in the ZIP replaces the library's copy only when the ZIP's copy is newer, new items are added, and nothing is deleted. The container can keep running. Reload Couloir in the browser afterwards. Add `--yes` to skip the question (for scripts). Delete the ZIP from the appdata folder when you're done.
 
 ## Reaching it from other computers
 

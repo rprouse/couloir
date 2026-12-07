@@ -115,6 +115,7 @@ Open http://localhost:5173. The dev server also serves the API, with data in `./
 | `npm run typecheck` | `tsc` for the app and the server |
 | `npm run build` | Typecheck + production build of the app (`dist/`) and the server (`dist-server/`) |
 | `npm start` | Run the production server on port 8080 (`PORT`, `DATA_DIR`, `MAPTILER_KEY`, `BACKUP_KEEP`) |
+| `npm run cli -- <command>` | Server command line: `backup` (snapshot now), `restore <zip>` (merge a backup ZIP) |
 
 If Vitest hangs on Windows with an esbuild service error, run `npx vitest run --pool=forks --poolOptions.forks.singleFork=true`.
 
@@ -163,7 +164,7 @@ src/
 
 ## Development notes
 
-- In dev builds, `window.__couloir` exposes the live storage provider and helpers: `createDummyRoute`, `createDummyTrack`, `createDummyWaypoint`, `createDummyPhoto`, `createDummyPhotos(n)`, `listAll`, `exportAll`, `reimport`, `inspectPhotoExif(id)`.
+- In dev builds, `window.__couloir` exposes the live storage provider and helpers: `createDummyRoute`, `createDummyTrack`, `createDummyWaypoint`, `createDummyPhoto`, `createDummyPhotos(n)`, `listAll`, `exportAll`, `inspectPhotoExif(id)`.
 - Debug logging: `localStorage.setItem('couloir_debug', '1')`, then reload.
 - No `console.log` in committed code; use `debug()` from `src/utils/debug.ts`.
 

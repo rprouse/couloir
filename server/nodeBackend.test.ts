@@ -2,7 +2,7 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { storageContract, buildRoute, buildWaypoint } from '../src/storage/contract'
+import { importContract, storageContract, buildRoute, buildWaypoint } from '../src/storage/contract'
 import { SchemaVersionError } from '../src/storage/errors'
 import { MIGRATIONS, SCHEMA_VERSION } from '../src/storage/migrations'
 import { SqlStorageProvider } from '../src/storage/sqlProvider'
@@ -21,6 +21,11 @@ async function removeTempDirs(): Promise<void> {
 }
 
 storageContract('SqlStorageProvider on NodeSqlBackend', {
+  create: async () => new SqlStorageProvider(new NodeSqlBackend(await tempDir())),
+  cleanup: removeTempDirs,
+})
+
+importContract('SqlStorageProvider on NodeSqlBackend', {
   create: async () => new SqlStorageProvider(new NodeSqlBackend(await tempDir())),
   cleanup: removeTempDirs,
 })

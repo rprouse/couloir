@@ -1,8 +1,6 @@
-import { join } from 'node:path'
 import type { Hono } from 'hono'
 import { SqlStorageProvider } from '../src/storage/sqlProvider'
 import { createApp } from './app'
-import { snapshotBytes } from './backups'
 import { NodeSqlBackend } from './nodeBackend'
 
 // Dev-server entry, loaded by devPlugin through ssrLoadModule. Editing server
@@ -32,10 +30,9 @@ function devDatabase(): Promise<DevDatabase> {
 }
 
 export async function createDevApp(): Promise<Hono> {
-  const { backend, storage, dataDir } = await devDatabase()
+  const { storage } = await devDatabase()
   return createApp({
     storage,
     config: { maptilerKey: process.env.MAPTILER_KEY || null },
-    databaseSnapshot: () => snapshotBytes(backend, join(dataDir, 'backups')),
   })
 }

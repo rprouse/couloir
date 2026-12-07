@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildRoute } from '../src/storage/contract'
 import { SqlStorageProvider } from '../src/storage/sqlProvider'
-import { backupFileName, prune, scheduleBackups, snapshot, snapshotBytes } from './backups'
+import { backupFileName, backupNow, prune, scheduleBackups, snapshot } from './backups'
 import { NodeSqlBackend } from './nodeBackend'
 import { DatabaseSync } from './sqlite'
 
@@ -87,11 +87,14 @@ describe('prune', () => {
   })
 })
 
-describe('snapshotBytes', () => {
-  it('returns a database image and cleans up its temp file', async () => {
-    const bytes = await snapshotBytes(backend, backupDir)
-    expect(new TextDecoder().decode(bytes.subarray(0, 15))).toBe('SQLite format 3')
-    expect(await readdir(backupDir)).toEqual([])
+describe('backupNow', () => {
+  it('writes a snapshot and prunes to keep', async () => {
+    await snapshot(backend, backupDir, new Date('2026-10-24T00:00:00Z'))
+    await snapshot(backend, backupDir, new Date('2026-10-25T00:00:00Z'))
+    const { file, removed } = await backupNow(backend, backupDir, 2, new Date('2026-10-26T00:00:00Z'))
+    expect(file).toBe(join(backupDir, 'couloir-20261026.db'))
+    expect(removed).toEqual(['couloir-20261024.db'])
+    expect((await readdir(backupDir)).sort()).toEqual(['couloir-20261025.db', 'couloir-20261026.db'])
   })
 })
 

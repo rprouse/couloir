@@ -22,6 +22,7 @@ npm test           # Vitest run (jsdom by default; server tests opt into the nod
 npm run typecheck  # tsc for the browser (tsconfig.json) and the server (server/tsconfig.json)
 npm run build      # Typecheck + SPA build (dist/) + server bundle (dist-server/main.js)
 npm start          # Run the production server on :8080 (PORT, DATA_DIR, MAPTILER_KEY, BACKUP_KEEP)
+npm run cli -- backup|restore <zip>   # Server command line (dist-server/cli.js in the container)
 docker build -t couloir:local .   # The image CI publishes to ghcr.io/rprouse/couloir
 ```
 
@@ -43,6 +44,7 @@ On Node 25+, Node's built-in `localStorage` shadows jsdom's and breaks every tes
 - Avalanche Canada data: Couloir may call Avalanche Canada's endpoints (e.g. the avalanche forecast for a point or region) and link out to its pages where that helps. Use the data inside Couloir's own features, such as a route's conditions, the trip plan (#34) or a logged day. Don't turn Couloir into a copy of Avalanche Canada's forecast app: no forecast region map and no standalone bulletin browser. Credit Avalanche Canada wherever its data is shown, and handle the forecast being unavailable or out of season. ATES ratings still come from the KMZ files the user downloads and imports (`src/utils/atesKml.ts`, `src/features/ates/`). Never commit Avalanche Canada data: test fixtures are synthetic (`src/utils/atesKml.fixture.ts`).
 - The freezing level overlay's forecast comes from Open-Meteo (`src/features/freezing/freezingLevel.ts`, model `gem_seamless`, no key), fetched from the browser for the map centre. Its tiles carry the level in the URL (`freezing://{z}/{x}/{y}?m=…`); keep Open-Meteo's CC BY attribution on the source and in the legend.
 - Route conditions (Phase 19): the avalanche forecast and multi-model weather for a route live in `src/features/conditions/` and `useConditionsStore`, fetched from the browser and cached in memory, never stored. Parse external responses defensively, render bulletin HTML only as text via `htmlToText()`, link out only through `safeForecastUrl()`, and keep the Open-Meteo and forecast-issuer credits. Reuse these fetchers and parsers for the trip sheet and logged days rather than calling the APIs again elsewhere. Tests never reach the real services: `src/test/setup.ts` blocks them, so stub `fetch` with synthetic data.
+- Bulk restore and database snapshots are server commands (`server/cli.ts`: `backup`, `restore <zip>`), never API routes or app UI. `importAll` is on `ImportableStorage` (SQL and in-memory providers), not `StorageProvider`, so the browser can't call it. The app keeps **Export backup…**, which only reads through the normal endpoints.
 - Photo metadata edits go through `StorageProvider.updatePhotoMetadata` (row + tags only); `savePhoto` is for new photos and writes the blobs.
 - Folders and map visibility (Phase 15): every map layer and the Layers counts draw through `selectShown()` (`src/features/folders/visibility.ts`), never `filterByTags` alone. An item's `hidden` changes only through `StorageProvider.setHidden` (the stores' `setHidden`), which leaves `updated_at` alone. Read the "New items go to" folder through `resolveImportFolderId()`, never `ui.importFolderId` directly: a stale id would break the `folder_id` foreign key. A new full-row column on an entity table goes into its `INSERT_*_SQL` list and `*ToRow` serializer in `sqlProvider.ts`, or `INSERT OR REPLACE` resets it on every save.
 - Maptiler API key: the browser's own key in `localStorage` under `couloir_maptiler_key`, else the server's `MAPTILER_KEY` from `/api/config` (in memory only). Read the effective key from the settings store's `maptilerKey`.
@@ -80,7 +82,7 @@ If no plan exists yet for the current phase, write one (`superpowers:writing-pla
 
 - All `git` commands must be run via the PowerShell tool, not Bash. The 1Password agent that signs commits is wired into the PowerShell session; Bash invocations of `git commit` fail with "Could not connect to socket".
 - The Playwright MCP browser can't launch on this machine (Chrome isn't installed), so ask the user to check visual changes rather than claiming they were seen.
-- Browser-side smoke testing: in dev mode `window.__couloir` exposes the live `StorageProvider` plus dummy-entity helpers (`createDummyRoute`, `createDummyTrack`, `createDummyWaypoint`, `createDummyPhoto`, `exportAll`, `reimport`, `listAll`). Defined in `src/dev/devConsole.ts`.
+- Browser-side smoke testing: in dev mode `window.__couloir` exposes the live `StorageProvider` plus dummy-entity helpers (`createDummyRoute`, `createDummyTrack`, `createDummyWaypoint`, `createDummyPhoto`, `exportAll`, `listAll`). Defined in `src/dev/devConsole.ts`.
 
 ## Coding Style
 
@@ -97,5 +99,5 @@ If no plan exists yet for the current phase, write one (`superpowers:writing-pla
 - Do not store sensitive data in localStorage beyond the API key.
 - Do not use `any` in TypeScript types for entity data.
 - Do not add dependencies without flagging it for review first.
-- Do not modify the StorageProvider interface without updating every implementation (`SqlStorageProvider`, `HttpStorageProvider` plus its `/api` route in `server/app.ts`, `InMemoryStorageProvider`), the contract suite, ARCHITECTURE.md, and this document.
+- Do not modify the StorageProvider or ImportableStorage interface without updating every implementation (`SqlStorageProvider`, `HttpStorageProvider` plus its `/api` route in `server/app.ts`, `InMemoryStorageProvider`), the contract suites (`storageContract()`, `importContract()`), ARCHITECTURE.md, and this document.
 - Do not expose the server to the internet: it has no authentication.

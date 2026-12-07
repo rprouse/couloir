@@ -1,4 +1,4 @@
-import type { StorageProvider } from './interface'
+import type { ImportableStorage, StorageProvider } from './interface'
 import type { AtesArea, Folder, Photo, Route, Tag, Track, Waypoint } from '../types'
 import { BUNDLE_VERSION } from '../types'
 
@@ -17,6 +17,11 @@ import { BUNDLE_VERSION } from '../types'
 export interface StorageContractOptions {
   create(): Promise<StorageProvider>
   /** Runs after each test, once the providers it created are closed. */
+  cleanup?(): Promise<void>
+}
+
+export interface ImportContractOptions {
+  create(): Promise<ImportableStorage>
   cleanup?(): Promise<void>
 }
 
@@ -531,26 +536,6 @@ export function storageContract(name: string, options: StorageContractOptions): 
         await storage.updatePhotoMetadata({ ...photo, name: 'Renamed' })
         expect((await storage.getPhoto(photo.id))?.hidden).toBe(true)
       })
-
-      it('imports a pre-folder bundle (no folder_id / hidden keys) Unfiled and visible', async () => {
-        const exported = await storage.exportAll()
-        const { folder_id: _f, hidden: _h, ...legacyRoute } = buildRoute()
-        const { folder_id: _f2, hidden: _h2, ...legacyWaypoint } = buildWaypoint()
-        // A ZIP from before migration 5 has neither key; the casts through
-        // unknown model that older bundle shape.
-        const bundle = {
-          ...exported.bundle,
-          routes: [legacyRoute as unknown as Route],
-          waypoints: [legacyWaypoint as unknown as Waypoint],
-        }
-
-        const fresh = await open()
-        await fresh.importAll(bundle, exported.photos, exported.thumbs)
-        for (const e of [await fresh.getRoute('route-1'), await fresh.getWaypoint('wp-1')]) {
-          expect(e?.folder_id).toBeNull()
-          expect(e?.hidden).toBe(false)
-        }
-      })
     })
 
     describe('folders', () => {
@@ -731,6 +716,56 @@ export function storageContract(name: string, options: StorageContractOptions): 
         expect(bundle.entity_tags).toEqual([])
         expect(photos.size).toBe(0)
         expect(thumbs.size).toBe(0)
+      })
+    })
+  })
+}
+
+/**
+ * importAll behaviour, for the providers that implement ImportableStorage
+ * (SQL and in-memory). The browser's HttpStorageProvider has no importAll:
+ * bulk restore is a server command (server/cli.ts), never an API route.
+ */
+export function importContract(name: string, options: ImportContractOptions): void {
+  describe(`${name} — ImportableStorage contract`, () => {
+    const opened: ImportableStorage[] = []
+    let storage: ImportableStorage
+
+    async function open(): Promise<ImportableStorage> {
+      const provider = await options.create()
+      await provider.init()
+      opened.push(provider)
+      return provider
+    }
+
+    beforeEach(async () => {
+      storage = await open()
+    })
+
+    afterEach(async () => {
+      for (const provider of opened.splice(0)) await provider.close()
+      await options.cleanup?.()
+    })
+
+    describe('importAll', () => {
+      it('imports a pre-folder bundle (no folder_id / hidden keys) Unfiled and visible', async () => {
+        const exported = await storage.exportAll()
+        const { folder_id: _f, hidden: _h, ...legacyRoute } = buildRoute()
+        const { folder_id: _f2, hidden: _h2, ...legacyWaypoint } = buildWaypoint()
+        // A ZIP from before migration 5 has neither key; the casts through
+        // unknown model that older bundle shape.
+        const bundle = {
+          ...exported.bundle,
+          routes: [legacyRoute as unknown as Route],
+          waypoints: [legacyWaypoint as unknown as Waypoint],
+        }
+
+        const fresh = await open()
+        await fresh.importAll(bundle, exported.photos, exported.thumbs)
+        for (const e of [await fresh.getRoute('route-1'), await fresh.getWaypoint('wp-1')]) {
+          expect(e?.folder_id).toBeNull()
+          expect(e?.hidden).toBe(false)
+        }
       })
 
       it('round-trips routes, tags, and entity_tags through export+import', async () => {

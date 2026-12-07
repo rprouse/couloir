@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception'
 import { serveStatic } from '@hono/node-server/serve-static'
 import type { StorageProvider } from '../src/storage/interface'
 import { SCHEMA_VERSION } from '../src/storage/migrations'
-import type { AtesArea, EntityType, ExportBundle, Folder, Photo, Route, Tag, Track, Waypoint } from '../src/types'
+import type { AtesArea, EntityType, Folder, Photo, Route, Tag, Track, Waypoint } from '../src/types'
 import { logError } from './log'
 
 export interface AppConfig {
@@ -113,14 +113,14 @@ function mountStaticSite(app: Hono, staticDir: string): void {
  * The Couloir JSON/blob API: one route per StorageProvider method under /api,
  * plus the built SPA when `staticDir` is given. Takes a provider rather than a
  * backend so routes stay thin and tests can run against the in-memory provider.
+ * There is deliberately no route for bulk restore or for downloading the
+ * database: those are server commands (server/cli.ts).
  */
-export function createApp({ storage, config, staticDir, databaseSnapshot }: {
+export function createApp({ storage, config, staticDir }: {
   storage: StorageProvider
   config: AppConfig
   /** Directory holding the built SPA (dist/). Omitted in dev, where Vite serves it. */
   staticDir?: string
-  /** A fresh, consistent copy of the SQLite file, for GET /api/backup/db. Omitted where there's no database file. */
-  databaseSnapshot?: () => Promise<Uint8Array>
 }): Hono {
   const app = new Hono()
 
@@ -257,41 +257,6 @@ export function createApp({ storage, config, staticDir, databaseSnapshot }: {
   })
   app.delete('/api/ates-areas/:id', async (c) => {
     await storage.deleteAtesArea(idParam(c))
-    return c.body(null, 204)
-  })
-
-  // --- Backup ---------------------------------------------------------------
-
-  // The database alone (no photos) as a download: a quick off-box copy. The
-  // ZIP export in Settings is the complete backup.
-  app.get('/api/backup/db', async (c) => {
-    if (!databaseSnapshot) notFound('database snapshot')
-    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')
-    return c.body(new Uint8Array(await databaseSnapshot()), 200, {
-      'Content-Type': 'application/vnd.sqlite3',
-      'Content-Disposition': `attachment; filename="couloir-${stamp}.db"`,
-      'Cache-Control': 'no-store',
-    })
-  })
-
-  // Restore from a backup: multipart with `bundle` (ExportBundle JSON) and a
-  // `full:{id}` / `thumb:{id}` file per photo. Export has no endpoint: the
-  // client assembles the bundle from the list endpoints and blob URLs.
-  app.post('/api/import', async (c) => {
-    const form = await c.req.parseBody()
-    const bundle = parseJson(form.bundle, 'bundle') as ExportBundle
-    if (typeof bundle !== 'object' || bundle === null || typeof bundle.bundle_version !== 'number') {
-      badRequest('bundle is not a Couloir export')
-    }
-    const photos = new Map<string, Blob>()
-    const thumbs = new Map<string, Blob>()
-    for (const [key, value] of Object.entries(form)) {
-      const match = /^(full|thumb):(.+)$/.exec(key)
-      if (!match) continue
-      if (!(value instanceof File)) badRequest(`${key} must be a file`)
-      ;(match[1] === 'full' ? photos : thumbs).set(checkId(match[2]), value)
-    }
-    await storage.importAll(bundle, photos, thumbs)
     return c.body(null, 204)
   })
 

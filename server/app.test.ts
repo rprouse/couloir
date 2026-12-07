@@ -8,8 +8,7 @@ import {
 } from '../src/storage/contract'
 import type { StorageProvider } from '../src/storage/interface'
 import { SCHEMA_VERSION } from '../src/storage/migrations'
-import type { ExportBundle, Photo } from '../src/types'
-import { APP_VERSION, BUNDLE_VERSION } from '../src/types'
+import type { Photo } from '../src/types'
 import { createApp } from './app'
 
 let storage: InMemoryStorageProvider
@@ -296,72 +295,12 @@ describe('folders and map visibility', () => {
   })
 })
 
-describe('import', () => {
-  function bundleOf(overrides: Partial<ExportBundle> = {}): ExportBundle {
-    return {
-      bundle_version: BUNDLE_VERSION,
-      app_version: APP_VERSION,
-      exported_at: '2026-10-26T00:00:00.000Z',
-      routes: [], tracks: [], waypoints: [], photos: [], tags: [], entity_tags: [],
-      ...overrides,
-    }
-  }
-
-  it('restores entities, tag links and every photo\'s blobs', async () => {
-    const p1 = buildPhoto({ id: 'p1' })
-    const p2 = buildPhoto({ id: 'p2' })
+describe('bulk restore and database download', () => {
+  // Server commands only (server/cli.ts): the API must never offer them.
+  it('has no import or database download route', async () => {
     const form = new FormData()
-    form.append('bundle', JSON.stringify(bundleOf({
-      routes: [buildRoute()],
-      photos: [p1, p2],
-      tags: [buildTag()],
-      entity_tags: [{ entity_type: 'route', entity_id: 'route-1', tag_id: 'tag-1' }],
-    })))
-    for (const id of ['p1', 'p2']) {
-      form.append(`full:${id}`, new Blob([`${id}-full`]), `${id}.jpg`)
-      form.append(`thumb:${id}`, new Blob([`${id}-thumb`]), `${id}_thumb.jpg`)
-    }
-
-    const res = await app.request('/api/import', { method: 'POST', body: form })
-    expect(res.status).toBe(204)
-    expect((await storage.getRoute('route-1'))?.tags).toEqual(['tag-1'])
-    expect((await storage.getPhotos()).map((p) => p.id)).toEqual(['p1', 'p2'])
-    expect(await (await app.request('/api/photos/p2/full')).text()).toBe('p2-full')
-    expect(await (await app.request('/api/photos/p1/thumb')).text()).toBe('p1-thumb')
-  })
-
-  it('rejects a missing or foreign bundle', async () => {
-    expect((await app.request('/api/import', { method: 'POST', body: new FormData() })).status).toBe(400)
-    const foreign = new FormData()
-    foreign.append('bundle', JSON.stringify({ hello: 'world' }))
-    const res = await app.request('/api/import', { method: 'POST', body: foreign })
-    expect(res.status).toBe(400)
-    expect(await errorOf(res)).toMatch(/not a Couloir export/)
-  })
-
-  it('rejects an unsafe photo id in a blob field name', async () => {
-    const form = new FormData()
-    form.append('bundle', JSON.stringify(bundleOf()))
-    form.append('full:../../evil', new Blob(['x']), 'evil.jpg')
-    const res = await app.request('/api/import', { method: 'POST', body: form })
-    expect(res.status).toBe(400)
-    expect(await errorOf(res)).toMatch(/invalid id/)
-  })
-})
-
-describe('database snapshot download', () => {
-  it('serves the snapshot as an attachment that is never cached', async () => {
-    const bytes = new TextEncoder().encode('SQLite format 3 (stand-in bytes)')
-    const withSnapshot = createApp({ storage, config: { maptilerKey: null }, databaseSnapshot: async () => bytes })
-    const res = await withSnapshot.request('/api/backup/db')
-    expect(res.status).toBe(200)
-    expect(res.headers.get('Content-Type')).toBe('application/vnd.sqlite3')
-    expect(res.headers.get('Content-Disposition')).toMatch(/^attachment; filename="couloir-\d{8}-\d{4}\.db"$/)
-    expect(res.headers.get('Cache-Control')).toBe('no-store')
-    expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes)
-  })
-
-  it('404s where no database snapshot is available', async () => {
+    form.append('bundle', '{}')
+    expect((await app.request('/api/import', { method: 'POST', body: form })).status).toBe(404)
     expect((await app.request('/api/backup/db')).status).toBe(404)
   })
 })

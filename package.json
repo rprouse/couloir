@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && tsc -p server && vite build && vite build -c vite.server.config.ts",
     "start": "node dist-server/main.js",
+    "cli": "vite-node server/cliMain.ts --",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

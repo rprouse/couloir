@@ -39,7 +39,7 @@ couloir/
 ├── .github/workflows/docker.yml  # Test, then publish ghcr.io/rprouse/couloir on push to main
 ├── deploy/unraid/couloir.xml  # Unraid container template
 ├── docs/DEPLOY.md             # Install, backups, HTTPS, updates, troubleshooting
-├── vite.server.config.ts      # Bundles server/main.ts into dist-server/main.js
+├── vite.server.config.ts      # Bundles server/main.ts → dist-server/main.js and server/cliMain.ts → cli.js
 ├── public/
 │   └── icons/                 # App icons (icon.svg source + rendered PNGs)
 ├── server/                    # Node server (own tsconfig; tests use the node environment)
@@ -47,14 +47,15 @@ couloir/
 │   ├── app.ts                 # createApp(): the /api routes + static SPA serving
 │   ├── nodeBackend.ts         # SqlBackend over node:sqlite + files under DATA_DIR
 │   ├── sqlite.ts              # Loads node:sqlite via createRequire (see Server below)
-│   ├── backups.ts             # Daily VACUUM INTO snapshots + retention; snapshot download
+│   ├── backups.ts             # Daily VACUUM INTO snapshots + retention; backupNow() for the CLI
+│   ├── cli.ts / cliMain.ts    # Server command line: backup, restore (never API routes)
 │   ├── devApp.ts / devPlugin.ts  # Mount the API inside the Vite dev server
 │   └── log.ts                 # stderr logging for the container log
 ├── src/
 │   ├── main.tsx               # App entry point
 │   ├── App.tsx                # Root component, layout shell
 │   ├── storage/
-│   │   ├── interface.ts       # StorageProvider interface (the abstraction)
+│   │   ├── interface.ts       # StorageProvider (the abstraction) + ImportableStorage (adds importAll)
 │   │   ├── errors.ts          # SchemaVersionError, StorageNotInitializedError
 │   │   ├── provider.ts        # getStorage / setStorage DI seam
 │   │   ├── http.ts            # HttpStorageProvider: the browser's provider, over /api
@@ -62,7 +63,7 @@ couloir/
 │   │   ├── sqlBackend.ts      # SqlBackend interface + SqlValue/SqlRow/SqlOp
 │   │   ├── schema.ts          # ensureSchema(): runs pending migrations
 │   │   ├── memory.ts          # InMemoryStorageProvider (used by tests)
-│   │   ├── contract.ts        # storageContract(): the shared suite every provider passes
+│   │   ├── contract.ts        # storageContract() for every provider; importContract() for ImportableStorage
 │   │   └── migrations/
 │   │       ├── 1.sql … 6.sql  # Schema migrations (the source of truth)
 │   │       └── index.ts       # MIGRATIONS list + SCHEMA_VERSION constant
@@ -220,6 +221,11 @@ export interface StorageProvider {
 
   // Backup
   exportAll(): Promise<{ bundle: ExportBundle; photos: Map<string, Blob>; thumbs: Map<string, Blob> }>
+}
+
+// SQL and in-memory only. The browser's HttpStorageProvider is deliberately not
+// one: bulk restore is a server command (`cli.js restore`), never an API route.
+export interface ImportableStorage extends StorageProvider {
   importAll(bundle: ExportBundle, photos: Map<string, Blob>, thumbs: Map<string, Blob>): Promise<void>
 }
 ```
@@ -240,7 +246,7 @@ HttpStorageProvider ── fetch /api/* ──▶  Hono app (server/app.ts)
 - **`NodeSqlBackend`** (`server/nodeBackend.ts`) implements `SqlBackend` on `node:sqlite` and the filesystem under `DATA_DIR`.
 - **`InMemoryStorageProvider`** (`src/storage/memory.ts`) backs most unit tests.
 
-All four run the same `storageContract()` suite (`src/storage/contract.ts`). `server/httpProvider.test.ts` runs it end to end: `HttpStorageProvider` → the Hono app in-process (via `app.fetch`, no network) → `SqlStorageProvider` → `node:sqlite` in a temp directory.
+All four run the same `storageContract()` suite (`src/storage/contract.ts`); `SqlStorageProvider` and `InMemoryStorageProvider` also run `importContract()`, the `importAll` cases. `server/httpProvider.test.ts` runs it end to end: `HttpStorageProvider` → the Hono app in-process (via `app.fetch`, no network) → `SqlStorageProvider` → `node:sqlite` in a temp directory.
 
 `updatePhotoMetadata` rewrites only the row and tag junction rows; it never touches the stored photo files. All photo edits (including drag-to-reposition) use it.
 
@@ -250,7 +256,7 @@ All four run the same `storageContract()` suite (`src/storage/contract.ts`). `se
 
 ## Server
 
-One Node process serves the built SPA and the API (`server/main.ts`, bundled by `vite.server.config.ts` into `dist-server/main.js` with its dependencies inlined, so the Docker image carries no `node_modules`). In development, `server/devPlugin.ts` mounts the same API inside the Vite dev server, so `npm run dev` is still one process on one port, with data in `./data`.
+One Node process serves the built SPA and the API (`server/main.ts`, bundled by `vite.server.config.ts` into `dist-server/main.js` with its dependencies inlined, so the Docker image carries no `node_modules`). The same build bundles the command line (`server/cliMain.ts` → `dist-server/cli.js`, see "Command line" below); code both use goes into a shared chunk in `dist-server/assets/`. In development, `server/devPlugin.ts` mounts the same API inside the Vite dev server, so `npm run dev` is still one process on one port, with data in `./data`.
 
 ### Data directory
 
@@ -280,8 +286,8 @@ One route per `StorageProvider` method. Writes return `204`; missing entities an
 | PUT | `/api/entity-tags/:type/:id` | `{ tagIds }` |
 | GET / PUT / DELETE | `/api/folders[/:id]` | list / upsert / delete (items become Unfiled) |
 | PUT | `/api/hidden/:type` | `{ ids, hidden }`: set the map switch on items of one type |
-| POST | `/api/import` | backup restore: multipart `bundle` + `full:{id}` / `thumb:{id}` files |
-| GET | `/api/backup/db` | a fresh database snapshot as a download |
+
+There is deliberately no route for bulk restore or for downloading the database: those act on the whole library and are server commands.
 
 - **IDs** must match `^[A-Za-z0-9_-]{1,64}$` before they reach storage, since they become file names; the backend also refuses any blob path that resolves outside `DATA_DIR`. A `PUT` body's `id` must match the URL.
 - **Caching**: photo JPEGs are immutable per id (`Cache-Control: immutable`). Hashed `/assets/*` bundles are immutable; `index.html`, `sw.js` and the manifest are `no-cache`. Extension-less paths fall back to `index.html`.
@@ -292,6 +298,15 @@ One route per `StorageProvider` method. Writes return `204`; missing entities an
 ### Backups
 
 At startup and every 24 hours, `VACUUM INTO` writes `backups/couloir-YYYYMMDD.db` (UTC date) via a temp file and rename; the newest `BACKUP_KEEP` (default 14) are kept. A tick that arrives while a snapshot is running is skipped. Photos are not in the snapshots: they're immutable files covered by backing up the volume. The ZIP export (below) is the all-in-one copy.
+
+### Command line
+
+`server/cli.ts` holds the commands; `server/cliMain.ts` is the entry (`dist-server/cli.js`, or `npm run cli -- <command>` in development). It reads `DATA_DIR` and `BACKUP_KEEP` like the server and can run while the server is up: its connection has the same `busy_timeout`, so SQLite's WAL serializes its writes with the server's.
+
+- `backup`: `backupNow()`, the same snapshot and prune the daily schedule does.
+- `restore <zip> [--yes]`: `readBackup` → `prepareImport` → `SqlStorageProvider.importAll`, after printing what the ZIP holds and asking. There is no image library on the server, so a photo whose thumbnail is missing from the ZIP gets its full image as the thumbnail. Open browsers see the result after a reload.
+
+Neither entry may use top-level `await`: the bundle inlines BetterAuth's dynamic imports as module namespaces placed after the entry code, and a top-level `await` would run before they're initialized.
 
 ### Plain HTTP
 
@@ -688,9 +703,9 @@ couloir-backup-2026-05-05.zip
 
 **Export** builds `metadata.json` from the entity getters (`getRoutes()`, `getTags()`, …; the `entity_tags` rows are rebuilt from each entity's hydrated `tags`), then reads photos from storage one at a time and streams everything through `fflate.Zip`. JPEGs are stored, not deflated. The ZIP goes either to a File System Access writable (`showSaveFilePicker`, Chrome/Edge), so it streams straight to disk, or, in other browsers, into an in-memory `Blob` that downloads when the archive is complete.
 
-**Import** collects the picked file and reads it through the ZIP central directory with `fflate.unzipSync`, holding the extracted entries in memory because `importAll` takes `Map`s of every blob. It deliberately does not use the streaming `fflate.Unzip`: `fflate.Zip` writes every entry with a trailing data descriptor, and the streaming reader finds the end of such an entry by scanning for the descriptor's signature bytes, which can occur inside JPEG data and truncate a photo. Backups whose `bundle_version` is newer than `BUNDLE_VERSION` are rejected. `BUNDLE_VERSION` is 3: version 2 added `ates_areas`, which version 1 backups lack (they restore with existing areas untouched); version 3 added `folders` plus `folder_id` and `hidden` on items, which older backups lack (their items restore Unfiled and visible). Folders merge before the items that reference them.
+**Import** (`cli.js restore` on the server) reads the ZIP file through the ZIP central directory with `fflate.unzipSync`, holding the extracted entries in memory because `importAll` takes `Map`s of every blob. It deliberately does not use the streaming `fflate.Unzip`: `fflate.Zip` writes every entry with a trailing data descriptor, and the streaming reader finds the end of such an entry by scanning for the descriptor's signature bytes, which can occur inside JPEG data and truncate a photo. Backups whose `bundle_version` is newer than `BUNDLE_VERSION` are rejected. `BUNDLE_VERSION` is 3: version 2 added `ates_areas`, which version 1 backups lack (they restore with existing areas untouched); version 3 added `folders` plus `folder_id` and `hidden` on items, which older backups lack (their items restore Unfiled and visible). Folders merge before the items that reference them.
 
-`StorageProvider.exportAll()` remains (the dev console's `window.__couloir.exportAll` uses it), but the backup UI doesn't. Restore does go through `importAll()`, which `HttpStorageProvider` sends as one multipart `POST /api/import`; the server applies it with `SqlStorageProvider.importAll`.
+`StorageProvider.exportAll()` remains (the dev console's `window.__couloir.exportAll` uses it), but the backup UI doesn't. Restore is not in the app: it runs on the server through `ImportableStorage.importAll()` (see "Command line" under Server). The browser's provider has no `importAll`.
 
 The Settings UI shows a pre-export size estimate ("Backup will be ~412 MB. Continue?") computed by summing photo `file_size_bytes` plus a small overhead.
 
