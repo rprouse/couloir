@@ -3,6 +3,7 @@ import { DatabaseSync } from './sqlite'
 import { MIGRATIONS } from '../src/storage/migrations'
 import { InMemoryStorageProvider } from '../src/storage/memory'
 import { createApp } from './app'
+import { stubAuth } from './testAuth'
 
 describe('server toolchain', () => {
   it('runs the shared migrations and round-trips a row', () => {
@@ -20,6 +21,8 @@ describe('server toolchain', () => {
     const res = await createApp({
       storage: new InMemoryStorageProvider(),
       config: { maptilerKey: null },
+      // Signed out: health needs no session.
+      auth: stubAuth(null),
     }).request('/api/health')
     expect(await res.json()).toEqual({ ok: true, schemaVersion: MIGRATIONS.length })
   })

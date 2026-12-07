@@ -5,6 +5,7 @@ import { serveStatic } from '@hono/node-server/serve-static'
 import type { StorageProvider } from '../src/storage/interface'
 import { SCHEMA_VERSION } from '../src/storage/migrations'
 import type { AtesArea, EntityType, Folder, Photo, Route, Tag, Track, Waypoint } from '../src/types'
+import { allowedOrigins, CLIENT_IP_HEADER, type AccessSettings, type AppAuth, type SessionUser } from './auth'
 import { logError } from './log'
 
 export interface AppConfig {
@@ -12,18 +13,32 @@ export interface AppConfig {
   maptilerKey: string | null
 }
 
+/** Hono's per-request variables: the signed-in user, set by the guard. */
+export interface AppEnv {
+  Variables: { user: SessionUser }
+}
+
+const LAN_ACCESS: AccessSettings = { publicUrl: null, trustedOrigins: [], trustProxy: false }
+// Methods that never change anything, so no Origin check (Decision 13a).
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+// /api paths answered without a session: Docker's healthcheck and BetterAuth's
+// own endpoints, which apply their own rules.
+const OPEN_API_PATH = /^\/api\/(health$|auth(\/|$))/
+
 // Ids end up in file paths (photos/{id}.jpg), so anything outside this set is
 // refused before it reaches storage. Covers UUIDs and the short ids tests and
 // dev helpers use.
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
 const ENTITY_TYPES: readonly EntityType[] = ['route', 'track', 'waypoint', 'photo']
 
-// Photos are immutable per id: edits go through PATCH and never touch the
-// bytes, so browsers can cache them forever.
+// Hashed SPA bundles never change and hold no data: any cache may keep them.
 const IMMUTABLE = 'public, max-age=31536000, immutable'
+// Photos are immutable per id too (edits go through PATCH and never touch the
+// bytes), but they're someone's library: only the browser may cache them, never
+// a shared cache such as a CDN in front of the server.
 const BLOB_HEADERS = {
   'Content-Type': 'image/jpeg',
-  'Cache-Control': IMMUTABLE,
+  'Cache-Control': 'private, max-age=31536000, immutable',
 }
 
 const API_PATH = /^\/api(\/|$)/
@@ -87,7 +102,7 @@ async function blobResponse(c: Context, blob: Blob | null, what: string): Promis
 // index.html, sw.js and the manifest must be revalidated so a deploy shows up.
 // Extension-less paths that aren't files fall back to index.html (client-side
 // navigation); a missing file with an extension stays a 404.
-function mountStaticSite(app: Hono, staticDir: string): void {
+function mountStaticSite(app: Hono<AppEnv>, staticDir: string): void {
   const files = serveStatic({ root: staticDir })
   const indexHtml = serveStatic({ root: staticDir, path: 'index.html' })
   // Set on the returned response: serveStatic's onFound hook runs after the
@@ -109,20 +124,85 @@ function mountStaticSite(app: Hono, staticDir: string): void {
       : withCaching(await indexHtml(c, next), '/index.html'))
 }
 
+// The socket's peer address under @hono/node-server (c.env.incoming), or
+// undefined when there is none (app.request in tests).
+function socketAddress(c: Context): string | undefined {
+  const env = c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined
+  return env?.incoming?.socket?.remoteAddress
+}
+
+/**
+ * The client IP BetterAuth rate-limits by (Decision 13). Never taken from a
+ * header the client controls: the socket's address, or with TRUST_PROXY the
+ * rightmost X-Forwarded-For entry, the one our own proxy appended.
+ */
+function clientIp(c: Context, trustProxy: boolean): string {
+  if (trustProxy) {
+    const forwarded = (c.req.header('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+    const last = forwarded.at(-1)
+    if (last) return last
+  }
+  // With no address at all, everyone shares one bucket rather than BetterAuth
+  // skipping the limit.
+  return socketAddress(c) ?? 'unknown'
+}
+
+// The request handed to BetterAuth: any client-sent copy of the IP header is
+// replaced by the one the server worked out.
+function withClientIp(c: Context, trustProxy: boolean): Request {
+  const headers = new Headers(c.req.raw.headers)
+  headers.delete(CLIENT_IP_HEADER)
+  headers.set(CLIENT_IP_HEADER, clientIp(c, trustProxy))
+  return new Request(c.req.raw, { headers })
+}
+
 /**
  * The Couloir JSON/blob API: one route per StorageProvider method under /api,
  * plus the built SPA when `staticDir` is given. Takes a provider rather than a
  * backend so routes stay thin and tests can run against the in-memory provider.
  * There is deliberately no route for bulk restore or for downloading the
  * database: those are server commands (server/cli.ts).
+ *
+ * Every /api request needs a session from `auth`, except /api/health and
+ * BetterAuth's own /api/auth/*. Every non-GET /api request must come from a
+ * trusted origin (`access`; Decision 13a in the Phase 23 plan).
  */
-export function createApp({ storage, config, staticDir }: {
+export function createApp({ storage, config, auth, access = LAN_ACCESS, staticDir }: {
   storage: StorageProvider
   config: AppConfig
+  auth: AppAuth
+  /** PUBLIC_URL, TRUSTED_ORIGINS and TRUST_PROXY (settingsFromEnv). Defaults to LAN mode. */
+  access?: AccessSettings
   /** Directory holding the built SPA (dist/). Omitted in dev, where Vite serves it. */
   staticDir?: string
-}): Hono {
-  const app = new Hono()
+}): Hono<AppEnv> {
+  const app = new Hono<AppEnv>()
+
+  // --- Access ---------------------------------------------------------------
+
+  // Cross-site requests can't change anything, sign-in included: BetterAuth's
+  // username sign-in has no CSRF check of its own. A browser always sends
+  // Origin or Sec-Fetch-Site on these, so a request with neither is not a
+  // browser being tricked (curl, tests) and passes.
+  app.use('/api/*', async (c, next) => {
+    if (SAFE_METHODS.has(c.req.method)) return next()
+    const origin = c.req.header('origin')
+    const refused = origin
+      ? !allowedOrigins(access, c.req.url).includes(origin)
+      : c.req.header('sec-fetch-site') === 'cross-site'
+    if (refused) return c.json({ error: 'cross-origin request refused' }, 403)
+    return next()
+  })
+
+  app.all('/api/auth/*', (c) => auth.handler(withClientIp(c, access.trustProxy)))
+
+  app.use('/api/*', async (c, next) => {
+    if (OPEN_API_PATH.test(c.req.path)) return next()
+    const user = await auth.getUser(c.req.raw.headers)
+    if (!user) return c.json({ error: 'sign in required' }, 401)
+    c.set('user', user)
+    return next()
+  })
 
   app.get('/api/health', (c) => c.json({ ok: true, schemaVersion: SCHEMA_VERSION }))
   app.get('/api/config', (c) => c.json({ maptilerKey: config.maptilerKey }))

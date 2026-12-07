@@ -255,15 +255,17 @@ This task doesn't depend on BetterAuth, so it can land before 23.0 is approved.
 
 ### 23.3 Gate the API
 
-- [ ] `AppAuth` / `SessionUser` types and Hono variables
-- [ ] Mount `/api/auth/*`
-- [ ] Guard middleware
-- [ ] Origin middleware for non-GET `/api` (Decision 13a)
-- [ ] Client-IP header set by the server, with any incoming copy stripped (Decision 13)
-- [ ] `private` blob caching
-- [ ] Wire into `server/main.ts` (startup in `start()`, no top-level `await`) and `server/devApp.ts`, with the new env vars and startup log line
-- [ ] Tests: a cross-origin POST to `/api/auth/sign-in/username` and to a data route is 403; a forged `x-couloir-client-ip` is ignored
-- [ ] Update `server/app.test.ts` and `server/httpProvider.test.ts` to pass a stub auth; add the 401, open-route and gated-route tests
+- [x] `AppAuth` / `SessionUser` types and Hono variables (`AppEnv`)
+- [x] Mount `/api/auth/*`
+- [x] Guard middleware
+- [x] Origin middleware for non-GET `/api` (Decision 13a)
+- [x] Client-IP header set by the server, with any incoming copy stripped (Decision 13). With no socket address at all, the IP is `unknown` (one shared bucket) rather than BetterAuth skipping the limit.
+- [x] `private` blob caching
+- [x] Wire into `server/main.ts` (startup in `start()`, no top-level `await`) and `server/devApp.ts`, with the new env vars and startup log line. `settingsFromEnv()` in `server/auth.ts` reads the env once into `AccessSettings { publicUrl, trustedOrigins, trustProxy }`, which goes to `createAuth` and to `createApp`'s `access` option (LAN mode by default). `allowedOrigins()` is shared by BetterAuth's `trustedOrigins` and Couloir's Origin check; `describeAccess()` makes the log line.
+- [x] Tests: a cross-origin POST to `/api/auth/sign-in/username` and to a data route is 403; a forged `x-couloir-client-ip` is ignored (with the stub, and with real BetterAuth through `createApp`)
+- [x] Update `server/app.test.ts`, `server/httpProvider.test.ts` and `server/toolchain.test.ts` to pass a stub auth (`server/testAuth.ts`); add the 401, open-route and gated-route tests
+
+Until 23.5 lands, the app itself can't sign in: under `npm run dev` the library answers 401.
 
 ### 23.4 User commands in the CLI
 

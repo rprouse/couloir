@@ -46,6 +46,60 @@ export interface AppAuth {
   handler(request: Request): Promise<Response>
 }
 
+/** How the server is reached: read once from the environment by settingsFromEnv. */
+export interface AccessSettings {
+  /** PUBLIC_URL's origin, or null on a LAN-only server. */
+  publicUrl: string | null
+  /** TRUSTED_ORIGINS, each normalized to an origin. */
+  trustedOrigins: string[]
+  /** TRUST_PROXY=1: take the client IP from the rightmost X-Forwarded-For entry. */
+  trustProxy: boolean
+}
+
+function originOf(value: string, name: string): string {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw new Error(`${name} must be a full address like https://couloir.example.com (got ${value})`)
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error(`${name} must start with https:// or http:// (got ${value})`)
+  return url.origin
+}
+
+/** PUBLIC_URL, TRUSTED_ORIGINS and TRUST_PROXY. Throws on an address it can't parse. */
+export function settingsFromEnv(env: Record<string, string | undefined>): AccessSettings {
+  const publicUrl = env.PUBLIC_URL?.trim() ? originOf(env.PUBLIC_URL.trim(), 'PUBLIC_URL') : null
+  const trustedOrigins = (env.TRUSTED_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => originOf(s, 'TRUSTED_ORIGINS'))
+  const trustProxy = ['1', 'true', 'yes'].includes((env.TRUST_PROXY ?? '').trim().toLowerCase())
+  return { publicUrl, trustedOrigins, trustProxy }
+}
+
+/**
+ * The origins allowed to send non-GET requests: PUBLIC_URL and TRUSTED_ORIGINS,
+ * or, with no PUBLIC_URL, also the request's own origin. BetterAuth's
+ * trustedOrigins and Couloir's own Origin check (server/app.ts) both use this.
+ */
+export function allowedOrigins(settings: Pick<AccessSettings, 'publicUrl' | 'trustedOrigins'>, requestUrl: string | undefined): string[] {
+  const origins = [...settings.trustedOrigins]
+  if (settings.publicUrl) origins.push(new URL(settings.publicUrl).origin)
+  else if (requestUrl) origins.push(new URL(requestUrl).origin)
+  return origins
+}
+
+/** One line for the startup log saying which mode sign-in is in. */
+export function describeAccess(settings: AccessSettings): string {
+  const mode = settings.publicUrl
+    ? `${settings.publicUrl}${settings.publicUrl.startsWith('https:') ? ' (secure cookies)' : ' (not https: cookies are not Secure)'}`
+    : 'LAN mode (no PUBLIC_URL)'
+  const extra = settings.trustedOrigins.length ? `, also trusting ${settings.trustedOrigins.join(', ')}` : ''
+  return `auth: ${mode}${extra}${settings.trustProxy ? ', client IP from X-Forwarded-For' : ''}`
+}
+
 export interface AuthOptions {
   dataDir: string
   secret: string
@@ -70,12 +124,7 @@ function buildAuth(db: InstanceType<typeof DatabaseSync>, opts: AuthOptions) {
     secret: opts.secret,
     ...(opts.publicUrl ? { baseURL: opts.publicUrl } : {}),
     basePath: '/api/auth',
-    trustedOrigins: (request) => {
-      const origins = [...opts.trustedOrigins]
-      if (opts.publicUrl) origins.push(new URL(opts.publicUrl).origin)
-      else if (request) origins.push(new URL(request.url).origin)
-      return origins
-    },
+    trustedOrigins: (request) => allowedOrigins(opts, request?.url),
     telemetry: { enabled: false },
     emailAndPassword: {
       enabled: true,

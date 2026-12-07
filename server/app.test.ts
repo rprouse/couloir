@@ -10,6 +10,8 @@ import type { StorageProvider } from '../src/storage/interface'
 import { SCHEMA_VERSION } from '../src/storage/migrations'
 import type { Photo } from '../src/types'
 import { createApp } from './app'
+import { CLIENT_IP_HEADER } from './auth'
+import { stubAuth } from './testAuth'
 
 let storage: InMemoryStorageProvider
 let app: ReturnType<typeof createApp>
@@ -17,7 +19,7 @@ let app: ReturnType<typeof createApp>
 beforeEach(async () => {
   storage = new InMemoryStorageProvider()
   await storage.init()
-  app = createApp({ storage, config: { maptilerKey: 'test-key' } })
+  app = createApp({ storage, config: { maptilerKey: 'test-key' }, auth: stubAuth() })
 })
 
 function put(path: string, body: unknown) {
@@ -49,7 +51,7 @@ describe('meta endpoints', () => {
 
   it('serves the configured Maptiler key, or null', async () => {
     expect(await (await app.request('/api/config')).json()).toEqual({ maptilerKey: 'test-key' })
-    const keyless = createApp({ storage, config: { maptilerKey: null } })
+    const keyless = createApp({ storage, config: { maptilerKey: null }, auth: stubAuth() })
     expect(await (await keyless.request('/api/config')).json()).toEqual({ maptilerKey: null })
   })
 
@@ -166,7 +168,7 @@ describe('request guards', () => {
     const failing = { getRoutes: () => Promise.reject(new Error('disk on fire')) } as unknown as StorageProvider
     const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
     try {
-      const res = await createApp({ storage: failing, config: { maptilerKey: null } }).request('/api/routes')
+      const res = await createApp({ storage: failing, config: { maptilerKey: null }, auth: stubAuth() }).request('/api/routes')
       expect(res.status).toBe(500)
       expect(await errorOf(res)).toBe('disk on fire')
       expect(String(stderr.mock.calls[0][0])).toMatch(/GET \/api\/routes: .*disk on fire/)
@@ -188,7 +190,7 @@ describe('photos', () => {
     const full = await app.request('/api/photos/photo-1/full')
     expect(full.status).toBe(200)
     expect(full.headers.get('Content-Type')).toBe('image/jpeg')
-    expect(full.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable')
+    expect(full.headers.get('Cache-Control')).toBe('private, max-age=31536000, immutable')
     expect(await full.text()).toBe('full-bytes')
     expect(await (await app.request('/api/photos/photo-1/thumb')).text()).toBe('thumb-bytes')
   })
@@ -315,7 +317,7 @@ describe('static site', () => {
     await writeFile(join(dist, 'index.html'), '<!doctype html><title>Couloir</title>')
     await writeFile(join(dist, 'assets', 'index-abc123.js'), 'console.log(1)')
     await writeFile(join(dist, 'sw.js'), 'self.skipWaiting()')
-    site = createApp({ storage, config: { maptilerKey: null }, staticDir: dist })
+    site = createApp({ storage, config: { maptilerKey: null }, auth: stubAuth(), staticDir: dist })
   })
 
   afterEach(async () => {
@@ -365,5 +367,165 @@ describe('static site', () => {
     } finally {
       await rm(join(dist, '..', 'couloir-secret.txt'), { force: true })
     }
+  })
+})
+
+describe('sign-in and access', () => {
+  const signedOut = () => createApp({ storage, config: { maptilerKey: 'test-key' }, auth: stubAuth(null) })
+
+  it('refuses every library route without a session', async () => {
+    const closed = signedOut()
+    const requests: [string, string][] = [
+      ['GET', '/api/config'],
+      ['GET', '/api/routes'], ['GET', '/api/routes/r1'], ['PUT', '/api/routes/r1'], ['DELETE', '/api/routes/r1'],
+      ['GET', '/api/routes/by-hash/h'],
+      ['GET', '/api/tracks'], ['PUT', '/api/tracks/t1'],
+      ['GET', '/api/waypoints'], ['DELETE', '/api/waypoints/w1'],
+      ['GET', '/api/photos'], ['GET', '/api/photos/p1/full'], ['GET', '/api/photos/p1/thumb'], ['PATCH', '/api/photos/p1'],
+      ['GET', '/api/tags'], ['PUT', '/api/entity-tags/route/r1'],
+      ['GET', '/api/folders'], ['PUT', '/api/hidden/route'],
+      ['GET', '/api/ates-areas'], ['PUT', '/api/ates-areas/a1'],
+      ['GET', '/api/nope'],
+    ]
+    for (const [method, path] of requests) {
+      const res = await closed.request(path, { method })
+      expect(res.status, `${method} ${path}`).toBe(401)
+      expect(await errorOf(res)).toBe('sign in required')
+    }
+  })
+
+  it('answers with the library once signed in', async () => {
+    const auth = stubAuth(null)
+    const gated = createApp({ storage, config: { maptilerKey: 'test-key' }, auth })
+    expect((await gated.request('/api/tags')).status).toBe(401)
+    auth.user = { id: 'u1', username: 'rob', name: 'Rob' }
+    expect((await gated.request('/api/tags')).status).toBe(200)
+    expect(await (await gated.request('/api/config')).json()).toEqual({ maptilerKey: 'test-key' })
+  })
+
+  it('leaves the healthcheck open', async () => {
+    expect((await signedOut().request('/api/health')).status).toBe(200)
+  })
+
+  it('hands /api/auth/* to the auth handler without a session', async () => {
+    const auth = stubAuth(null)
+    const open = createApp({ storage, config: { maptilerKey: null }, auth })
+    const res = await open.request('/api/auth/sign-in/username', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'rob', password: 'pw' }),
+    })
+    expect(await res.json()).toEqual({ handledBy: 'auth' })
+    expect(auth.handled).toHaveLength(1)
+    expect(await auth.handled[0].json()).toEqual({ username: 'rob', password: 'pw' })
+    expect((await open.request('/api/auth/get-session')).status).toBe(200)
+    expect(auth.handled).toHaveLength(2)
+  })
+
+  it('serves the app shell without a session', async () => {
+    const dist = await mkdtemp(join(tmpdir(), 'couloir-dist-'))
+    try {
+      await writeFile(join(dist, 'index.html'), '<!doctype html><title>Couloir</title>')
+      const site = createApp({ storage, config: { maptilerKey: null }, auth: stubAuth(null), staticDir: dist })
+      expect((await site.request('/')).status).toBe(200)
+      expect((await site.request('/routes/r1')).status).toBe(200)
+    } finally {
+      await rm(dist, { recursive: true, force: true })
+    }
+  })
+
+  describe('origin check', () => {
+    const tag = buildTag({ id: 't1' })
+    const putTag = (target: ReturnType<typeof createApp>, headers: Record<string, string>) =>
+      target.request('http://couloir.lan/api/tags/t1', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify(tag),
+      })
+
+    it('refuses a cross-origin sign-in and a cross-origin write', async () => {
+      const auth = stubAuth()
+      const site = createApp({ storage, config: { maptilerKey: null }, auth })
+      const signIn = await site.request('/api/auth/sign-in/username', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+        body: '{}',
+      })
+      expect(signIn.status).toBe(403)
+      expect(await errorOf(signIn)).toBe('cross-origin request refused')
+      expect(auth.handled).toHaveLength(0)
+
+      const write = await putTag(site, { Origin: 'https://evil.example' })
+      expect(write.status).toBe(403)
+      expect(await storage.getTags()).toEqual([])
+    })
+
+    it('in LAN mode, accepts the request\'s own origin', async () => {
+      const site = createApp({ storage, config: { maptilerKey: null }, auth: stubAuth() })
+      expect((await putTag(site, { Origin: 'http://couloir.lan' })).status).toBe(204)
+      expect((await putTag(site, { Origin: 'http://couloir.lan:8080' })).status).toBe(403)
+      expect((await putTag(site, { Origin: 'null' })).status).toBe(403)
+    })
+
+    it('with PUBLIC_URL, accepts only it and TRUSTED_ORIGINS', async () => {
+      const site = createApp({
+        storage,
+        config: { maptilerKey: null },
+        auth: stubAuth(),
+        access: { publicUrl: 'https://couloir.example.com', trustedOrigins: ['https://unraid.tail1.ts.net'], trustProxy: false },
+      })
+      expect((await putTag(site, { Origin: 'https://couloir.example.com' })).status).toBe(204)
+      expect((await putTag(site, { Origin: 'https://unraid.tail1.ts.net' })).status).toBe(204)
+      // The address the request came in on isn't enough once PUBLIC_URL is set.
+      expect((await putTag(site, { Origin: 'http://couloir.lan' })).status).toBe(403)
+    })
+
+    it('without Origin, refuses Sec-Fetch-Site cross-site and passes requests with neither', async () => {
+      const site = createApp({ storage, config: { maptilerKey: null }, auth: stubAuth() })
+      expect((await putTag(site, { 'Sec-Fetch-Site': 'cross-site' })).status).toBe(403)
+      expect((await putTag(site, { 'Sec-Fetch-Site': 'same-origin' })).status).toBe(204)
+      expect((await putTag(site, {})).status).toBe(204)
+    })
+
+    it('doesn\'t check reads', async () => {
+      const site = createApp({ storage, config: { maptilerKey: null }, auth: stubAuth() })
+      expect((await site.request('/api/tags', { headers: { Origin: 'https://evil.example' } })).status).toBe(200)
+    })
+  })
+
+  describe('client IP for the sign-in rate limit', () => {
+    const socket = (remoteAddress: string) => ({ incoming: { socket: { remoteAddress } } })
+
+    async function ipSeenByAuth(trustProxy: boolean, headers: Record<string, string>, env?: unknown): Promise<string | null> {
+      const auth = stubAuth(null)
+      const site = createApp({
+        storage,
+        config: { maptilerKey: null },
+        auth,
+        access: { publicUrl: null, trustedOrigins: [], trustProxy },
+      })
+      await site.request('/api/auth/sign-in/username', { method: 'POST', headers, body: '{}' }, env)
+      return auth.handled[0].headers.get(CLIENT_IP_HEADER)
+    }
+
+    it('replaces a forged header with the socket address', async () => {
+      expect(await ipSeenByAuth(false, { [CLIENT_IP_HEADER]: '10.9.9.9' }, socket('192.0.2.7'))).toBe('192.0.2.7')
+    })
+
+    it('ignores X-Forwarded-For unless TRUST_PROXY is set', async () => {
+      const xff = { 'X-Forwarded-For': '10.0.0.1' }
+      expect(await ipSeenByAuth(false, xff, socket('192.0.2.7'))).toBe('192.0.2.7')
+    })
+
+    it('with TRUST_PROXY, takes the rightmost X-Forwarded-For entry', async () => {
+      const xff = { 'X-Forwarded-For': '10.0.0.1, 198.51.100.4', [CLIENT_IP_HEADER]: '10.9.9.9' }
+      expect(await ipSeenByAuth(true, xff, socket('172.17.0.1'))).toBe('198.51.100.4')
+      // No header from the proxy: fall back to the socket.
+      expect(await ipSeenByAuth(true, {}, socket('172.17.0.1'))).toBe('172.17.0.1')
+    })
+
+    it('shares one bucket when there is no address at all', async () => {
+      expect(await ipSeenByAuth(false, { [CLIENT_IP_HEADER]: '10.9.9.9' })).toBe('unknown')
+    })
   })
 })

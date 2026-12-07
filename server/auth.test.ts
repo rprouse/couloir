@@ -3,7 +3,12 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { getMigrations } from 'better-auth/db/migration'
-import { AccountError, CLIENT_IP_HEADER, createAccount, createAuth, loadSecret, type AuthOptions, type CouloirAuth } from './auth'
+import { InMemoryStorageProvider } from '../src/storage/memory'
+import { createApp } from './app'
+import {
+  AccountError, CLIENT_IP_HEADER, createAccount, createAuth, describeAccess, loadSecret, settingsFromEnv,
+  type AuthOptions, type CouloirAuth,
+} from './auth'
 
 const ORIGIN = 'https://couloir.test'
 const PASSWORD = 'correct horse battery'
@@ -203,5 +208,79 @@ describe('loadSecret', () => {
   it('uses an existing auth-secret file as is', async () => {
     await writeFile(join(dir, 'auth-secret'), 'kept-from-before\n')
     expect(await loadSecret(dir, {})).toBe('kept-from-before')
+  })
+})
+
+describe('settingsFromEnv', () => {
+  it('defaults to LAN mode', () => {
+    expect(settingsFromEnv({})).toEqual({ publicUrl: null, trustedOrigins: [], trustProxy: false })
+    expect(describeAccess(settingsFromEnv({}))).toBe('auth: LAN mode (no PUBLIC_URL)')
+  })
+
+  it('normalizes PUBLIC_URL and TRUSTED_ORIGINS to origins', () => {
+    const settings = settingsFromEnv({
+      PUBLIC_URL: ' https://Couloir.Example.com/ ',
+      TRUSTED_ORIGINS: 'https://unraid.tail1.ts.net, http://unraid:8080/,',
+      TRUST_PROXY: '1',
+    })
+    expect(settings).toEqual({
+      publicUrl: 'https://couloir.example.com',
+      trustedOrigins: ['https://unraid.tail1.ts.net', 'http://unraid:8080'],
+      trustProxy: true,
+    })
+    expect(describeAccess(settings)).toBe(
+      'auth: https://couloir.example.com (secure cookies), also trusting https://unraid.tail1.ts.net, ' +
+      'http://unraid:8080, client IP from X-Forwarded-For',
+    )
+  })
+
+  it('refuses an address it can\'t parse', () => {
+    expect(() => settingsFromEnv({ PUBLIC_URL: 'couloir.example.com' })).toThrow(/PUBLIC_URL must be a full address/)
+    expect(() => settingsFromEnv({ TRUSTED_ORIGINS: 'ftp://x' })).toThrow(/TRUSTED_ORIGINS must start with/)
+  })
+
+  it('treats anything but 1/true/yes as no proxy', () => {
+    expect(settingsFromEnv({ TRUST_PROXY: '0' }).trustProxy).toBe(false)
+    expect(settingsFromEnv({ TRUST_PROXY: 'TRUE' }).trustProxy).toBe(true)
+  })
+})
+
+describe('through createApp', () => {
+  const access = { publicUrl: ORIGIN, trustedOrigins: [], trustProxy: false }
+  const socket = (remoteAddress: string) => ({ incoming: { socket: { remoteAddress } } })
+
+  async function appWithAccount() {
+    const a = await setup()
+    await createAccount(a.auth, { username: 'rob', password: PASSWORD })
+    const storage = new InMemoryStorageProvider()
+    await storage.init()
+    return createApp({ storage, config: { maptilerKey: null }, auth: a.appAuth, access })
+  }
+
+  function signInVia(app: Awaited<ReturnType<typeof appWithAccount>>, password: string, headers: Record<string, string> = {}, env?: unknown) {
+    return app.request(`${ORIGIN}/api/auth/sign-in/username`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: ORIGIN, ...headers },
+      body: JSON.stringify({ username: 'rob', password }),
+    }, env)
+  }
+
+  it('signs in and opens the library with the cookie', async () => {
+    const app = await appWithAccount()
+    expect((await app.request(`${ORIGIN}/api/tags`)).status).toBe(401)
+    const res = await signInVia(app, PASSWORD, {}, socket('192.0.2.1'))
+    expect(res.status).toBe(200)
+    const tags = await app.request(`${ORIGIN}/api/tags`, { headers: { cookie: cookieFrom(res) } })
+    expect(tags.status).toBe(200)
+  })
+
+  it('rate-limits by the socket address, whatever IP header the client forges', async () => {
+    const app = await appWithAccount()
+    const statuses: number[] = []
+    for (let i = 0; i < 6; i++) {
+      const res = await signInVia(app, 'wrong password!', { [CLIENT_IP_HEADER]: `10.0.0.${i}`, 'x-forwarded-for': `10.1.0.${i}` }, socket('192.0.2.9'))
+      statuses.push(res.status)
+    }
+    expect(statuses).toEqual([401, 401, 401, 401, 401, 429])
   })
 })
