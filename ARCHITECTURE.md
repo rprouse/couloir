@@ -18,6 +18,7 @@
 | Map renderer | MapLibre GL JS | Open source, Maptiler-compatible, excellent 3D terrain support |
 | Terrain & tiles | Maptiler | RGB terrain tiles, satellite, topo, and winter basemaps |
 | Server | Node 26 + [Hono](https://hono.dev) (`@hono/node-server`) | Small, TypeScript-first, Web-standard `Request`/`Response`; serves the SPA and `/api` from one process |
+| Sign-in | [BetterAuth](https://www.better-auth.com) (server only), username plugin | Sessions, password hashing and rate limiting done carefully, on the same `node:sqlite`, in its own `auth.db`; the browser talks to its HTTP endpoints with plain `fetch` |
 | Database | SQLite via Node's built-in `node:sqlite` | No native module to compile, no dependency; WAL mode; one file on the volume |
 | Photo storage | Plain JPEG files on the server's data volume | Immutable per id, so they're cached forever by browsers and backed up with the volume |
 | Deployment | Docker image on GHCR, built by GitHub Actions; Unraid template | One container, one port, one data directory |
@@ -83,6 +84,7 @@ couloir/
 │   │   ├── folders.ts         # Folders: create, rename, switch, show only, move, remove; resolveImportFolderId
 │   │   ├── routeDraw.ts       # Drawing/reshaping a route line: session, undo/redo, DEM elevations, save
 │   │   ├── conditions.ts      # Conditions for the open route: points, day, loads, cache
+│   │   ├── auth.ts            # Sign-in state: check, signIn, signOut, markSignedOut (401)
 │   │   └── ui.ts              # Panel state, placement state, layer toggles, etc.
 │   ├── icons/
 │   │   ├── waypointIcons.ts   # Waypoint icon catalogue, swatches, style resolution, marker image ids
@@ -127,6 +129,7 @@ couloir/
 │   │   ├── SettingsPanel/     # API key, map defaults, ATES areas, export/import, tags
 │   │   └── SearchPanel/       # Global search
 │   ├── features/
+│   │   ├── auth/              # Sign-in: authApi (fetch to /api/auth), AuthGate, SignInScreen, library load/reset
 │   │   ├── routes/            # Route import, form, list
 │   │   ├── tracks/            # Track import, form, list
 │   │   ├── waypoints/         # Waypoint creation, form
@@ -265,19 +268,22 @@ One Node process serves the built SPA and the API (`server/main.ts`, bundled by 
 
 ```
 DATA_DIR (/data in Docker)
-├── couloir.db             SQLite, WAL mode, foreign keys on
+├── couloir.db             the library: SQLite, WAL mode, foreign keys on
+├── auth.db                accounts and sessions: SQLite, owned by BetterAuth's own schema
+├── auth-secret            session-signing key (mode 0600), unless BETTER_AUTH_SECRET is set
 ├── photos/{id}.jpg        full-size photo
 ├── photos/{id}_thumb.jpg  thumbnail
-└── backups/couloir-YYYYMMDD.db   daily snapshots
+└── backups/               daily snapshots: couloir-YYYYMMDD.db, auth-YYYYMMDD.db
 ```
 
 ### API
 
-One route per `StorageProvider` method. Writes return `204`; missing entities and blobs `404 { error }`; bad input `400 { error }`; anything else `500 { error }`, logged to stderr.
+One route per `StorageProvider` method, plus BetterAuth's endpoints under `/api/auth/`. Everything except `/api/health` and `/api/auth/*` needs a session (`401 { error: 'sign in required' }`; see "Sign-in" below). Writes return `204`; missing entities and blobs `404 { error }`; bad input `400 { error }`; anything else `500 { error }`, logged to stderr.
 
 | Method | Path | |
 |---|---|---|
-| GET | `/api/health` | `{ ok, schemaVersion }` |
+| GET | `/api/health` | `{ ok, schemaVersion }`. No session needed (Docker's healthcheck) |
+| GET / POST | `/api/auth/*` | BetterAuth: `get-session`, `sign-in/username`, `sign-out`, … No session needed; its own rules apply |
 | GET | `/api/config` | `{ maptilerKey }` from `MAPTILER_KEY`, or null |
 | GET / PUT / DELETE | `/api/routes[/:id]`, `/api/tracks[/:id]`, `/api/waypoints[/:id]` | list / read / upsert / delete |
 | GET | `/api/routes/by-hash/:hash`, `/api/tracks/by-hash/:hash` | duplicate detection |
@@ -293,10 +299,10 @@ One route per `StorageProvider` method. Writes return `204`; missing entities an
 There is deliberately no route for bulk restore or for downloading the database: those act on the whole library and are server commands.
 
 - **IDs** must match `^[A-Za-z0-9_-]{1,64}$` before they reach storage, since they become file names; the backend also refuses any blob path that resolves outside `DATA_DIR`. A `PUT` body's `id` must match the URL.
-- **Caching**: photo JPEGs are immutable per id (`Cache-Control: immutable`). Hashed `/assets/*` bundles are immutable; `index.html`, `sw.js` and the manifest are `no-cache`. Extension-less paths fall back to `index.html`.
+- **Caching**: photo JPEGs are immutable per id (`Cache-Control: private, max-age=31536000, immutable`): `private` so a CDN or tunnel in front never hands one person's photo to another. Hashed `/assets/*` bundles are immutable; `index.html`, `sw.js` and the manifest are `no-cache`. Extension-less paths fall back to `index.html`.
 - **Concurrency**: one SQLite connection serves every request, so `NodeSqlBackend.tx()` is synchronous from `BEGIN` to `COMMIT`: an `await` inside it would let another request's statements join the transaction. Writes are last-write-wins.
 - **`node:sqlite` is loaded through `createRequire`** (`server/sqlite.ts`). Vitest 2's module runner strips the `node:` prefix from every builtin except `node:test`, so `import 'node:sqlite'` fails under test. Import `DatabaseSync` from `./sqlite`, never from `node:sqlite`.
-- **Shutdown**: on SIGTERM/SIGINT the server stops accepting connections, waits for in-flight requests and any running snapshot (up to 5 s), then closes the database, which checkpoints the WAL.
+- **Shutdown**: on SIGTERM/SIGINT the server stops accepting connections, waits for in-flight requests and any running snapshot (up to 5 s), then closes both databases, which checkpoints their WALs.
 
 ### Backups
 
@@ -318,7 +324,20 @@ Neither entry may use top-level `await`: the bundle inlines BetterAuth's dynamic
 
 Browsers only provide some APIs in secure contexts (HTTPS or localhost), and on a LAN address like `http://unraid:8080` they are missing. The app works there anyway: `newId()` builds UUIDs from `getRandomValues` when `crypto.randomUUID` is absent, `sha256Hex` falls back to a pure-JS SHA-256 when `crypto.subtle` is absent (identical digests), and service-worker registration failure is ignored (the app just can't be installed). Any new use of a secure-context-only API needs the same treatment. HTTPS options (Tailscale, reverse proxy) are in `docs/DEPLOY.md`.
 
-There is no authentication. The server is meant for a home network or tailnet only.
+### Sign-in
+
+Every `/api` request needs a session except `/api/health` and BetterAuth's own `/api/auth/*`. The app shell (`index.html`, JS, CSS, icons) is public: it holds no data and must load before it can show the sign-in screen.
+
+- **`server/auth.ts`** builds BetterAuth on its own `DatabaseSync` (`DATA_DIR/auth.db`, from `server/sqlite.ts`) and migrates it at startup with `getMigrations()`, never through `src/storage/migrations`. Username and password sign-in (the `username` plugin), no public sign-up (`disableSignUp`), sessions of 60 days renewed daily, no cookie cache (ending a session takes effect at once), telemetry off. Accounts are made only by the CLI (`createAccount`, through BetterAuth's internal adapter and password hasher). BetterAuth needs an email per user, so a placeholder `<username>@users.couloir.invalid` stands in.
+- **`createApp({ storage, config, auth, access })`** takes `auth: AppAuth` (`getUser(headers)`, `handler(request)`), not BetterAuth itself, so route tests pass `stubAuth()` (`server/testAuth.ts`); `server/auth.test.ts` runs the real thing. `auth` is required: no setting turns sign-in off. Middleware order on `/api/*`:
+  1. **Origin check.** A non-GET request whose `Origin` isn't trusted gets `403 { error: 'cross-origin request refused' }`. With no `Origin`, `Sec-Fetch-Site: cross-site` is refused; requests with neither header (curl) pass. Needed because BetterAuth's username sign-in skips its own CSRF check.
+  2. **`/api/auth/*` → BetterAuth**, after the server replaces `x-couloir-client-ip` with the client's address: the socket's, or with `TRUST_PROXY` the rightmost `X-Forwarded-For` entry (`unknown` if there's none). BetterAuth rate-limits by that header only (sign-in: 5 a minute per address), so a client can't fake its way around the limit.
+  3. **Guard.** `auth.getUser()`, then `401` or `c.set('user', user)` (typed by `AppEnv`), for Phase 24's per-user queries.
+- **Access settings** (`settingsFromEnv()`): `PUBLIC_URL` (the one public https address: trusted origin, BetterAuth's `baseURL`, Secure cookies), `TRUSTED_ORIGINS`, `TRUST_PROXY`. Without `PUBLIC_URL` (LAN mode) the request's own host is trusted over http or https, since behind `tailscale serve` or an HTTPS proxy the server sees http while the browser's `Origin` says https. `allowedOrigins()` feeds both the origin check and BetterAuth's `trustedOrigins`. The startup log says which mode is in effect (`describeAccess()`).
+- **Secret**: `BETTER_AUTH_SECRET`, else `DATA_DIR/auth-secret`, generated once (`loadSecret()`), so sessions survive restarts and image updates.
+- **Browser**: `src/features/auth/authApi.ts` calls the endpoints with `fetch` (no `better-auth/client` in the bundle). `useAuthStore` (`checking` | `signedIn` | `signedOut` | `unreachable`) and `AuthGate`, which wraps `<App />` in `main.tsx`, show the loading, sign-in or unreachable screen until signed in. `check()` and `signIn()` call `loadLibrary()` (the server's Maptiler key, then every store's load); `signOut()` and any `401` (`HttpStorageProvider`'s `onUnauthorized` → `markSignedOut()`) call `resetLibrary()`, which empties the library stores and closes what's open, so the next person on that browser never sees the last one's library. Settings → Account shows the username and **Sign out**.
+
+With one account, every signed-in request is the owner. Data rows still carry `user_id = 'local'`; Phase 24 gives each user a private library (ATES areas stay shared).
 
 ---
 
@@ -749,7 +768,7 @@ Enable from DevTools: `localStorage.setItem('couloir_debug', '1')` (then reload)
 
 Intentionally not implemented yet; each has a clear path:
 
-- **Authentication and multiple users.** Every entity row already has `user_id` (`'local'` today). The planned route is forward-auth in front of the container (Authelia, Authentik or Tailscale identity) passing a `Remote-User` header, with the server filtering by `user_id`. The server would never handle passwords.
+- **Private libraries per user (Phase 24).** Sign-in is in place (see "Sign-in" under Server). Every entity row already has `user_id` (`'local'` today); Phase 24 moves the rows to the first real user's id and filters every query by the session's user (`c.get('user')`). ATES areas stay shared.
 - **Stale-write detection.** Writes are last-write-wins. If two computers editing the same item becomes a real problem, the client sends the `updated_at` it loaded and the server answers `409` when the row has moved on.
 - **Offline use in the field.** The app is online-only. Options, cheapest first: a read-only cache of `/api` GETs and map tiles in the service worker; or local-first storage with two-way sync to the server, which would need `deleted_at` tombstones (one `ALTER TABLE` per entity table plus `WHERE deleted_at IS NULL` on list queries) and per-device sync cursors.
 
@@ -761,7 +780,7 @@ The schema is prepared in the cheap ways (`user_id`, client-generated UUIDs, ISO
 
 - `vite-plugin-pwa` (dev dependency) in `generateSW` mode, configured in `vite.config.ts`. `registerType: 'autoUpdate'`: a new build's service worker activates on the next visit.
 - Workbox precaches everything the build emits that matches `**/*.{js,css,html,svg,png,webmanifest}`: `index.html`, the main JS/CSS chunks, the icons and the manifest. `maximumFileSizeToCacheInBytes` is raised to 4 MB because the ~2 MB main chunk (mostly MapLibre) is at Workbox's 2 MB default, which would silently drop it. MapLibre's worker is its own ~0.5 MB file (`maplibre-gl-worker-*.js`), precached the same way. `navigateFallback: '/index.html'`, with `navigateFallbackDenylist: [/^\/api\//]` so the shell never answers for the API.
-- Neither `/api` data nor map tiles are cached, so the cached shell can start offline but has no data until the server is reachable (see "Deferred items").
+- Neither `/api` data nor map tiles are cached, so the cached shell can start offline but has no data until the server is reachable (see "Deferred items"). The shell is public; everything under `/api` but health and sign-in needs a session, and the service worker never answers for it.
 - The service worker exists only in production builds: `devOptions.enabled` is false, and `src/main.tsx` registers it via a dynamic `import('virtual:pwa-register')` behind `import.meta.env.PROD`, so the dev server and Vitest never see it. Registration fails on plain-HTTP origins and that failure is ignored.
 - The plugin emits `manifest.webmanifest` (name/short_name "Couloir", `display: standalone`, theme and background `#0e1014`) and injects the `<link rel="manifest">` into `index.html`.
 - Icons live in `public/icons/`. `icon.svg` is the hand-written source (full-bleed so it doubles as maskable). `icon-192.png`, `icon-512.png` (also the maskable entry) and `apple-touch-icon.png` (180 px) are rendered once from it and committed; no icon tooling is in the repo.

@@ -6,7 +6,7 @@ Couloir is a personal backcountry ski route library. It is a map-centric web app
 
 The core workflow it supports: scout terrain from across the valley with binoculars and a camera, tag photos to exact map locations, overlay planned routes and recorded tracks on 3D terrain, and annotate key features with waypoints. Over time Couloir becomes an intimate, personal atlas of known terrain.
 
-The application is single-user and self-hosted: one small server (a Docker container on a home server) holds the library and serves the app, so it can be used from any computer on the home network or tailnet without the data living in one browser. The architecture leaves room for multi-user access and offline field use without requiring a rewrite.
+The application is self-hosted: one small server (a Docker container on a home server) holds the library and serves the app, so it can be used from any computer or phone without the data living in one browser. Using it needs an account, made on the server, so it can be reached from the internet as well as the home network or tailnet. Each account will get its own private library (Phase 24); the architecture also leaves room for offline field use without requiring a rewrite.
 
 ---
 
@@ -154,7 +154,7 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 
 The following are explicitly out of scope for the MVP but should not be architecturally prevented:
 
-- Multi-user access or sharing
+- Sharing between users (each will have a private library from Phase 24, but nothing is shared except ATES areas)
 - Collaborative editing
 - Real-time GPS tracking in the app
 - Turn-by-turn navigation
@@ -174,7 +174,7 @@ The following are explicitly out of scope for the MVP but should not be architec
 
 ## Future Considerations
 
-- Multi-user with per-user route libraries and optional sharing (forward-auth in front of the server; every row already carries `user_id`)
+- ~~Multi-user~~: sign-in is Phase 23, per-user route libraries Phase 24 (every row already carries `user_id`). Optional sharing between users stays a later idea
 - Offline use in the field: cache library data and map tiles for areas without signal
 - Direction arrow / bearing cone on photo pins (from the stored `bearing`)
 - PWA install over HTTPS (Tailscale or a reverse proxy; see `docs/DEPLOY.md`)

@@ -304,13 +304,15 @@ Finding: LAN mode as first built (the request's exact origin) refused sign-in be
 
 ### 23.8 Docs
 
-- [ ] `AGENTS.md`:
-  - [ ] replace "Do not expose the server to the internet: it has no authentication" with the new rule: every `/api` route except health and `/api/auth/*` needs a session; never add an unauthenticated data route; expose only over HTTPS with `PUBLIC_URL` set
-  - [ ] add a Server convention for `AppAuth` and `c.get('user')`, and that bulk restore and database download are CLI-only, never API routes
-  - [ ] update the commands list (`npm run cli`)
-- [ ] `ARCHITECTURE.md`: tech stack row (BetterAuth); Server section (auth, `auth.db`, the guard, env vars, the CLI); Project Structure; PWA note (the shell is public, `/api` is not)
-- [ ] `DATA-MODEL.md`: note that accounts live in `auth.db`, owned by BetterAuth, and that `user_id` is still `'local'` until Phase 24
-- [ ] `TASKS.md`: backlog line "Multi-user support with auth (forward-auth `Remote-User` header …)" → Phases 23–24
+- [x] `AGENTS.md`:
+  - [x] replace "Do not expose the server to the internet: it has no authentication" with the new rule: every `/api` route except health and `/api/auth/*` needs a session; never add an unauthenticated data route; expose only over HTTPS with `PUBLIC_URL` set
+  - [x] add a Server convention for `AppAuth` and `c.get('user')`, and that bulk restore and database download are CLI-only, never API routes
+  - [x] update the commands list (`npm run cli`)
+- [x] `ARCHITECTURE.md`: tech stack row (BetterAuth); Server section (auth, `auth.db`, the guard, env vars, the CLI); Project Structure; PWA note (the shell is public, `/api` is not)
+- [x] `DATA-MODEL.md`: note that accounts live in `auth.db`, owned by BetterAuth, and that `user_id` is still `'local'` until Phase 24
+- [x] `TASKS.md`: backlog line "Multi-user support with auth (forward-auth `Remote-User` header …)" → Phases 23–24
+
+Also updated: README (account step in the quick start and dev setup, sign-in in the stack and settings) and SPEC.md (no longer single-user or LAN-only; Phase 24 in Future Considerations). AGENTS.md gains Server conventions for the client IP header and for no top-level `await`, and the `AGENTS.md` client convention for `loadLibrary` / `resetLibrary` landed with 23.5.
 
 ### 23.9 Browser QA (user)
 
@@ -324,4 +326,7 @@ Rob checks these in the browser. Playwright can't run on this machine.
 - [ ] PWA install works from the HTTPS URL
 - [ ] Force a 401 (run `cli.js user reset-password` while signed in) → the next action shows the sign-in screen
 - [ ] Six quick wrong passwords → "Too many attempts"
+- [ ] Over `tailscale serve` with **Public URL** empty: sign-in works (confirms it passes the original `Host`; if refused, adding the `ts.net` address to `TRUSTED_ORIGINS` must fix it, as DEPLOY.md says)
+- [ ] The phone's password manager offers to save the login, and fills it next time
+- [ ] The sign-in screen looks right on the phone and on desktop
 - [ ] `curl https://…/api/routes` with no cookie → 401; `curl …/api/health` → 200; `curl -X POST …/api/import` with a session → 404

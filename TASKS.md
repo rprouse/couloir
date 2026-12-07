@@ -225,7 +225,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 23.5 Client sign-in
 - [x] 23.6 Backups include `auth.db`
 - [x] 23.7 Deployment
-- [ ] 23.8 Docs
+- [x] 23.8 Docs
 - [ ] 23.9 Browser QA (user)
 
 ---
@@ -1113,7 +1113,7 @@ These are confirmed future features, not part of the MVP:
 - Offline use in the field: cache library data (`/api` GETs) and map tiles (Workbox), or local-first sync if editing offline matters
 - ~~Cloud sync via PowerSync or ElectricSQL~~ → superseded by Phase 8 (self-hosted server)
 - ~~Photo blob sync to S3 / MinIO~~ → superseded by Phase 8 (photos as files on the server)
-- Multi-user support with auth (forward-auth `Remote-User` header + filtering by `user_id`)
+- ~~Multi-user support with auth (forward-auth `Remote-User` header + filtering by `user_id`)~~ → Phase 23 (sign-in on BetterAuth) and Phase 24 (private libraries)
 - Stale-write detection: `409` when another computer changed the item since it was loaded
 - Capacitor wrapper for native iOS/Android
 - Waypoint import from GPX `<wpt>` elements

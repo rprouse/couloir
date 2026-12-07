@@ -4,7 +4,7 @@ This file is read automatically by Claude Code at the start of every session.
 
 ## What This Project Is
 
-Couloir is a personal backcountry ski route library. A map-centric web application for managing GPX routes, recorded tracks, terrain waypoints, and geolocated recon photographs. Built with React + Vite + TypeScript + MapLibre GL JS + Maptiler, backed by a small self-hosted Node server (Hono + SQLite via `node:sqlite`, photos as files) that runs as one Docker container on Unraid. See `docs/DEPLOY.md` for deployment.
+Couloir is a personal backcountry ski route library. A map-centric web application for managing GPX routes, recorded tracks, terrain waypoints, and geolocated recon photographs. Built with React + Vite + TypeScript + MapLibre GL JS + Maptiler, backed by a small self-hosted Node server (Hono + SQLite via `node:sqlite`, photos as files, sign-in on BetterAuth) that runs as one Docker container on Unraid. See `docs/DEPLOY.md` for deployment.
 
 ## Always Read First
 
@@ -21,7 +21,7 @@ npm run dev        # Vite dev server with the API mounted in it; data in ./data 
 npm test           # Vitest run (jsdom by default; server tests opt into the node env)
 npm run typecheck  # tsc for the browser (tsconfig.json) and the server (server/tsconfig.json)
 npm run build      # Typecheck + SPA build (dist/) + server bundle (dist-server/main.js)
-npm start          # Run the production server on :8080 (PORT, DATA_DIR, MAPTILER_KEY, BACKUP_KEEP)
+npm start          # Run the production server on :8080 (PORT, DATA_DIR, MAPTILER_KEY, BACKUP_KEEP, PUBLIC_URL, TRUSTED_ORIGINS, TRUST_PROXY)
 npm run cli -- user add <name>|backup|restore <zip>   # Server command line (dist-server/cli.js in the container)
 docker build -t couloir:local .   # The image CI publishes to ghcr.io/rprouse/couloir
 ```
@@ -70,6 +70,9 @@ On Node 25+, Node's built-in `localStorage` shadows jsdom's and breaks every tes
 - Validate any id before it reaches a file path (`server/app.ts` does this for every route).
 - Schema changes are new numbered files in `src/storage/migrations/`, plus a bump to `SCHEMA_VERSION`. Never edit an applied migration.
 - Log server errors with `logError()` (`server/log.ts`, stderr = container log).
+- Sign-in lives in `server/auth.ts` (BetterAuth on its own `DATA_DIR/auth.db`, migrated by BetterAuth, never by `src/storage/migrations`). `createApp` takes `auth: AppAuth`, never the BetterAuth instance; route tests pass `stubAuth()` (`server/testAuth.ts`). The signed-in user is `c.get('user')` (typed by `AppEnv`); Phase 24's per-user queries start from it. Read `PUBLIC_URL`, `TRUSTED_ORIGINS` and `TRUST_PROXY` only through `settingsFromEnv()`, and trusted origins only through `allowedOrigins()`.
+- The client IP BetterAuth rate-limits by comes only from the server (`x-couloir-client-ip`, set in `server/app.ts` after stripping any copy the client sent). Never point BetterAuth at a header the client controls.
+- Server entries (`main.ts`, `cliMain.ts`) never use top-level `await`: the bundle inlines BetterAuth's dynamic imports after the entry code. Keep `@opentelemetry/api` external in `vite.server.config.ts`.
 
 ## Current Phase
 
@@ -101,4 +104,5 @@ If no plan exists yet for the current phase, write one (`superpowers:writing-pla
 - Do not use `any` in TypeScript types for entity data.
 - Do not add dependencies without flagging it for review first.
 - Do not modify the StorageProvider or ImportableStorage interface without updating every implementation (`SqlStorageProvider`, `HttpStorageProvider` plus its `/api` route in `server/app.ts`, `InMemoryStorageProvider`), the contract suites (`storageContract()`, `importContract()`), ARCHITECTURE.md, and this document.
-- Do not expose the server to the internet: it has no authentication.
+- Do not add an `/api` route that skips the session guard, or answers before it. Only `/api/health` and BetterAuth's `/api/auth/*` are open.
+- Do not expose the server to the internet except over HTTPS with `PUBLIC_URL` set (and `TRUST_PROXY=1` behind a proxy). See `docs/DEPLOY.md`.
