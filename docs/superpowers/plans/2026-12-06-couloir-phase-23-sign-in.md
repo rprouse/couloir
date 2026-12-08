@@ -318,15 +318,17 @@ Also updated: README (account step in the quick start and dev setup, sign-in in 
 
 Rob checks these in the browser. Playwright can't run on this machine.
 
-- [ ] Dev: signed out → sign-in screen; wrong password message; sign in → library loads
-- [ ] Reload stays signed in; sign out → sign-in screen, library gone
-- [ ] Settings → Backup shows only **Export backup…**; an export still downloads a complete ZIP
-- [ ] `cli.js restore` of that ZIP into a fresh data folder, then reload → the library is back, photos included
-- [ ] Production container behind HTTPS with `PUBLIC_URL` set: sign in from the phone over mobile data; photos load; add a waypoint and a photo
-- [ ] PWA install works from the HTTPS URL
-- [ ] Force a 401 (run `cli.js user reset-password` while signed in) → the next action shows the sign-in screen
-- [ ] Six quick wrong passwords → "Too many attempts"
-- [ ] Over `tailscale serve` with **Public URL** empty: sign-in works (confirms it passes the original `Host`; if refused, adding the `ts.net` address to `TRUSTED_ORIGINS` must fix it, as DEPLOY.md says)
-- [ ] The phone's password manager offers to save the login, and fills it next time
-- [ ] The sign-in screen looks right on the phone and on desktop
-- [ ] `curl https://…/api/routes` with no cookie → 401; `curl …/api/health` → 200; `curl -X POST …/api/import` with a session → 404
+Checked by Rob on 2026-12-07; the production account is `rob` (usernames can't contain `@`, so the email went in with `--email`).
+
+- [x] Dev: signed out → sign-in screen; wrong password message; sign in → library loads
+- [x] Reload stays signed in; sign out → sign-in screen, library gone
+- [x] Settings → Backup shows only **Export backup…**; an export still downloads a complete ZIP
+- [x] `cli.js restore` of that ZIP into a fresh data folder, then reload → the library is back, photos included
+- [x] Production container behind HTTPS with `PUBLIC_URL` set: sign in from the phone over mobile data; photos load; add a waypoint and a photo
+- [x] PWA install works from the HTTPS URL
+- [x] Force a 401 (run `cli.js user reset-password` while signed in) → the next action shows the sign-in screen
+- [x] Six quick wrong passwords → "Too many attempts"
+- [x] Over `tailscale serve` with **Public URL** empty: sign-in works (confirms it passes the original `Host`; if refused, adding the `ts.net` address to `TRUSTED_ORIGINS` must fix it, as DEPLOY.md says)
+- [x] The phone's password manager offers to save the login, and fills it next time
+- [x] The sign-in screen looks right on the phone and on desktop
+- [x] `curl https://…/api/routes` with no cookie → 401; `curl …/api/health` → 200; `curl -X POST …/api/import` with a session → 404
