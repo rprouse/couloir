@@ -155,6 +155,7 @@ export const Popup = vi.fn().mockImplementation((opts?: Record<string, unknown>)
 
 export const NavigationControl = vi.fn().mockImplementation(() => ({}))
 export const ScaleControl = vi.fn().mockImplementation(() => ({}))
+export const AttributionControl = vi.fn().mockImplementation(() => ({}))
 export const __mocks__ = { MockMap, MockMarker, MockPopup }
 
 export const Map = vi.fn().mockImplementation(() => new MockMap())

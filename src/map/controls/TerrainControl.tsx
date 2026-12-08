@@ -21,8 +21,8 @@ const OVERLAY_OPTIONS: ReadonlyArray<{ id: TerrainOverlay | null; label: string 
 ]
 
 // Rendered into a MapLibre bottom-right control slot rather than positioned
-// over the map: MapLibre stacks bottom controls above the attribution, so the
-// box clears it however tall the attribution grows.
+// over the map, so it keeps MapLibre's control margins and clears the mobile
+// tab bar with the other bottom controls.
 export function TerrainControl() {
   const map = useMap()
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -30,7 +30,7 @@ export function TerrainControl() {
   useEffect(() => {
     if (!map) return
     const el = document.createElement('div')
-    el.className = `maplibregl-ctrl ${styles.slot}`
+    el.className = 'maplibregl-ctrl'
     const control: maplibregl.IControl = {
       onAdd: () => el,
       onRemove: () => el.remove(),

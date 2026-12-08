@@ -45,6 +45,16 @@ describe('MapView', () => {
     expect(args.pitch).toBe(45)
   })
 
+  it('keeps the data credits on the map as a compact control in the bottom left', () => {
+    useSettingsStore.setState({ maptilerKey: 'KEY' })
+    render(<MapView />)
+    expect(MapMock.mock.calls[0][0].attributionControl).toBe(false)
+    expect(maplibre.AttributionControl).toHaveBeenCalledWith({ compact: true })
+    const map = MapMock.mock.results[0].value as { addControl: ReturnType<typeof vi.fn> }
+    const attribution = vi.mocked(maplibre.AttributionControl).mock.results.at(-1)?.value
+    expect(map.addControl).toHaveBeenCalledWith(attribution, 'bottom-left')
+  })
+
   it('says so when the browser has no WebGL 2', () => {
     MapMock.mockImplementationOnce(() => {
       throw new maplibre.GPUInitializationError({}, null)
