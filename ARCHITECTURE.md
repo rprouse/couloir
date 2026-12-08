@@ -567,10 +567,10 @@ Phase 20 (issue #31). The route and track detail views show which aspects and el
 
 ## Terrain at a Point
 
-Phase 22 (issue #37). Tapping empty map shows the terrain at that point: ground elevation, slope angle (in its `SLOPE_BANDS` colour), aspect (compass point and bearing, in the aspect overlay's sector colour, "Flat" under 3°), and the coordinates with a copy button (`copyText()`). Nothing is stored.
+Phase 22 (issue #37). Clicking empty map, or a long press with a finger, shows the terrain at that point: ground elevation, slope angle (in its `SLOPE_BANDS` colour), aspect (compass point and bearing, in the aspect overlay's sector colour, "Flat" under 3°), and the coordinates with a copy button (`copyText()`). Nothing is stored.
 
 - **Reading** (`src/features/terrainPoint/terrainAtPoint.ts`): `readTerrainAt()` reads one 3×3 stencil through `getDemSampler()` (`stencilPoints` + `stencilTerrain`, the same as the slope along a line), so it works with 3D terrain off and matches the line's profile at that spot. `null` means no DEM data. `demCellSizeM()` gives the z12 cell width at that latitude for the note "From a ~25 m elevation grid: short steep rolls read gentler."
-- **Popup** (`src/map/layers/MapClickPopup.tsx`, mounted in `MapView`): the one map-wide `click` handler for popups, so two can't stack. It does nothing in placement mode (waypoint, photo, route drawing and editing) and stands aside when a route, track, waypoint or photo was hit, whose own handlers open the entity. It shows an ATES feature's popup (see ATES Ratings) or else the readout. The readout is React (`TerrainAtPointReadout` → `TerrainReadout`) mounted with `createRoot` into the popup's DOM node. The popup's `close` event (× button, the next click, unmount) unmounts it, deferred a microtask because the cleanup runs during React's commit, and unmounting aborts the read in flight. States: "Reading terrain…", the values, "No elevation data here.", or "Couldn't read the terrain here.". Popup styling is shared in `MapPopup.module.css`.
+- **Popup** (`src/map/layers/MapClickPopup.tsx`, mounted in `MapView`): the one map-wide `click` handler for popups, so two can't stack. It does nothing in placement mode (waypoint, photo, route drawing and editing) and stands aside when a route, track, waypoint or photo was hit, whose own handlers open the entity. It shows an ATES feature's popup (see ATES Ratings) or else the readout. With a finger the readout needs a long press (`LONG_PRESS_MS`, cancelled by a pan past 10 px or a second finger), so it doesn't open on every tap; a tap still opens an ATES feature's popup and closes the open popup. A click is treated as a finger's when its `pointerType` is `touch` or it follows a touch within 800 ms, and the click after a long press is swallowed. Popups are made with `closeOnClick: false`, since this handler does the closing and MapLibre's would close what a long press just opened. The readout is React (`TerrainAtPointReadout` → `TerrainReadout`) mounted with `createRoot` into the popup's DOM node. The popup's `close` event (× button, the next click, unmount) unmounts it, deferred a microtask because the cleanup runs during React's commit, and unmounting aborts the read in flight. States: "Reading terrain…", the values, "No elevation data here.", or "Couldn't read the terrain here.". Popup styling is shared in `MapPopup.module.css`.
 
 ### Duplicate detection
 
@@ -689,7 +689,7 @@ Click handlers:
 - Route / track / waypoint click → `openEntity(type, id)`.
 - Individual photo thumbnail click → `openEntity('photo', id)`.
 - Photo cluster click → ease the map to the cluster's expansion zoom (`getClusterExpansionZoom`), so the cluster splits naturally.
-- Any other click (outside placement mode) → `MapClickPopup`: an ATES point of interest, decision point or access route popup, or else the terrain readout, with the ATES zone's rating when one is under the point (see Terrain at a Point).
+- Any other click (outside placement mode) → `MapClickPopup`: an ATES point of interest, decision point or access route popup, or else the terrain readout (a long press with a finger), with the ATES zone's rating when one is under the point (see Terrain at a Point).
 
 ---
 
