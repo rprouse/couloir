@@ -640,8 +640,11 @@ MapLibre GL JS 6 is ESM-only with no default export: import it as `import * as m
 Each data type is a self-contained MapLibre layer component that subscribes to its Zustand slice. Layers add their own sources and layers to the map on mount and remove them on unmount.
 
 ```
-RoutesLayer    → source: 'routes-source'    → layer: 'routes-line'
-TracksLayer    → source: 'tracks-source'    → layer: 'tracks-line'
+RoutesLayer    → source: 'routes-source'    → layers: 'routes-glow', 'routes-line', 'routes-hit'
+TracksLayer    → source: 'tracks-source'    → layers: 'tracks-line', 'tracks-hit'
+                 ('*-hit' is an invisible, wider line that takes clicks: 28 px for a
+                 coarse pointer, 12 px for a mouse (lineHitWidth()). A waypoint or photo
+                 under the tap wins over the line (pointEntityAt()).)
 WaypointsLayer → source: 'waypoints-source' → layer: 'waypoints-symbols'
 
 TerrainOverlayLayer (one per overlay)
