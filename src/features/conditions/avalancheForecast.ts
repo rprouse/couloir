@@ -23,7 +23,14 @@ export const DANGER_LEVELS: Record<string, { level: number; label: string; color
   extreme: { level: 5, label: 'Extreme', color: '#1A1A1A', text: '#ffffff' },
 }
 
-const COMPASS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
+export const COMPASS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
+
+// The likelihood scale of the Conceptual Model of Avalanche Hazard, least
+// likely first. A problem's likelihood is a range of indexes into it.
+export const LIKELIHOOD_SCALE = ['Unlikely', 'Possible', 'Likely', 'Very likely', 'Certain']
+
+// Destructive size runs 1 to 5, in half sizes.
+export const SIZE_SCALE = [1, 2, 3, 4, 5]
 
 export interface DangerRating {
   // 'low' … 'extreme', or whatever else the bulletin says (e.g. 'norating').
@@ -40,12 +47,18 @@ export interface DangerDay {
 
 export interface AvalancheProblem {
   type: string
-  elevations: string[]
+  // The forecaster's discussion of the problem, as plain text.
+  comment: string
+  // In ELEVATION_BANDS order.
+  elevations: ElevationBand[]
   // Upper-case compass points in clockwise order from north, e.g. ['N', 'NE'].
   aspects: string[]
+  // Readable wording, e.g. 'Possible to likely'.
   likelihood: string | null
-  sizeMin: string | null
-  sizeMax: string | null
+  // Indexes into LIKELIHOOD_SCALE, when the wording is on the scale.
+  likelihoodRange: { min: number; max: number } | null
+  sizeMin: number | null
+  sizeMax: number | null
 }
 
 export interface AvalancheForecast {
@@ -141,6 +154,52 @@ function parseDay(raw: unknown, timeZone: string): DangerDay | null {
   return { dayKey, ratings }
 }
 
+const BAND_NAMES: Record<string, ElevationBand> = {
+  alp: 'alp',
+  alpine: 'alp',
+  tln: 'tln',
+  treeline: 'tln',
+  btl: 'btl',
+  'below treeline': 'btl',
+}
+
+function parseElevations(raw: unknown): ElevationBand[] {
+  const bands = new Set(
+    arr(raw).map((e) => {
+      const key = (str(obj(e)?.value) ?? display(e) ?? '').toLowerCase().trim()
+      return BAND_NAMES[key] ?? BAND_NAMES[(display(e) ?? '').toLowerCase().trim()]
+    }),
+  )
+  return ELEVATION_BANDS.map((b) => b.id).filter((id) => bands.has(id))
+}
+
+// The API sends a likelihood such as 'likely_possible' or 'Very Likely'.
+// 'unlikely' and 'very likely' come first so 'likely' doesn't match inside them.
+const LIKELIHOOD_WORDS = /very[\s_-]*likely|unlikely|possible|likely|certain/g
+const LIKELIHOOD_INDEX: Record<string, number> = { unlikely: 0, possible: 1, likely: 2, verylikely: 3, certain: 4 }
+
+export function parseLikelihood(raw: unknown): {
+  label: string | null
+  range: AvalancheProblem['likelihoodRange']
+} {
+  const text = str(obj(raw)?.value) ?? display(raw)
+  if (!text) return { label: null, range: null }
+  const indexes = (text.toLowerCase().match(LIKELIHOOD_WORDS) ?? []).map(
+    (w) => LIKELIHOOD_INDEX[w.replace(/[\s_-]/g, '')],
+  )
+  if (indexes.length === 0) return { label: display(raw) ?? text, range: null }
+  const min = Math.min(...indexes)
+  const max = Math.max(...indexes)
+  const lo = LIKELIHOOD_SCALE[min]
+  const label = min === max ? lo : `${lo} to ${LIKELIHOOD_SCALE[max].toLowerCase()}`
+  return { label, range: { min, max } }
+}
+
+function parseSize(raw: unknown): number | null {
+  const n = typeof raw === 'number' ? raw : Number(str(raw) ?? NaN)
+  return Number.isFinite(n) && n >= 1 && n <= 5 ? n : null
+}
+
 function parseProblem(raw: unknown): AvalancheProblem | null {
   const p = obj(raw)
   const type = display(p?.type)
@@ -152,15 +211,18 @@ function parseProblem(raw: unknown): AvalancheProblem | null {
       .filter((a): a is string => a !== undefined),
   )
   const size = obj(data?.expectedSize)
+  const likelihood = parseLikelihood(data?.likelihood)
+  const sizeMin = parseSize(size?.min)
+  const sizeMax = parseSize(size?.max)
   return {
     type,
-    elevations: arr(data?.elevations)
-      .map(display)
-      .filter((e): e is string => e !== null),
+    comment: htmlToText(p.comment),
+    elevations: parseElevations(data?.elevations),
     aspects: COMPASS.filter((c) => aspectValues.has(c)).map((c) => c.toUpperCase()),
-    likelihood: display(data?.likelihood),
-    sizeMin: str(size?.min),
-    sizeMax: str(size?.max),
+    likelihood: likelihood.label,
+    likelihoodRange: likelihood.range,
+    sizeMin: sizeMin ?? sizeMax,
+    sizeMax: sizeMax ?? sizeMin,
   }
 }
 

@@ -1,5 +1,6 @@
 import {
   avalancheForecastUrl,
+  parseLikelihood,
   dayKeyInZone,
   fetchAvalancheForecast,
   htmlToText,
@@ -37,7 +38,7 @@ function product(overrides: Record<string, unknown> = {}, report: Record<string,
       problems: [
         {
           type: { value: 'windslab', display: 'Wind Slab' },
-          comment: '<p>Ignored.</p>',
+          comment: '<p>Wind-loaded <b>slopes</b>.</p><p>Second line.</p>',
           data: {
             elevations: [{ value: 'alp', display: 'Alpine' }, { value: 'tln', display: 'Treeline' }],
             aspects: [{ value: 'nw' }, { value: 'n' }, { value: 'e' }],
@@ -100,6 +101,30 @@ describe('dayKeyInZone', () => {
   })
 })
 
+describe('parseLikelihood', () => {
+  it('reads a range in either order', () => {
+    expect(parseLikelihood({ value: 'likely_possible' })).toEqual({
+      label: 'Possible to likely',
+      range: { min: 1, max: 2 },
+    })
+    expect(parseLikelihood({ value: 'unlikely_possible', display: 'Unlikely - Possible' })).toEqual({
+      label: 'Unlikely to possible',
+      range: { min: 0, max: 1 },
+    })
+  })
+
+  it('tells very likely and unlikely from likely', () => {
+    expect(parseLikelihood({ value: 'very_likely' }).range).toEqual({ min: 3, max: 3 })
+    expect(parseLikelihood({ display: 'Very Likely - Certain' }).range).toEqual({ min: 3, max: 4 })
+    expect(parseLikelihood({ value: 'unlikely' }).range).toEqual({ min: 0, max: 0 })
+  })
+
+  it('keeps wording that is off the scale', () => {
+    expect(parseLikelihood({ value: 'odd', display: 'Odd' })).toEqual({ label: 'Odd', range: null })
+    expect(parseLikelihood(null)).toEqual({ label: null, range: null })
+  })
+})
+
 describe('parseAvalancheForecast', () => {
   it('reads the bulletin', () => {
     const f = parseAvalancheForecast(product())!
@@ -124,13 +149,24 @@ describe('parseAvalancheForecast', () => {
     expect(f.problems).toEqual([
       {
         type: 'Wind Slab',
-        elevations: ['Alpine', 'Treeline'],
+        comment: 'Wind-loaded slopes.\nSecond line.',
+        elevations: ['alp', 'tln'],
         aspects: ['N', 'E', 'NW'],
         likelihood: 'Possible',
-        sizeMin: '1.0',
-        sizeMax: '2.0',
+        likelihoodRange: { min: 1, max: 1 },
+        sizeMin: 1,
+        sizeMax: 2,
       },
     ])
+  })
+
+  it('reads elevations by name when the value is missing', () => {
+    const f = parseAvalancheForecast(
+      product({}, {
+        problems: [{ type: { display: 'Persistent Slab' }, data: { elevations: [{ display: 'Below Treeline' }, { value: 'alp' }] } }],
+      }),
+    )!
+    expect(f.problems[0]).toMatchObject({ elevations: ['alp', 'btl'], likelihood: null, sizeMin: null })
   })
 
   it('is null where no forecast region covers the point', () => {

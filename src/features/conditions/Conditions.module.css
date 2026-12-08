@@ -125,22 +125,135 @@
   font-weight: normal;
 }
 
-.problems,
 .advice {
   margin: 0;
   padding-left: var(--space-lg);
   font-size: 13px;
 }
 
-.problems li,
 .advice li {
   margin-bottom: var(--space-xs);
 }
 
-.problemDetail {
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.problemComment {
+  margin: 0;
+  font-size: 13px;
+}
+
+.problemGraphic {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  padding: var(--space-sm);
+  background: var(--color-bg-2);
+  border-radius: var(--radius-sm);
+}
+
+.graphicTitle {
+  margin: 0 0 var(--space-xs);
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-dim);
+}
+
+.rose {
   display: block;
+  width: 160px;
+  height: auto;
+}
+
+.roseOn,
+.roseOff {
+  stroke: var(--color-text-dim);
+  stroke-width: 0.6;
+  stroke-opacity: 0.6;
+}
+
+.roseOn {
+  fill: var(--color-accent-cool);
+}
+
+.roseOff {
+  fill: var(--color-bg-1);
+}
+
+.roseCompass {
+  font-size: 11px;
+  fill: var(--color-text);
+}
+
+.roseLeader circle {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 0.8;
+}
+
+.roseLeader line {
+  stroke: var(--color-text-dim);
+  stroke-width: 0.8;
+}
+
+.roseLeader text {
+  font-size: 10px;
+  fill: var(--color-text);
+}
+
+.scales {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 110px;
+}
+
+.scale {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: 12px;
   color: var(--color-text-dim);
+}
+
+.scale li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 18px;
+}
+
+.scaleRail {
+  align-self: stretch;
+  width: 6px;
+  /* The scale's thin spine; a step on the range fills it. */
+  background: linear-gradient(var(--color-border), var(--color-border)) center / 1px 100% no-repeat;
+}
+
+.scaleOn {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.scaleOn .scaleRail {
+  background: var(--color-accent-cool);
 }
 
 .chart {
