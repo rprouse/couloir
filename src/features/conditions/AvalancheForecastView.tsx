@@ -6,6 +6,7 @@ import {
   type AvalancheForecast,
   type DangerRating,
 } from './avalancheForecast'
+import { AvalancheProblemView } from './AvalancheProblemView'
 import { longDayLabel } from './conditionsDays'
 import styles from './Conditions.module.css'
 
@@ -89,19 +90,7 @@ export function AvalancheForecastView({ state, dayKey }: Props): JSX.Element {
       {forecast.problems.length > 0 && (
         <ul className={styles.problems} aria-label="Avalanche problems">
           {forecast.problems.map((p, i) => (
-            <li key={i}>
-              <strong>{p.type}</strong>
-              <span className={styles.problemDetail}>
-                {[
-                  p.elevations.join(', '),
-                  p.aspects.join(' '),
-                  p.likelihood,
-                  p.sizeMin && p.sizeMax ? `size ${Number(p.sizeMin)}–${Number(p.sizeMax)}` : null,
-                ]
-                  .filter((part) => part)
-                  .join(' · ')}
-              </span>
-            </li>
+            <AvalancheProblemView key={i} problem={p} />
           ))}
         </ul>
       )}

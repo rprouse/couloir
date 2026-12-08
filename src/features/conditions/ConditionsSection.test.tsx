@@ -61,10 +61,11 @@ const avalancheJson = {
     problems: [
       {
         type: { display: 'Wind Slab' },
+        comment: '<p>Wind-loaded slopes <img src=x onerror="window.__pwned=2">remain touchy.</p>',
         data: {
           elevations: [{ display: 'Alpine' }],
           aspects: [{ value: 'n' }, { value: 'ne' }],
-          likelihood: { display: 'Possible' },
+          likelihood: { value: 'likely_possible' },
           expectedSize: { min: '1.0', max: '2.0' },
         },
       },
@@ -101,7 +102,10 @@ describe('ConditionsSection', () => {
     expect(within(table).getByText('3 - Considerable')).toBeInTheDocument()
     expect(within(table).getByText('1 - Low')).toBeInTheDocument()
     expect(within(avy).getByText('Wind Slab')).toBeInTheDocument()
-    expect(within(avy).getByText('Alpine · N NE · Possible · size 1–2')).toBeInTheDocument()
+    expect(within(avy).getByText('Wind-loaded slopes remain touchy.')).toBeInTheDocument()
+    expect(within(avy).getByRole('img', { name: 'Location: Alpine · N NE' })).toBeInTheDocument()
+    expect(within(avy).getByRole('list', { name: 'Likelihood: Possible to likely' })).toBeInTheDocument()
+    expect(within(avy).getByRole('list', { name: 'Size: 1 to 2' })).toBeInTheDocument()
     expect(within(avy).getByText('Avoid cross-loaded features.')).toBeInTheDocument()
     expect(within(avy).getByRole('link', { name: 'Full forecast' })).toHaveAttribute(
       'href',
