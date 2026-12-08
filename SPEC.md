@@ -43,7 +43,7 @@ A geolocated photograph for recon photography: photos taken from across the vall
 - Aspect overlay: eight compass-direction colours on slopes of 12° and steeper, with a compass-rose legend. One overlay (slope or aspect) shows at a time; opacity is set in Settings
 - Freezing level overlay: terrain above the modelled freezing level (below 0 °C) in blue and below it in orange, split at the freezing level for the map centre from Environment Canada's GEM model via Open-Meteo (free, no key). Refetched as the map moves; a slider steps through the next 72 hours. One of the terrain overlays, so it replaces slope or aspect
 - ATES terrain ratings: Avalanche Canada's per-area ATES zones (Simple, Challenging, Complex, …), imported from the KMZ files its Trip Planner offers. Coverage is only the areas the user has imported. A separate switch, so ATES can sit on top of slope or aspect, with a class legend and the caveat that ATES rates terrain exposure, not current avalanche danger. Clicking a zone shows its class and definition with the terrain readout. Credited to Avalanche Canada on the map
-- Terrain at a point: tap empty map to read the ground elevation, slope angle (in its slope-band colour) and aspect there, plus the coordinates with a copy button. Read from the elevation grid, so it works with 3D terrain off. The popup notes the grid's resolution (about 25 m), since short steep rolls read gentler than they are. Not while placing a waypoint or photo or drawing a route
+- Terrain at a point: click empty map (long-press with a finger, so an ordinary tap doesn't open it) to read the ground elevation, slope angle (in its slope-band colour) and aspect there, plus the coordinates with a copy button. Read from the elevation grid, so it works with 3D terrain off. The popup notes the grid's resolution (about 25 m), since short steep rolls read gentler than they are. Not while placing a waypoint or photo or drawing a route
 - Basemap switcher: Satellite, Satellite Hybrid (labelled), Outdoor/Topo, Winter
 - Compass and zoom controls
 - Current location indicator (when available)
@@ -78,7 +78,7 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 - Display on map as styled polyline
 - Click route on map to open detail panel
 - Detail panel: name, description, distance, elevation gain/loss, ATES rating, technical difficulty, tags
-- Elevation profile chart in detail panel, shaded by the slope of the terrain under the line (the slope overlay's bands), with the angle on hover and a summary such as "1.2 km at 30°+ · max 38°". "Colour line by slope on the map" draws the open line in the same colours.
+- Elevation profile chart in detail panel, shaded by the slope of the terrain under the line (the slope overlay's bands), with the angle on hover and a summary such as "1.2 km at 30°+ · max 38°". "Colour line by slope on the map" draws the open line in the same colours, and keeps it coloured after the panel is closed (the panel covers most of a phone screen) until another route or track is opened.
 - Aspect and elevation summary in the detail panel: a rose of eight aspects by three elevation bands (alpine in the centre, treeline, below treeline), each cell shaded by its share of the line's terrain at 12°+, with a line such as "1.2 km on slopes 12°+ · 40% NE · 25% N · 1,820–2,310 m". Read it against the aspect/elevation rose in an avalanche bulletin. The treeline elevations are a setting (default 1,900–2,300 m).
 - Edit metadata (name, description, color, tags, ATES, technical difficulty)
 - Delete route

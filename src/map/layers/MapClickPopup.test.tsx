@@ -5,7 +5,7 @@ import { setMap } from '../../hooks/useMap'
 import { useUiStore } from '../../store/ui'
 import { setDemSampler } from '../dem'
 import type { DemSampler } from '../dem/demSampler'
-import { MapClickPopup } from './MapClickPopup'
+import { LONG_PRESS_MS, MapClickPopup } from './MapClickPopup'
 import { ATES_FILL_LAYER_ID, ROUTES_LINE_LAYER_ID } from './layerStyles'
 
 type MockPopup = InstanceType<typeof __mocks__.MockPopup>
@@ -205,5 +205,93 @@ describe('MapClickPopup', () => {
     expect(popupAt(1).remove).toHaveBeenCalled()
     expect(map.off).toHaveBeenCalledWith('click', expect.any(Function))
     await settle()
+  })
+
+  describe('with a finger', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    const lngLat = { lng: -116, lat: 49.5 }
+    const touch = (event: string, point = { x: 1, y: 2 }, fingers = 1) =>
+      act(() => map.emit(event, { point, lngLat, originalEvent: { touches: Array.from({ length: fingers }) } }))
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+    // A tap: the finger goes down and up, and the browser follows with a click.
+    const tap = () => {
+      touch('touchstart')
+      touch('touchend')
+      click(lngLat)
+    }
+
+    it('does not read the terrain on a tap', () => {
+      render(<MapClickPopup />)
+      tap()
+      wait(LONG_PRESS_MS)
+      expect(Popup).not.toHaveBeenCalled()
+    })
+
+    it('ignores a click the browser marks as touch', () => {
+      render(<MapClickPopup />)
+      act(() => map.emit('click', { point: { x: 1, y: 2 }, lngLat, originalEvent: { pointerType: 'touch' } }))
+      expect(Popup).not.toHaveBeenCalled()
+    })
+
+    it('reads the terrain on a long press, and the lifting finger leaves it open', () => {
+      render(<MapClickPopup />)
+      touch('touchstart')
+      wait(LONG_PRESS_MS - 1)
+      expect(Popup).not.toHaveBeenCalled()
+      wait(1)
+      expect(Popup).toHaveBeenCalledTimes(1)
+      expect(popupAt(0).content?.textContent).toContain('Reading terrain…')
+      touch('touchend')
+      click(lngLat)
+      expect(popupAt(0).remove).not.toHaveBeenCalled()
+    })
+
+    it('opens popups that the click handler alone closes', () => {
+      render(<MapClickPopup />)
+      touch('touchstart')
+      wait(LONG_PRESS_MS)
+      expect(vi.mocked(Popup).mock.calls[0][0]).toMatchObject({ closeOnClick: false })
+    })
+
+    it('closes the open popup on the next tap', () => {
+      render(<MapClickPopup />)
+      touch('touchstart')
+      wait(LONG_PRESS_MS)
+      touch('touchend')
+      click(lngLat)
+      tap()
+      expect(popupAt(0).remove).toHaveBeenCalled()
+      expect(Popup).toHaveBeenCalledTimes(1)
+    })
+
+    it('cancels the press when the finger pans or a second finger lands', () => {
+      render(<MapClickPopup />)
+      touch('touchstart')
+      touch('touchmove', { x: 1, y: 20 })
+      wait(LONG_PRESS_MS)
+      touch('touchend')
+      touch('touchstart')
+      touch('touchstart', { x: 1, y: 2 }, 2)
+      wait(LONG_PRESS_MS)
+      expect(Popup).not.toHaveBeenCalled()
+    })
+
+    it('tolerates a small wobble', () => {
+      render(<MapClickPopup />)
+      touch('touchstart')
+      touch('touchmove', { x: 4, y: 5 })
+      wait(LONG_PRESS_MS)
+      expect(Popup).toHaveBeenCalledTimes(1)
+    })
+
+    it('still opens an ATES feature popup on a tap', () => {
+      hitsFor([], [zone, decision])
+      render(<MapClickPopup />)
+      tap()
+      expect(Popup).toHaveBeenCalledTimes(1)
+      expect(popupAt(0).content?.textContent).toContain('Decision point')
+    })
   })
 })

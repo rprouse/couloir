@@ -19,6 +19,9 @@
   --color-hud-active: rgba(14, 16, 20, 0.6);
   --color-crosshair: rgba(255, 255, 255, 0.75);
   --color-crosshair-halo: rgba(0, 0, 0, 0.8);
+  /* Map scale ruler: black ink with a light halo so it reads on dark imagery. */
+  --color-scale-ink: #000000;
+  --color-scale-halo: rgba(255, 255, 255, 0.85);
   /* The user's GPS position. */
   --color-location: #2563eb;
   --color-location-halo: rgba(37, 99, 235, 0.5);

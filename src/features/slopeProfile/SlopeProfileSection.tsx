@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import type { LineStringZ } from '../../types'
 import { ElevationProfile } from '../../components/ElevationProfile/ElevationProfile'
 import { useSlopeProfileStore } from '../../store/slopeProfile'
+import { useUiStore } from '../../store/ui'
 import { SLOPE_BANDS } from '../../map/slope/slopeBands'
 import { formatDistanceKm } from '../../utils/format'
 import { STEEP_SLOPE_DEG, summarizeSlope } from './slopeProfile'
@@ -31,8 +32,18 @@ export function SlopeProfileSection({ entityId, geojson }: Props): JSX.Element {
   useEffect(() => {
     if (canSample) void load(entityId, geojson)
   }, [load, entityId, geojson, canSample])
-  // Off the map and out of memory when the panel closes or changes line.
-  useEffect(() => () => clear(), [clear, entityId])
+  // Out of memory when the panel changes line or switches to something else.
+  // Closing the panel with the line coloured leaves it on the map (the panel
+  // covers most of a phone screen), until another line opens; SlopeLineLayer
+  // drops it if the line is deleted, hidden or changed meanwhile.
+  useEffect(
+    () => () => {
+      const closed = useUiStore.getState().panel.mode === 'idle'
+      if (closed && useSlopeProfileStore.getState().colorLine) return
+      clear()
+    },
+    [clear, entityId],
+  )
 
   const current = loadedId === entityId && loadedGeojson === geojson
   const ready = current && status === 'ready'

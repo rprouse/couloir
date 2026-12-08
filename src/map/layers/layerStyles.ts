@@ -16,9 +16,17 @@ export const TRACK_LINE_DASH: [number, number] = [0, 2]
 export const ROUTES_SOURCE_ID = 'routes-source'
 export const ROUTES_GLOW_LAYER_ID = 'routes-glow'
 export const ROUTES_LINE_LAYER_ID = 'routes-line'
+export const ROUTES_HIT_LAYER_ID = 'routes-hit'
 
 export const TRACKS_SOURCE_ID = 'tracks-source'
 export const TRACKS_LINE_LAYER_ID = 'tracks-line'
+export const TRACKS_HIT_LAYER_ID = 'tracks-hit'
+
+// Routes and tracks draw 2px wide, too thin to tap. Each also gets an
+// invisible, wider line that takes the clicks: wide for a finger, narrower
+// for a mouse so the pointer cursor doesn't show far from the line.
+export const LINE_HIT_WIDTH_TOUCH = 28
+export const LINE_HIT_WIDTH_MOUSE = 12
 
 // Time calculator (Phase 14): a GPX file loaded into the calculator but not in
 // the library, and the leg under the pointer, coloured by grade. Literal hex
@@ -164,7 +172,9 @@ export const COULOIR_OVERLAY_LAYER_IDS: readonly string[] = [
   ...ATES_LAYER_IDS,
   ROUTES_GLOW_LAYER_ID,
   ROUTES_LINE_LAYER_ID,
+  ROUTES_HIT_LAYER_ID,
   TRACKS_LINE_LAYER_ID,
+  TRACKS_HIT_LAYER_ID,
   MUNTER_LINE_LAYER_ID,
   MUNTER_HIGHLIGHT_LAYER_ID,
   SLOPE_LINE_CASING_LAYER_ID,

@@ -8,11 +8,13 @@ import { useFoldersStore } from '../../store/folders'
 import { hiddenFolderIds, selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { buildTracksGeoJson } from './tracksLayerData'
 import {
+  TRACKS_HIT_LAYER_ID,
   TRACKS_LINE_LAYER_ID,
   TRACKS_SOURCE_ID,
   TRACK_LINE_DASH,
   TRACK_LINE_WIDTH,
 } from './layerStyles'
+import { lineHitWidth, pointEntityAt } from './lineHit'
 
 export function TracksLayer(): null {
   const map = useMap()
@@ -56,6 +58,18 @@ export function TracksLayer(): null {
         },
         layout: { 'line-cap': 'round', 'line-join': 'round', visibility },
       })
+      // Invisible and wider than the drawn line: this layer takes the clicks.
+      map.addLayer({
+        id: TRACKS_HIT_LAYER_ID,
+        type: 'line',
+        source: TRACKS_SOURCE_ID,
+        paint: {
+          'line-color': '#000000',
+          'line-opacity': 0,
+          'line-width': lineHitWidth(),
+        },
+        layout: { 'line-cap': 'round', 'line-join': 'round', visibility },
+      })
     }
 
     if (map.isStyleLoaded()) install()
@@ -63,12 +77,13 @@ export function TracksLayer(): null {
 
     const onClick = (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
       if (useUiStore.getState().placement.mode !== 'idle') return
+      if (pointEntityAt(map, e.point)) return
       const id = e.features?.[0]?.properties?.id
       if (typeof id === 'string') {
         useUiStore.getState().openEntity('track', id)
       }
     }
-    map.on('click', TRACKS_LINE_LAYER_ID, onClick)
+    map.on('click', TRACKS_HIT_LAYER_ID, onClick)
     // Cursor affordance — show pointer when hovering a clickable line.
     // Guard against overriding the placement-mode crosshair.
     const onEnter = () => {
@@ -80,14 +95,14 @@ export function TracksLayer(): null {
         map.getCanvas().style.cursor = ''
       }
     }
-    map.on('mouseenter', TRACKS_LINE_LAYER_ID, onEnter)
-    map.on('mouseleave', TRACKS_LINE_LAYER_ID, onLeave)
+    map.on('mouseenter', TRACKS_HIT_LAYER_ID, onEnter)
+    map.on('mouseleave', TRACKS_HIT_LAYER_ID, onLeave)
 
     return () => {
       map.off('style.load', install)
-      map.off('click', TRACKS_LINE_LAYER_ID, onClick)
-      map.off('mouseenter', TRACKS_LINE_LAYER_ID, onEnter)
-      map.off('mouseleave', TRACKS_LINE_LAYER_ID, onLeave)
+      map.off('click', TRACKS_HIT_LAYER_ID, onClick)
+      map.off('mouseenter', TRACKS_HIT_LAYER_ID, onEnter)
+      map.off('mouseleave', TRACKS_HIT_LAYER_ID, onLeave)
     }
   }, [map])
 
@@ -113,7 +128,9 @@ export function TracksLayer(): null {
   useEffect(() => {
     if (!map) return
     if (!map.getLayer(TRACKS_LINE_LAYER_ID)) return
-    map.setLayoutProperty(TRACKS_LINE_LAYER_ID, 'visibility', visible ? 'visible' : 'none')
+    const value = visible ? 'visible' : 'none'
+    map.setLayoutProperty(TRACKS_LINE_LAYER_ID, 'visibility', value)
+    map.setLayoutProperty(TRACKS_HIT_LAYER_ID, 'visibility', value)
   }, [map, visible])
 
   return null

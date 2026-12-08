@@ -11,6 +11,7 @@ import { hiddenFolderIds, selectShown, useHiddenFolderIds } from '../../features
 import { buildRoutesGeoJson } from './routesLayerData'
 import {
   ROUTES_GLOW_LAYER_ID,
+  ROUTES_HIT_LAYER_ID,
   ROUTES_LINE_LAYER_ID,
   ROUTES_SOURCE_ID,
   ROUTE_LINE_DASH,
@@ -18,6 +19,7 @@ import {
   ROUTE_LINE_GLOW_WIDTH,
   ROUTE_LINE_WIDTH,
 } from './layerStyles'
+import { lineHitWidth, pointEntityAt } from './lineHit'
 
 const editingRouteId = (s: { session: DrawSession | null }): string | null =>
   s.session?.kind === 'edit' ? s.session.routeId : null
@@ -87,6 +89,18 @@ export function RoutesLayer(): null {
         },
         layout: { 'line-cap': 'round', 'line-join': 'round', visibility },
       })
+      // Invisible and wider than the drawn line: this layer takes the clicks.
+      map.addLayer({
+        id: ROUTES_HIT_LAYER_ID,
+        type: 'line',
+        source: ROUTES_SOURCE_ID,
+        paint: {
+          'line-color': '#000000',
+          'line-opacity': 0,
+          'line-width': lineHitWidth(),
+        },
+        layout: { 'line-cap': 'round', 'line-join': 'round', visibility },
+      })
     }
 
     if (map.isStyleLoaded()) install()
@@ -94,12 +108,13 @@ export function RoutesLayer(): null {
 
     const onClick = (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
       if (useUiStore.getState().placement.mode !== 'idle') return
+      if (pointEntityAt(map, e.point)) return
       const id = e.features?.[0]?.properties?.id
       if (typeof id === 'string') {
         useUiStore.getState().openEntity('route', id)
       }
     }
-    map.on('click', ROUTES_LINE_LAYER_ID, onClick)
+    map.on('click', ROUTES_HIT_LAYER_ID, onClick)
     // Cursor affordance — show pointer when hovering a clickable line.
     // Guard against overriding the placement-mode crosshair.
     const onEnter = () => {
@@ -111,14 +126,14 @@ export function RoutesLayer(): null {
         map.getCanvas().style.cursor = ''
       }
     }
-    map.on('mouseenter', ROUTES_LINE_LAYER_ID, onEnter)
-    map.on('mouseleave', ROUTES_LINE_LAYER_ID, onLeave)
+    map.on('mouseenter', ROUTES_HIT_LAYER_ID, onEnter)
+    map.on('mouseleave', ROUTES_HIT_LAYER_ID, onLeave)
 
     return () => {
       map.off('style.load', install)
-      map.off('click', ROUTES_LINE_LAYER_ID, onClick)
-      map.off('mouseenter', ROUTES_LINE_LAYER_ID, onEnter)
-      map.off('mouseleave', ROUTES_LINE_LAYER_ID, onLeave)
+      map.off('click', ROUTES_HIT_LAYER_ID, onClick)
+      map.off('mouseenter', ROUTES_HIT_LAYER_ID, onEnter)
+      map.off('mouseleave', ROUTES_HIT_LAYER_ID, onLeave)
     }
   }, [map])
 
@@ -147,6 +162,7 @@ export function RoutesLayer(): null {
     const value = visible ? 'visible' : 'none'
     map.setLayoutProperty(ROUTES_LINE_LAYER_ID, 'visibility', value)
     map.setLayoutProperty(ROUTES_GLOW_LAYER_ID, 'visibility', value)
+    map.setLayoutProperty(ROUTES_HIT_LAYER_ID, 'visibility', value)
   }, [map, visible])
 
   return null

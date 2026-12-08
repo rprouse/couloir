@@ -554,8 +554,8 @@ Phase 18 (issue #29). The route and track detail views show how steep the terrai
 - **Sampling** (`src/features/slopeProfile/slopeProfile.ts`, pure): `resampleLine()` keeps every vertex and adds a point every `SLOPE_SAMPLE_STEP_M` (20 m) along longer legs, with elevation interpolated from the line's Z. Each point gets a 3×3 stencil `SLOPE_STENCIL_M` (15 m, about one z12 DEM pixel) apart; all stencils go to `getDemSampler()` in one call, and the slope is Horn's kernel from `slopeMath.ts`, as in the slope overlay. The same stencil gives `aspectDeg` (Horn's aspect, null when flat) and `groundM` (DEM elevation at the centre). A sample whose stencil touches a missing tile has `slopeDeg` and `aspectDeg` null.
 - **Bands and summary**: a leg counts at the steeper of its two ends. `slopeRuns()` groups legs by `SLOPE_BANDS` (under 12° is `SLOPE_GENTLE_COLOR`, no data is `null`); `summarizeSlope()` gives the distance at `STEEP_SLOPE_DEG` (30°)+ and the maximum.
 - **State** (`useSlopeProfileStore`, `src/store/slopeProfile.ts`): the samples for the one line open in the detail panel, keyed by entity id and geometry object; a new load aborts the previous one. `colorLine` is saved in `localStorage` (`couloir_slope_color_line`, default off). Nothing goes to the server.
-- **Panel** (`SlopeProfileSection`, in `RouteView` / `TrackView`): loads on open and clears on close; `ElevationProfile` takes the samples and fills and strokes its area through a hard-stopped horizontal SVG gradient by band, with the angle in the tooltip. Below it: "1.2 km at 30°+ · max 38°", the band legend and the "Colour line by slope on the map" switch. Without a key or tiles the plain profile shows with "Slope unavailable: …".
-- **Map** (`SlopeLineLayer`, `slope-line-casing` and `slope-line`, over the library lines and under the markers): when the switch is on, the open line's runs in band colours; stretches without data are left out.
+- **Panel** (`SlopeProfileSection`, in `RouteView` / `TrackView`): loads on open and clears when the panel moves on to anything else; closing the panel with the switch on keeps the samples, so the coloured line stays on the map until another line opens; `ElevationProfile` takes the samples and fills and strokes its area through a hard-stopped horizontal SVG gradient by band, with the angle in the tooltip. Below it: "1.2 km at 30°+ · max 38°", the band legend and the "Colour line by slope on the map" switch. Without a key or tiles the plain profile shows with "Slope unavailable: …".
+- **Map** (`SlopeLineLayer`, `slope-line-casing` and `slope-line`, over the library lines and under the markers): when the switch is on, the open line's runs in band colours; stretches without data are left out. After the panel closes it keeps drawing only while the sampled line is still shown as it was sampled (same geometry object, through `selectShown()` and the layer switch), so deleting, hiding, filtering or reshaping the line drops it.
 
 ## Aspect and Elevation Summary
 
@@ -567,10 +567,10 @@ Phase 20 (issue #31). The route and track detail views show which aspects and el
 
 ## Terrain at a Point
 
-Phase 22 (issue #37). Tapping empty map shows the terrain at that point: ground elevation, slope angle (in its `SLOPE_BANDS` colour), aspect (compass point and bearing, in the aspect overlay's sector colour, "Flat" under 3°), and the coordinates with a copy button (`copyText()`). Nothing is stored.
+Phase 22 (issue #37). Clicking empty map, or a long press with a finger, shows the terrain at that point: ground elevation, slope angle (in its `SLOPE_BANDS` colour), aspect (compass point and bearing, in the aspect overlay's sector colour, "Flat" under 3°), and the coordinates with a copy button (`copyText()`). Nothing is stored.
 
 - **Reading** (`src/features/terrainPoint/terrainAtPoint.ts`): `readTerrainAt()` reads one 3×3 stencil through `getDemSampler()` (`stencilPoints` + `stencilTerrain`, the same as the slope along a line), so it works with 3D terrain off and matches the line's profile at that spot. `null` means no DEM data. `demCellSizeM()` gives the z12 cell width at that latitude for the note "From a ~25 m elevation grid: short steep rolls read gentler."
-- **Popup** (`src/map/layers/MapClickPopup.tsx`, mounted in `MapView`): the one map-wide `click` handler for popups, so two can't stack. It does nothing in placement mode (waypoint, photo, route drawing and editing) and stands aside when a route, track, waypoint or photo was hit, whose own handlers open the entity. It shows an ATES feature's popup (see ATES Ratings) or else the readout. The readout is React (`TerrainAtPointReadout` → `TerrainReadout`) mounted with `createRoot` into the popup's DOM node. The popup's `close` event (× button, the next click, unmount) unmounts it, deferred a microtask because the cleanup runs during React's commit, and unmounting aborts the read in flight. States: "Reading terrain…", the values, "No elevation data here.", or "Couldn't read the terrain here.". Popup styling is shared in `MapPopup.module.css`.
+- **Popup** (`src/map/layers/MapClickPopup.tsx`, mounted in `MapView`): the one map-wide `click` handler for popups, so two can't stack. It does nothing in placement mode (waypoint, photo, route drawing and editing) and stands aside when a route, track, waypoint or photo was hit, whose own handlers open the entity. It shows an ATES feature's popup (see ATES Ratings) or else the readout. With a finger the readout needs a long press (`LONG_PRESS_MS`, cancelled by a pan past 10 px or a second finger), so it doesn't open on every tap; a tap still opens an ATES feature's popup and closes the open popup. A click is treated as a finger's when its `pointerType` is `touch` or it follows a touch within 800 ms, and the click after a long press is swallowed. Popups are made with `closeOnClick: false`, since this handler does the closing and MapLibre's would close what a long press just opened. The readout is React (`TerrainAtPointReadout` → `TerrainReadout`) mounted with `createRoot` into the popup's DOM node. The popup's `close` event (× button, the next click, unmount) unmounts it, deferred a microtask because the cleanup runs during React's commit, and unmounting aborts the read in flight. States: "Reading terrain…", the values, "No elevation data here.", or "Couldn't read the terrain here.". Popup styling is shared in `MapPopup.module.css`.
 
 ### Duplicate detection
 
@@ -640,8 +640,11 @@ MapLibre GL JS 6 is ESM-only with no default export: import it as `import * as m
 Each data type is a self-contained MapLibre layer component that subscribes to its Zustand slice. Layers add their own sources and layers to the map on mount and remove them on unmount.
 
 ```
-RoutesLayer    → source: 'routes-source'    → layer: 'routes-line'
-TracksLayer    → source: 'tracks-source'    → layer: 'tracks-line'
+RoutesLayer    → source: 'routes-source'    → layers: 'routes-glow', 'routes-line', 'routes-hit'
+TracksLayer    → source: 'tracks-source'    → layers: 'tracks-line', 'tracks-hit'
+                 ('*-hit' is an invisible, wider line that takes clicks: 28 px for a
+                 coarse pointer, 12 px for a mouse (lineHitWidth()). A waypoint or photo
+                 under the tap wins over the line (pointEntityAt()).)
 WaypointsLayer → source: 'waypoints-source' → layer: 'waypoints-symbols'
 
 TerrainOverlayLayer (one per overlay)
@@ -686,7 +689,7 @@ Click handlers:
 - Route / track / waypoint click → `openEntity(type, id)`.
 - Individual photo thumbnail click → `openEntity('photo', id)`.
 - Photo cluster click → ease the map to the cluster's expansion zoom (`getClusterExpansionZoom`), so the cluster splits naturally.
-- Any other click (outside placement mode) → `MapClickPopup`: an ATES point of interest, decision point or access route popup, or else the terrain readout, with the ATES zone's rating when one is under the point (see Terrain at a Point).
+- Any other click (outside placement mode) → `MapClickPopup`: an ATES point of interest, decision point or access route popup, or else the terrain readout (a long press with a finger), with the ATES zone's rating when one is under the point (see Terrain at a Point).
 
 ---
 

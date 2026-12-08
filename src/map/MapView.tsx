@@ -84,6 +84,8 @@ export function MapView() {
         zoom: MAP_DEFAULTS.zoom,
         pitch: MAP_DEFAULTS.pitch,
         bearing: MAP_DEFAULTS.bearing,
+        // Added below as a compact control in the bottom left.
+        attributionControl: false,
       })
     } catch (err) {
       // MapLibre 6 needs WebGL 2 and throws GPUInitializationError without it.
@@ -98,6 +100,11 @@ export function MapView() {
     setMapError(null)
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left')
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
+    // The data credits (MapTiler, OpenStreetMap, Open-Meteo, Avalanche Canada)
+    // must stay on the map. Compact, they show on load and fold into an ⓘ on
+    // the first pan; bottom left beside the scale, so the terrain box can
+    // sit at the bottom right.
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
     mapRef.current = map
     setMap(map)
 
