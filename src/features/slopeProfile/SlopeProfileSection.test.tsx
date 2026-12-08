@@ -3,6 +3,7 @@ import type { LineStringZ } from '../../types'
 import type { DemSampler } from '../../map/dem/demSampler'
 import { setDemSampler } from '../../map/dem'
 import { useSlopeProfileStore } from '../../store/slopeProfile'
+import { useUiStore } from '../../store/ui'
 import { SlopeProfileSection } from './SlopeProfileSection'
 
 // recharts' ResponsiveContainer uses ResizeObserver which jsdom doesn't provide.
@@ -24,6 +25,7 @@ afterEach(() => {
   useSlopeProfileStore.getState().clear()
   useSlopeProfileStore.getState().setColorLine(false)
   setDemSampler(null)
+  useUiStore.setState(useUiStore.getInitialState())
 })
 
 describe('SlopeProfileSection', () => {
@@ -59,6 +61,25 @@ describe('SlopeProfileSection', () => {
     setDemSampler(plane(20))
     const { unmount } = render(<SlopeProfileSection entityId="r1" geojson={line} />)
     await screen.findByTestId('slope-summary')
+    unmount()
+    expect(useSlopeProfileStore.getState().status).toBe('idle')
+  })
+
+  it('keeps the coloured line when the panel closes with it on', async () => {
+    setDemSampler(plane(20))
+    useSlopeProfileStore.getState().setColorLine(true)
+    const { unmount } = render(<SlopeProfileSection entityId="r1" geojson={line} />)
+    await screen.findByTestId('slope-summary')
+    unmount() // panel mode is idle: the panel was closed
+    expect(useSlopeProfileStore.getState()).toMatchObject({ entityId: 'r1', status: 'ready' })
+  })
+
+  it('drops the samples when the panel moves on to something else', async () => {
+    setDemSampler(plane(20))
+    useSlopeProfileStore.getState().setColorLine(true)
+    const { unmount } = render(<SlopeProfileSection entityId="r1" geojson={line} />)
+    await screen.findByTestId('slope-summary')
+    useUiStore.getState().openEntity('waypoint', 'w1')
     unmount()
     expect(useSlopeProfileStore.getState().status).toBe('idle')
   })
