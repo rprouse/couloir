@@ -61,12 +61,19 @@
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 29'%3E%3Cpath fill='%23ef4444' d='M10.5 14l4-8 4 8h-8z'/%3E%3Cpath fill='%23ffffff' d='M10.5 16l4 8 4-8h-8z'/%3E%3C/svg%3E");
 }
 
-/* MapLibre's scale bar (bottom-left), restyled for the dark theme. */
+/* MapLibre's scale bar (bottom-left), drawn as a ruler: a black baseline
+   with end ticks and no box behind it. The halo keeps the ink and the label
+   readable on dark satellite imagery. */
 .container :global(.maplibregl-ctrl-scale) {
-  background: var(--color-hud-bg);
-  color: var(--color-text);
-  border-color: var(--color-text);
+  background: none;
+  color: var(--color-scale-ink);
+  border-color: var(--color-scale-ink);
   font-size: 11px;
+  font-weight: 600;
+  text-shadow:
+    0 0 2px var(--color-scale-halo),
+    0 0 2px var(--color-scale-halo);
+  filter: drop-shadow(0 0 1px var(--color-scale-halo));
 }
 
 @media (max-width: 640px) {
