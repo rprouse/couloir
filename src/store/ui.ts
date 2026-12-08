@@ -17,6 +17,7 @@ const ATES_ENABLED_KEY = 'couloir_ates_enabled'
 const ATES_OPACITY_KEY = 'couloir_ates_opacity'
 const TERRAIN_CONTROL_COLLAPSED_KEY = 'couloir_terrain_control_collapsed'
 const BASEMAP_CONTROL_COLLAPSED_KEY = 'couloir_basemap_control_collapsed'
+const NAVIGATION_AID_COLLAPSED_KEY = 'couloir_navigation_aid_collapsed'
 const FOLDERS_EXPANDED_KEY = 'couloir_folders_expanded'
 const IMPORT_FOLDER_KEY = 'couloir_import_folder'
 // The Layers tree's key for the Unfiled group (folder ids are UUIDs).
@@ -115,6 +116,11 @@ interface UiState {
   // Same null-until-chosen default as the terrain box.
   basemapControlCollapsed: boolean | null
   setBasemapControlCollapsed: (collapsed: boolean) => void
+
+  // Whether the map-centre readout is shrunk to a chip showing only the
+  // elevation. Same null-until-chosen default as the terrain box.
+  navigationAidCollapsed: boolean | null
+  setNavigationAidCollapsed: (collapsed: boolean) => void
 
   // Phase 15: which groups of the Layers tree are expanded (folder ids, plus
   // UNFILED_KEY). Persisted per browser; collapsed by default.
@@ -233,6 +239,10 @@ export const useUiStore = create<UiState>((set, get) => {
       const rawBasemapCollapsed = localStorage.getItem(BASEMAP_CONTROL_COLLAPSED_KEY)
       if (rawBasemapCollapsed === 'true' || rawBasemapCollapsed === 'false') {
         set({ basemapControlCollapsed: rawBasemapCollapsed === 'true' })
+      }
+      const rawNavigationAidCollapsed = localStorage.getItem(NAVIGATION_AID_COLLAPSED_KEY)
+      if (rawNavigationAidCollapsed === 'true' || rawNavigationAidCollapsed === 'false') {
+        set({ navigationAidCollapsed: rawNavigationAidCollapsed === 'true' })
       }
       const rawImportFolder = localStorage.getItem(IMPORT_FOLDER_KEY)
       if (rawImportFolder) set({ importFolderId: rawImportFolder })
@@ -380,6 +390,13 @@ export const useUiStore = create<UiState>((set, get) => {
     setBasemapControlCollapsed: (collapsed) => {
       localStorage.setItem(BASEMAP_CONTROL_COLLAPSED_KEY, String(collapsed))
       set({ basemapControlCollapsed: collapsed })
+    },
+
+    // ----- Map-centre readout -----
+    navigationAidCollapsed: null,
+    setNavigationAidCollapsed: (collapsed) => {
+      localStorage.setItem(NAVIGATION_AID_COLLAPSED_KEY, String(collapsed))
+      set({ navigationAidCollapsed: collapsed })
     },
 
     // ----- About dialog -----

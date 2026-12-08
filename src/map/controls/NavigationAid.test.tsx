@@ -12,6 +12,8 @@ describe('NavigationAid', () => {
   let map: InstanceType<typeof __mocks__.MockMap>
 
   beforeEach(() => {
+    localStorage.clear()
+    vi.mocked(copyText).mockClear()
     useUiStore.setState(useUiStore.getInitialState())
     map = new __mocks__.MockMap()
     act(() => setMap(map as unknown as maplibregl.Map))
@@ -64,5 +66,34 @@ describe('NavigationAid', () => {
     fireEvent.click(screen.getByRole('button', { name: /copy lat, lng/i }))
     expect(copyText).toHaveBeenCalledWith('49.50400, -115.06300')
     expect(await screen.findByText('Copied lat, lng')).toBeInTheDocument()
+  })
+
+  describe('collapsing', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('collapses to an elevation chip and expands again, remembering the choice', () => {
+      map.getTerrain.mockReturnValue({ source: 'maptiler-dem', exaggeration: 1 })
+      map.queryTerrainElevation.mockReturnValue(1842.2)
+      render(<NavigationAid />)
+      fireEvent.click(screen.getByRole('button', { name: 'Hide map centre readout' }))
+      expect(screen.queryByLabelText('Map centre')).toBeNull()
+      expect(copyText).not.toHaveBeenCalled()
+      // The crosshair stays: it's what you aim with.
+      expect(screen.getByTestId('map-crosshair')).toBeInTheDocument()
+      const chip = screen.getByRole('button', { name: 'Show map centre readout' })
+      expect(chip).toHaveAttribute('aria-expanded', 'false')
+      expect(chip).toHaveTextContent('1842 m')
+      expect(localStorage.getItem('couloir_navigation_aid_collapsed')).toBe('true')
+      fireEvent.click(chip)
+      expect(screen.getByLabelText('Map centre')).toBeInTheDocument()
+      expect(localStorage.getItem('couloir_navigation_aid_collapsed')).toBe('false')
+    })
+
+    it('starts collapsed on mobile', () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+      render(<NavigationAid />)
+      expect(screen.getByRole('button', { name: 'Show map centre readout' })).toHaveTextContent('—')
+      expect(screen.queryByLabelText('Map centre')).toBeNull()
+    })
   })
 })
