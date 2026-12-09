@@ -71,7 +71,7 @@ The station page's id (130) is `avcanStationId`, not `id` (Morrissey High is `id
 - [x] `WeatherStationDetail`: header, latest, charts, hourly table, link, credits, and the loading, error and no-data states.
 
 ### 26.6 Docs
-- [ ] AGENTS.md (convention bullet + API docs link), README.md (API docs link), ARCHITECTURE.md (server proxy, cache), SPEC.md, DATA-MODEL.md (types, settings key), TASKS.md.
+- [x] AGENTS.md (convention bullet + API docs link), README.md (API docs link), ARCHITECTURE.md (server proxy, cache), SPEC.md, DATA-MODEL.md (types, settings key), TASKS.md.
 
 ### 26.7 Browser QA (user)
 - [ ] The stations appear at zoom 8+ and not when zoomed out; the numbers are right against avalanche.ca.

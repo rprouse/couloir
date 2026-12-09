@@ -4,7 +4,7 @@ A personal backcountry ski route library. Couloir is a map-first web app for bui
 
 The intended workflow: scout terrain from across the valley, pin those photos to the map with the direction you were looking, draw on GPX routes and recorded tracks, and mark the entry gates, cliff bands and rollovers that matter.
 
-Couloir is **self-hosted**. A small server, one Docker container on a home server such as Unraid, keeps everything in SQLite plus photo files, and serves the app. Sign in from any computer or phone, on your network, your tailnet or (behind HTTPS) the internet, and you see the same library. Accounts are made on the server; there's no public sign-up. Nothing leaves your server except requests your browser makes for map tiles (Maptiler) and forecasts (Open-Meteo and Avalanche Canada).
+Couloir is **self-hosted**. A small server, one Docker container on a home server such as Unraid, keeps everything in SQLite plus photo files, and serves the app. Sign in from any computer or phone, on your network, your tailnet or (behind HTTPS) the internet, and you see the same library. Accounts are made on the server; there's no public sign-up. Nothing leaves your server except requests your browser makes for map tiles (Maptiler) and forecasts (Open-Meteo and Avalanche Canada), and the server's own fetches of Avalanche Canada's public weather station data.
 
 ## Features
 
@@ -13,6 +13,7 @@ Couloir is **self-hosted**. A small server, one Docker container on a home serve
 - **3D terrain** from Maptiler, with adjustable exaggeration and a default you set in Settings.
 - **Four basemaps:** Satellite, Satellite Hybrid (imagery with place names and roads), Outdoor topo and Winter. The basemap switcher folds down to just the active basemap.
 - **Slope angle overlay** in avalanche bands (12–24°, 25–29°, 30–34°, 35–39°, 40–44°, 45°+), or an **aspect overlay** shading slopes of 12° and steeper by compass direction. Both are computed in the browser from Maptiler's terrain tiles, with legends and adjustable opacity.
+- **Weather stations** from [Avalanche Canada](https://avalanche.ca/weather), once you zoom in past a whole region: a small grey disc per station showing the current air temperature or the last 24 hours of snowfall (Settings). Click one for its latest readings, charts of snow height, temperature and wind, and an hourly table.
 - **Freezing level overlay**: terrain above and below the modelled freezing level for the map centre (Environment Canada GEM via [Open-Meteo](https://open-meteo.com/), no key), with a slider to step through the next 72 hours.
 - **ATES terrain ratings** from the Avalanche Canada KMZ files you download from its Trip Planner and import (or drop on the map). ATES can sit on top of slope or aspect shading; click a zone to see its class and definition. Couloir doesn't fetch ATES data itself.
 - **Navigation aid:** a centre crosshair with a live latitude/longitude, elevation and bearing readout. Click the readout to copy the coordinates.
@@ -168,6 +169,7 @@ src/
 - [`TASKS.md`](TASKS.md): the task list by phase and the post-MVP backlog
 - [`docs/superpowers/plans/`](docs/superpowers/plans/): the step-by-step implementation plan for each phase
 - [`AGENTS.md`](AGENTS.md): conventions for AI coding agents working in this repo
+- [Avalanche Canada API docs](https://avalanche.ca/api-docs): the forecast and weather endpoints Couloir's conditions and weather stations use
 
 ## Development notes
 

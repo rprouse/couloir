@@ -249,7 +249,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 26.3 Settings
 - [x] 26.4 Store and map layer
 - [x] 26.5 Station panel
-- [ ] 26.6 Docs
+- [x] 26.6 Docs
 - [ ] 26.7 Browser QA (user)
 
 ---

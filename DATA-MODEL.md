@@ -530,6 +530,40 @@ export const PROBLEM_SPAN_GAP_DAYS = 7
 // spring starts Mar 21.
 ```
 
+Weather stations (Phase 26, `src/features/weatherStations/types.ts`). Avalanche Canada's public data, fetched and cached but never stored in the library, so there's no table, migration or backup field:
+
+```typescript
+export interface WxStation {
+  id: string                 // Avalanche Canada's network id (/api/wx-stations `id`)
+  avcanId: string | null     // the id avalanche.ca's station page and weather.prod use
+  name: string
+  lat: number
+  lng: number
+  elevationM: number | null
+  elevationBand: string | null   // 'ALP' | 'TL' | 'BTL_HIGH' | 'BTL_LOW' as sent
+  type: 'weatherStation' | 'snowPillow' | null
+  owner: string | null
+}
+
+export interface WxStationSummary extends WxStation {
+  latest: { at: number; tempC: number | null; snow24Cm: number | null; heightCm: number | null } | null
+}
+
+// GET /api/weather-stations
+export interface WeatherStationsResponse { measuredAt: number | null; stations: WxStationSummary[] }
+
+// One hour at a station (epoch ms); every reading may be null.
+export interface StationHour {
+  time: number
+  tempC, tempMaxC, tempMinC, heightCm, newSnowCm, precipMm,
+  windKmh, windDirDeg, gustKmh, humidityPct, sweMm: number | null
+}
+
+export type StationMetric = 'temp' | 'snow24'   // the map label; localStorage couloir_weather_stations
+```
+
+Constants: `WX_STATIONS_MINZOOM = 8` (`layerStyles.ts`); `LATEST_MAX_AGE_MS` = 3 h (`parse.ts`); server caches `STATIONS_TTL_MS` = 30 days, `MEASUREMENTS_TTL_MS` = 1 h, `MEASUREMENTS_STALE_MS` = 6 h (`server/weatherStations.ts`); `STATION_HOURS_TTL_MS` = 30 min (`stationHours.ts`); `WEATHER_STATIONS_REFRESH_MS` = 15 min (`store/weatherStations.ts`).
+
 ---
 
 ## GeoJSON Structures
