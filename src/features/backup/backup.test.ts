@@ -2,10 +2,11 @@ import { strToU8, zipSync } from 'fflate'
 import { InMemoryStorageProvider } from '../../storage/memory'
 import { writeBackup, estimateBackupBytes, backupFilename, type BackupSink } from './writeBackup'
 import { readBackup, BackupFormatError } from './readBackup'
-import { prepareImport } from './prepareImport'
+import { prepareImport, summarizeBundle } from './prepareImport'
 import type { Photo, Route } from '../../types'
 import { BUNDLE_VERSION } from '../../types'
 import { buildAtesArea, buildFolder } from '../../storage/contract'
+import { makeNote, makeSeason } from '../snowpack/snowpackNote.fixture'
 
 const ts = '2026-02-14T12:00:00.000Z'
 const route: Route = {
@@ -193,6 +194,62 @@ describe('backup', () => {
       'metadata.json': strToU8(JSON.stringify({ bundle_version: BUNDLE_VERSION, app_version: 'x', exported_at: ts, routes: [], tracks: [], waypoints: [], photos: [], tags: [], entity_tags: [], ates_areas: {} })),
     })
     await expect(readBackup(iterate([zip]))).rejects.toThrow(/ates_areas/)
+  })
+
+  it('round-trips the snowpack journal through the ZIP', async () => {
+    const source = await seeded()
+    const note = makeNote({ new_snow_cm: 20, problems: [{ type: 'wind_slab', aspects: ['E'], elevations: ['alp'] }] })
+    await source.saveSnowpackNote(note)
+    await source.saveSnowpackSeason(makeSeason())
+    const sink = memorySink()
+    await writeBackup(source, sink)
+
+    const parsed = await readBackup(iterate(sink.chunks))
+    expect(summarizeBundle(parsed.bundle)).toContain('1 snowpack note')
+    const prepared = await prepareImport(parsed, fakeThumb)
+    const target = new InMemoryStorageProvider()
+    await target.init()
+    await target.importAll(prepared.bundle, prepared.photos, prepared.thumbs)
+    expect(await target.getSnowpackNotes()).toEqual([note])
+    expect(await target.getSnowpackSeasons()).toEqual([makeSeason()])
+  })
+
+  it('restores a v3 backup, which has no snowpack journal', async () => {
+    const zip = zipSync({
+      'manifest.json': strToU8(JSON.stringify({ bundle_version: 3, app_version: 'x', exported_at: ts, photo_count: 0, total_size_bytes: 0 })),
+      'metadata.json': strToU8(JSON.stringify({ bundle_version: 3, app_version: 'x', exported_at: ts, routes: [route], tracks: [], waypoints: [], photos: [], tags: [], entity_tags: [], ates_areas: [], folders: [] })),
+    })
+    const prepared = await prepareImport(await readBackup(iterate([zip])), fakeThumb)
+    const target = new InMemoryStorageProvider()
+    await target.init()
+    await target.importAll(prepared.bundle, prepared.photos, prepared.thumbs)
+    expect((await target.getRoute('r1'))?.name).toBe('Lone Tree')
+    expect(await target.getSnowpackNotes()).toEqual([])
+  })
+
+  const v4Zip = (extra: Record<string, unknown>) =>
+    zipSync({
+      'manifest.json': strToU8(JSON.stringify({ bundle_version: BUNDLE_VERSION, app_version: 'x', exported_at: ts, photo_count: 0, total_size_bytes: 0 })),
+      'metadata.json': strToU8(JSON.stringify({ bundle_version: BUNDLE_VERSION, app_version: 'x', exported_at: ts, routes: [], tracks: [], waypoints: [], photos: [], tags: [], entity_tags: [], ...extra })),
+    })
+
+  it('cleans snowpack notes as it reads them', async () => {
+    const note = makeNote({ notes: '  Padded.  ', red_flags: ['cracking', 'whumpfing'] })
+    const parsed = await readBackup(iterate([v4Zip({ snowpack_notes: [{ ...note, extra: 1 }] })]))
+    expect(parsed.bundle.snowpack_notes).toEqual([{ ...note, notes: 'Padded.', red_flags: ['whumpfing', 'cracking'] }])
+  })
+
+  it('rejects a bad snowpack note, naming its date', async () => {
+    const bad = makeNote({ date: '2027-01-05', new_snow_cm: -3 })
+    await expect(readBackup(iterate([v4Zip({ snowpack_notes: [bad] })]))).rejects.toThrow(
+      'The backup has an invalid snowpack note for 2027-01-05: new_snow_cm must be between 0 and 300.',
+    )
+  })
+
+  it('rejects a bad season and a snowpack list that is not a list', async () => {
+    const backwards = makeSeason({ winter_starts: '2027-02-01', spring_starts: '2027-01-01' })
+    await expect(readBackup(iterate([v4Zip({ snowpack_seasons: [backwards] })]))).rejects.toThrow(/season 2026-27/)
+    await expect(readBackup(iterate([v4Zip({ snowpack_notes: {} })]))).rejects.toThrow(/snowpack_notes/)
   })
 
   it('rejects a ZIP that is not a Couloir backup', async () => {

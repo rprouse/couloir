@@ -34,9 +34,9 @@ export function estimateBackupBytes(data: {
 // time, and each is flushed to the sink before the next is read, so memory
 // stays bounded by one photo regardless of library size.
 export async function writeBackup(storage: StorageProvider, sink: BackupSink): Promise<BackupManifest> {
-  const [routes, tracks, waypoints, photos, tags, ates_areas, folders] = await Promise.all([
+  const [routes, tracks, waypoints, photos, tags, ates_areas, folders, snowpack_notes, snowpack_seasons] = await Promise.all([
     storage.getRoutes(), storage.getTracks(), storage.getWaypoints(), storage.getPhotos(), storage.getTags(),
-    storage.getAtesAreas(), storage.getFolders(),
+    storage.getAtesAreas(), storage.getFolders(), storage.getSnowpackNotes(), storage.getSnowpackSeasons(),
   ])
   const exportedAt = new Date().toISOString()
   const bundle: ExportBundle = {
@@ -52,6 +52,8 @@ export async function writeBackup(storage: StorageProvider, sink: BackupSink): P
     ],
     ates_areas,
     folders,
+    snowpack_notes,
+    snowpack_seasons,
   }
   const manifest: BackupManifest = {
     bundle_version: BUNDLE_VERSION,

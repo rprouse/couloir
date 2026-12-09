@@ -801,6 +801,8 @@ export function storageContract(name: string, options: StorageContractOptions): 
         expect(bundle.routes).toEqual([])
         expect(bundle.ates_areas).toEqual([])
         expect(bundle.folders).toEqual([])
+        expect(bundle.snowpack_notes).toEqual([])
+        expect(bundle.snowpack_seasons).toEqual([])
         expect(bundle.entity_tags).toEqual([])
         expect(photos.size).toBe(0)
         expect(thumbs.size).toBe(0)
@@ -1007,6 +1009,72 @@ export function importContract(name: string, options: ImportContractOptions): vo
         }
         await fresh.importAll(bundle, new Map(), new Map())
         expect((await fresh.getAtesAreas()).map((a) => a.name)).toEqual(['Bundle newer', 'Local newer'])
+      })
+
+      it('round-trips snowpack notes and seasons through export+import', async () => {
+        const note = makeNote({
+          new_snow_cm: 12,
+          wind_speed: 'moderate',
+          wind_direction: 'W',
+          problems: [{ type: 'storm_slab', aspects: ['N', 'NE'], elevations: ['alp'] }],
+          red_flags: ['cracking'],
+        })
+        const season = makeSeason()
+        await storage.saveSnowpackNote(note)
+        await storage.saveSnowpackSeason(season)
+        const exported = await storage.exportAll()
+        expect(exported.bundle.snowpack_notes).toEqual([note])
+        expect(exported.bundle.snowpack_seasons).toEqual([season])
+
+        const fresh = await open()
+        await fresh.importAll(exported.bundle, exported.photos, exported.thumbs)
+        expect(await fresh.getSnowpackNotes()).toEqual([note])
+        expect(await fresh.getSnowpackSeasons()).toEqual([season])
+      })
+
+      it('imports a v3 bundle (no snowpack keys) without touching the journal', async () => {
+        const { snowpack_notes: _n, snowpack_seasons: _s, ...v3 } = (await storage.exportAll()).bundle
+        const fresh = await open()
+        const note = makeNote()
+        await fresh.saveSnowpackNote(note)
+        await fresh.importAll({ ...v3, bundle_version: 3 }, new Map(), new Map())
+        expect(await fresh.getSnowpackNotes()).toEqual([note])
+        expect(await fresh.getSnowpackSeasons()).toEqual([])
+      })
+
+      it('importAll replaces snowpack notes and seasons only when the bundle copy is newer', async () => {
+        const older = '2027-01-01T00:00:00.000Z'
+        const newer = '2027-01-02T00:00:00.000Z'
+        const fresh = await open()
+        const a = makeNote({ notes: 'Local newer', updated_at: newer })
+        const b = makeNote({ date: '2027-01-02', notes: 'Local stale', updated_at: older })
+        await fresh.saveSnowpackNote(a)
+        await fresh.saveSnowpackNote(b)
+        await fresh.saveSnowpackSeason(makeSeason({ season: '2025-26', winter_starts: '2025-12-01', spring_starts: '2026-04-01', updated_at: newer }))
+        await fresh.saveSnowpackSeason(makeSeason({ season: '2026-27', spring_starts: '2027-04-01', updated_at: older }))
+
+        const exported = await storage.exportAll()
+        await fresh.importAll(
+          {
+            ...exported.bundle,
+            snowpack_notes: [
+              { ...a, notes: 'Bundle stale', updated_at: older },
+              { ...b, notes: 'Bundle newer', updated_at: newer },
+              makeNote({ date: '2027-01-03', notes: 'Bundle only' }),
+            ],
+            snowpack_seasons: [
+              makeSeason({ season: '2025-26', winter_starts: '2025-12-20', spring_starts: '2026-03-01', updated_at: older }),
+              makeSeason({ season: '2026-27', spring_starts: '2027-04-20', updated_at: newer }),
+            ],
+          },
+          new Map(),
+          new Map(),
+        )
+        expect((await fresh.getSnowpackNotes()).map((n) => n.notes)).toEqual(['Local newer', 'Bundle newer', 'Bundle only'])
+        expect((await fresh.getSnowpackSeasons()).map((s) => [s.season, s.spring_starts])).toEqual([
+          ['2025-26', '2026-04-01'],
+          ['2026-27', '2027-04-20'],
+        ])
       })
 
       it('importAll is idempotent — running it twice changes nothing', async () => {

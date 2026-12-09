@@ -524,7 +524,7 @@ export class SqlStorageProvider implements ImportableStorage {
     photos: Map<string, Blob>
     thumbs: Map<string, Blob>
   }> {
-    const [routes, tracks, waypoints, photos, tags, ates_areas, folders] = await Promise.all([
+    const [routes, tracks, waypoints, photos, tags, ates_areas, folders, snowpack_notes, snowpack_seasons] = await Promise.all([
       this.getRoutes(),
       this.getTracks(),
       this.getWaypoints(),
@@ -532,6 +532,8 @@ export class SqlStorageProvider implements ImportableStorage {
       this.getTags(),
       this.getAtesAreas(),
       this.getFolders(),
+      this.getSnowpackNotes(),
+      this.getSnowpackSeasons(),
     ])
 
     const junctionRows = await this.db.all(
@@ -556,6 +558,8 @@ export class SqlStorageProvider implements ImportableStorage {
       entity_tags,
       ates_areas,
       folders,
+      snowpack_notes,
+      snowpack_seasons,
     }
 
     const photoBlobs = new Map<string, Blob>()
@@ -581,7 +585,7 @@ export class SqlStorageProvider implements ImportableStorage {
     // Pull current updated_at for every entity in the bundle so we can decide
     // insert-vs-update-vs-skip without making N round-trips.
     const currentUpdatedAt = async (
-      table: 'routes' | 'tracks' | 'waypoints' | 'photos' | 'ates_areas' | 'folders',
+      table: 'routes' | 'tracks' | 'waypoints' | 'photos' | 'ates_areas' | 'folders' | 'snowpack_notes',
       ids: string[],
     ): Promise<Map<string, string>> => {
       const result = new Map<string, string>()
@@ -711,6 +715,28 @@ export class SqlStorageProvider implements ImportableStorage {
               ) VALUES (?, ?, ?, ?, ?, ?)`,
         params: this.atesAreaToRow(a),
       })
+    }
+
+    // Snowpack journal (absent from v1-v3 bundles): same newer-wins rule.
+    // Seasons have no id; they match on (user_id, season).
+    const snowpackNotes = bundle.snowpack_notes ?? []
+    const snowpackSeasons = bundle.snowpack_seasons ?? []
+    const [currentNotes, seasonRows] = await Promise.all([
+      currentUpdatedAt('snowpack_notes', snowpackNotes.map(n => n.id)),
+      snowpackSeasons.length > 0
+        ? this.db.all(`SELECT user_id, season, updated_at FROM snowpack_seasons`)
+        : Promise.resolve([]),
+    ])
+    for (const n of snowpackNotes) {
+      const existingTs = currentNotes.get(n.id)
+      if (existingTs !== undefined && n.updated_at <= existingTs) continue
+      ops.push({ sql: INSERT_SNOWPACK_NOTE_SQL, params: this.snowpackNoteToRow(n) })
+    }
+    const currentSeasons = new Map(seasonRows.map(r => [`${r.user_id as string}|${r.season as string}`, r.updated_at as string]))
+    for (const s of snowpackSeasons) {
+      const existingTs = currentSeasons.get(`${s.user_id}|${s.season}`)
+      if (existingTs !== undefined && s.updated_at <= existingTs) continue
+      ops.push({ sql: INSERT_SNOWPACK_SEASON_SQL, params: this.snowpackSeasonToRow(s) })
     }
 
     // Junction rows — INSERT OR IGNORE keeps things additive and idempotent.

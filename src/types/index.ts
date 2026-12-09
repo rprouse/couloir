@@ -318,6 +318,10 @@ export interface ExportBundle {
   // Bundle v3 (Phase 15). Absent from v1/v2 bundles, whose items restore
   // Unfiled and visible.
   folders?: Folder[]
+  // Bundle v4 (Phase 25). Absent from v1-v3 bundles, which restore with an
+  // empty journal.
+  snowpack_notes?: SnowpackNote[]
+  snowpack_seasons?: SnowpackSeason[]
 }
 
 export interface EntityTagRow {
@@ -429,6 +433,6 @@ export const APP_VERSION = '0.0.1'
 
 // Backup ZIP format (src/features/backup). Bump BUNDLE_VERSION only for
 // breaking changes to metadata.json; readers reject newer versions.
-export const BUNDLE_VERSION = 3   // v2: ates_areas; v3: folders, folder_id, hidden
+export const BUNDLE_VERSION = 4   // v2: ates_areas; v3: folders, folder_id, hidden; v4: snowpack_notes, snowpack_seasons
 export const BACKUP_MANIFEST_FILE = 'manifest.json'
 export const BACKUP_METADATA_FILE = 'metadata.json'

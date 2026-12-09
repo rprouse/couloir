@@ -322,7 +322,7 @@ export class InMemoryStorageProvider implements ImportableStorage {
     photos: Map<string, Blob>
     thumbs: Map<string, Blob>
   }> {
-    const [routes, tracks, waypoints, photos, tags, ates_areas, folders] = await Promise.all([
+    const [routes, tracks, waypoints, photos, tags, ates_areas, folders, snowpack_notes, snowpack_seasons] = await Promise.all([
       this.getRoutes(),
       this.getTracks(),
       this.getWaypoints(),
@@ -330,6 +330,8 @@ export class InMemoryStorageProvider implements ImportableStorage {
       this.getTags(),
       this.getAtesAreas(),
       this.getFolders(),
+      this.getSnowpackNotes(),
+      this.getSnowpackSeasons(),
     ])
 
     const entity_tags: EntityTagRow[] = []
@@ -362,6 +364,8 @@ export class InMemoryStorageProvider implements ImportableStorage {
       entity_tags,
       ates_areas,
       folders,
+      snowpack_notes,
+      snowpack_seasons,
     }
 
     return {
@@ -418,6 +422,16 @@ export class InMemoryStorageProvider implements ImportableStorage {
       if (!existing || isNewer(p.updated_at, existing.updated_at)) {
         this.photos.set(p.id, withFiling(JSON.parse(JSON.stringify(p)) as Photo, folderExists))
       }
+    }
+
+    // Snowpack journal (absent from v1-v3 bundles): same newer-wins rule.
+    for (const n of bundle.snowpack_notes ?? []) {
+      const existing = this.snowpackNotes.get(n.id)
+      if (!existing || isNewer(n.updated_at, existing.updated_at)) this.snowpackNotes.set(n.id, copyNote(n))
+    }
+    for (const s of bundle.snowpack_seasons ?? []) {
+      const existing = this.snowpackSeasons.get(seasonKey(s))
+      if (!existing || isNewer(s.updated_at, existing.updated_at)) this.snowpackSeasons.set(seasonKey(s), { ...s })
     }
 
     // ATES areas (absent from v1 bundles).

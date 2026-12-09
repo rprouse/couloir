@@ -264,12 +264,14 @@ Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's 
 
 ### 25.4 Backups
 
-- [ ] `BUNDLE_VERSION = 4`, `ExportBundle.snowpack_notes?` / `snowpack_seasons?`
-- [ ] `exportAll` in every provider, `writeBackup`
-- [ ] `readBackup`: optional arrays, each note through `parseSnowpackNote` (a bad note fails the restore with its date in the message)
-- [ ] `importAll` (SQL + in-memory): newer wins for notes by id and seasons by key, nothing deleted
-- [ ] `importContract()` + `backup.test.ts`: a v3 bundle restores with no notes, a v4 round trip, newer wins
-- [ ] `npm test`
+- [x] `BUNDLE_VERSION = 4`, `ExportBundle.snowpack_notes?` / `snowpack_seasons?`
+- [x] `exportAll` in every provider, `writeBackup`
+- [x] `readBackup`: optional arrays, each note through `parseSnowpackNote` (a bad note fails the restore with its date in the message)
+- [x] `importAll` (SQL + in-memory): newer wins for notes by id and seasons by key, nothing deleted
+- [x] `importContract()` + `backup.test.ts`: a v3 bundle restores with no notes, a v4 round trip, newer wins
+- [x] `npm test`
+
+**As built (2026-12-08):** `readBackup` replaces each note and season with its cleaned copy, so a restore stores exactly what the API would. Seasons go through `parseSnowpackSeason` too, and a bad one names its season. `summarizeBundle` (the line `cli.js restore` prints before asking) now counts snowpack notes. The Backup Format section of ARCHITECTURE.md and DATA-MODEL.md is still to do in 25.10.
 
 ### 25.5 Snowpack store
 

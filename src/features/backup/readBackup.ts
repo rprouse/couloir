@@ -3,6 +3,7 @@ import {
   BACKUP_MANIFEST_FILE, BACKUP_METADATA_FILE, BUNDLE_VERSION,
   type BackupManifest, type ExportBundle,
 } from '../../types'
+import { parseSnowpackNote, parseSnowpackSeason, SnowpackNoteError } from '../snowpack/validate'
 
 export class BackupFormatError extends Error {
   name = 'BackupFormatError'
@@ -56,6 +57,14 @@ export async function readBackup(chunks: AsyncIterable<Uint8Array>): Promise<Par
   if (bundle.folders !== undefined && !Array.isArray(bundle.folders)) {
     throw new BackupFormatError(`The backup's metadata has an invalid "folders".`)
   }
+  // Optional: v1-v3 backups predate the snowpack journal. Each entry gets the
+  // same check as the API's PUT routes, and is replaced by its clean copy.
+  if (bundle.snowpack_notes !== undefined) {
+    bundle.snowpack_notes = checkedList(bundle.snowpack_notes, 'snowpack_notes', parseSnowpackNote, describeNote)
+  }
+  if (bundle.snowpack_seasons !== undefined) {
+    bundle.snowpack_seasons = checkedList(bundle.snowpack_seasons, 'snowpack_seasons', parseSnowpackSeason, describeSeason)
+  }
 
   const photos = new Map<string, Blob>()
   const thumbs = new Map<string, Blob>()
@@ -68,6 +77,35 @@ export async function readBackup(chunks: AsyncIterable<Uint8Array>): Promise<Par
     ;(m[2] ? thumbs : photos).set(m[1], blob)
   }
   return { manifest, bundle, photos, thumbs }
+}
+
+function checkedList<T>(
+  raw: unknown,
+  key: string,
+  parse: (entry: unknown) => T,
+  describe: (entry: unknown) => string,
+): T[] {
+  if (!Array.isArray(raw)) throw new BackupFormatError(`The backup's metadata has an invalid "${key}".`)
+  return raw.map((entry) => {
+    try {
+      return parse(entry)
+    } catch (err) {
+      if (err instanceof SnowpackNoteError) {
+        throw new BackupFormatError(`The backup has an invalid ${describe(entry)}: ${err.message}.`)
+      }
+      throw err
+    }
+  })
+}
+
+function describeNote(entry: unknown): string {
+  const date = (entry as { date?: unknown } | null)?.date
+  return typeof date === 'string' ? `snowpack note for ${date}` : 'snowpack note'
+}
+
+function describeSeason(entry: unknown): string {
+  const season = (entry as { season?: unknown } | null)?.season
+  return typeof season === 'string' ? `season ${season}` : 'season'
 }
 
 function concat(parts: Uint8Array[]): Uint8Array {

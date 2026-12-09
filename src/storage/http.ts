@@ -305,7 +305,7 @@ export class HttpStorageProvider implements StorageProvider {
     photos: Map<string, Blob>
     thumbs: Map<string, Blob>
   }> {
-    const [routes, tracks, waypoints, photos, tags, ates_areas, folders] = await Promise.all([
+    const [routes, tracks, waypoints, photos, tags, ates_areas, folders, snowpack_notes, snowpack_seasons] = await Promise.all([
       this.getRoutes(),
       this.getTracks(),
       this.getWaypoints(),
@@ -313,6 +313,8 @@ export class HttpStorageProvider implements StorageProvider {
       this.getTags(),
       this.getAtesAreas(),
       this.getFolders(),
+      this.getSnowpackNotes(),
+      this.getSnowpackSeasons(),
     ])
 
     const bundle: ExportBundle = {
@@ -329,6 +331,8 @@ export class HttpStorageProvider implements StorageProvider {
       ]),
       ates_areas,
       folders,
+      snowpack_notes,
+      snowpack_seasons,
     }
 
     const photoBlobs = new Map<string, Blob>()
