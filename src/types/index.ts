@@ -380,9 +380,9 @@ export const ROUTE_KIND_LABELS: Record<RouteKind, string> = {
 }
 
 export const ROUTE_KIND_COLORS: Record<RouteKind, string> = {
-  access: '#22D3EE',  // cyan
+  access: '#1892A5',  // teal
   run:    '#EC4899',  // pink
-  tour:   '#A78BFA',  // violet
+  tour:   '#684CBD',  // violet
   other:  DEFAULTS.route.color,
 }
 
@@ -464,7 +464,7 @@ export const MAP_DEFAULTS = {
 
 // Semantic versioning, bumped with every change (AGENTS.md). Must match
 // package.json's version; src/types/version.test.ts checks it.
-export const APP_VERSION = '1.3.1'
+export const APP_VERSION = '1.3.2'
 
 // Backup ZIP format (src/features/backup). Bump BUNDLE_VERSION only for
 // breaking changes to metadata.json; readers reject newer versions.

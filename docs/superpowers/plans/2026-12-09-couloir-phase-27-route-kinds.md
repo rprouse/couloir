@@ -8,9 +8,9 @@
 2. **Never invalid.** `validRouteKind()` turns anything that isn't a kind into `'other'`. The SQL provider applies it on write and read, the in-memory provider on write, so a bad PUT body, a backup from before Phase 27 (no `kind` key) or a typo reads back as `'other'`. `BUNDLE_VERSION` stays 4: an older Couloir restoring a newer backup just drops the key.
 3. **Kind colours** (`ROUTE_KIND_COLORS`, `src/types/index.ts`):
    - Other `#2A7BE0` (sky blue, the current route default, so existing routes don't change)
-   - Access `#22D3EE` (cyan)
+   - Access `#1892A5` (teal)
    - Run `#EC4899` (pink; red is taken by ATES avalanche paths, yellow by ATES access routes)
-   - Tour `#A78BFA` (violet)
+   - Tour `#684CBD` (violet)
    `DEFAULTS.route.color` stays the Other colour.
 4. **Choosing a kind recolours the route**, as the route/track switch does: in the edit form (and the save form of a drawn route), picking a kind sets the colour field to that kind's colour. The colour can still be changed afterwards, and a route keeps its stored colour; only a change of kind resets it. Converting a route to a track drops the kind; a track converted to a route is Other.
 5. **Line style.** Runs are solid and slightly wider; Access, Tour and Other keep the dashed route line. Two line layers filtered on `kind` (`routes-line` and `routes-run-line`), since a data-driven `line-dasharray` isn't needed for one exception.

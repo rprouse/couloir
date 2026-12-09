@@ -454,9 +454,9 @@ export const DEFAULTS = {
 
 // Phase 27: each route kind's colour, set on the route when its kind is chosen.
 export const ROUTE_KIND_COLORS: Record<RouteKind, string> = {
-  access: '#22D3EE',  // cyan
+  access: '#1892A5',  // teal
   run:    '#EC4899',  // pink
-  tour:   '#A78BFA',  // violet
+  tour:   '#684CBD',  // violet
   other:  DEFAULTS.route.color,
 }
 

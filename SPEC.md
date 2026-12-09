@@ -77,7 +77,7 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 - Cancel or Esc asks before throwing away changes (Esc first deselects a selected point).
 - Parse and store route geometry and metadata
 - Display on map as styled polyline
-- Each route has a kind: Access (the approach), Run (a descent), Tour (a line that goes up and down) or Other (the default, and every route from before kinds). Choosing a kind gives the route that kind's colour (Access cyan, Run pink, Tour violet, Other sky blue), which can still be changed. Runs are drawn solid and a little wider; the other kinds are dashed. From zoom 13 a run's name follows its line.
+- Each route has a kind: Access (the approach), Run (a descent), Tour (a line that goes up and down) or Other (the default, and every route from before kinds). Choosing a kind gives the route that kind's colour (Access teal, Run pink, Tour violet, Other sky blue), which can still be changed. Runs are drawn solid and a little wider; the other kinds are dashed. From zoom 13 a run's name follows its line.
 - From zoom 13, arrows along every route and track, in the line's colour, show which way it goes. Reverse direction in a route's panel flips the line (gain and loss swap); pressing it again flips it back. Tracks keep the direction they were recorded in.
 - Click route on map to open detail panel
 - Detail panel: name, description, kind, distance, elevation gain/loss, ATES rating, technical difficulty, tags
