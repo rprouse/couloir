@@ -6,6 +6,7 @@ import { WaypointCreate } from './WaypointCreate'
 import { PhotoCreate } from './PhotoCreate'
 import { WaypointDetail } from './WaypointDetail'
 import { PhotoDetail } from './PhotoDetail'
+import { WeatherStationDetail } from '../../features/weatherStations/WeatherStationDetail'
 
 export function DetailPanel(): JSX.Element | null {
   const panel = useUiStore((s) => s.panel)
@@ -14,7 +15,9 @@ export function DetailPanel(): JSX.Element | null {
   if (panel.mode === 'idle') return null
 
   let body: JSX.Element
-  if (panel.mode === 'view' || panel.mode === 'edit') {
+  if (panel.mode === 'station') {
+    body = <WeatherStationDetail stationId={panel.stationId} />
+  } else if (panel.mode === 'view' || panel.mode === 'edit') {
     if (panel.entityType === 'route') {
       body = <RouteDetail routeId={panel.entityId} mode={panel.mode} />
     } else if (panel.entityType === 'track') {

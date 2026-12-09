@@ -125,6 +125,24 @@ export function parseStationMeasurements(body: unknown): StationHour[] {
   return tidy(hours)
 }
 
+const HOUR_FIELDS = [
+  'tempC', 'tempMaxC', 'tempMinC', 'heightCm', 'newSnowCm', 'precipMm',
+  'windKmh', 'windDirDeg', 'gustKmh', 'humidityPct', 'sweMm',
+] as const satisfies readonly Exclude<keyof StationHour, 'time'>[]
+
+/** Couloir's own server answer (GET /api/weather-stations/:id/hourly), checked the same way. */
+export function parseStationHours(body: unknown): StationHour[] {
+  if (!Array.isArray(body)) return []
+  const hours: StationHour[] = []
+  for (const raw of body) {
+    if (!isRecord(raw) || num(raw.time) === null) continue
+    const hour = { time: raw.time as number } as StationHour
+    for (const key of HOUR_FIELDS) hour[key] = num(raw[key])
+    hours.push(hour)
+  }
+  return tidy(hours)
+}
+
 function hasReading(h: StationHour): boolean {
   return (Object.keys(h) as (keyof StationHour)[]).some((k) => k !== 'time' && h[k] !== null)
 }

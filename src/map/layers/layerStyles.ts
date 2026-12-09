@@ -129,6 +129,13 @@ export const ATES_LAYER_IDS = [
 ] as const
 export const ATES_ATTRIBUTION = 'ATES ratings © Avalanche Canada'
 
+// Phase 26: Avalanche Canada's weather stations. Hidden below MINZOOM so a
+// whole-region view stays clear.
+export const WX_STATIONS_SOURCE_ID = 'wx-stations-source'
+export const WX_STATIONS_LAYER_ID = 'wx-stations-symbols'
+export const WX_STATIONS_MINZOOM = 8
+export const WX_STATIONS_ATTRIBUTION = 'Weather stations © Avalanche Canada'
+
 // Fixed colour per class (the conventional ATES green/blue/black), not the
 // KML's own ABGR styles. Literal hex: map paint can't read CSS properties.
 // Complex and extreme get ATES_OUTLINE_COLOR so they read on dark satellite.
@@ -170,6 +177,7 @@ export const ATES_POI_ICONS: Record<AtesPoiType, WaypointIcon> = {
 // overlays are inserted beneath all of these.
 export const COULOIR_OVERLAY_LAYER_IDS: readonly string[] = [
   ...ATES_LAYER_IDS,
+  WX_STATIONS_LAYER_ID,
   ROUTES_GLOW_LAYER_ID,
   ROUTES_LINE_LAYER_ID,
   ROUTES_HIT_LAYER_ID,

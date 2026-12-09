@@ -62,13 +62,13 @@ The station page's id (130) is `avcanStationId`, not `id` (Morrissey High is `id
 - [x] **Weather stations** section in the settings panel.
 
 ### 26.4 Store and map layer
-- [ ] `useWeatherStationsStore`: summary list, status, `load()` (single flight), per-station hourly cache.
-- [ ] `WeatherStationsSync` (loads while enabled, 15 min tick) and `WeatherStationsLayer` (source, `minzoom` 8, image handler, click → `openStation`).
-- [ ] Joins `ENTITY_LAYER_IDS` so `MapClickPopup` stands aside.
+- [x] `useWeatherStationsStore`: summary list, status, `load()` (single flight), per-station hourly cache.
+- [x] `WeatherStationsSync` (loads while enabled, 15 min tick) and `WeatherStationsLayer` (source, `minzoom` 8, image handler, click → `openStation`).
+- [x] Joins `ENTITY_LAYER_IDS` so `MapClickPopup` stands aside.
 
 ### 26.5 Station panel
-- [ ] `PanelState` `station` mode with `openStation(id)`, handled wherever the panel mode is switched on.
-- [ ] `WeatherStationDetail`: header, latest, charts, hourly table, link, credits, and the loading, error and no-data states.
+- [x] `PanelState` `station` mode with `openStation(id)`, handled wherever the panel mode is switched on.
+- [x] `WeatherStationDetail`: header, latest, charts, hourly table, link, credits, and the loading, error and no-data states.
 
 ### 26.6 Docs
 - [ ] AGENTS.md (convention bullet + API docs link), README.md (API docs link), ARCHITECTURE.md (server proxy, cache), SPEC.md, DATA-MODEL.md (types, settings key), TASKS.md.
