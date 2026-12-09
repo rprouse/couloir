@@ -59,6 +59,26 @@
   gap: var(--space-sm);
 }
 
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+  color: var(--color-text-dim);
+  font-size: 12px;
+}
+
+.choice:disabled {
+  opacity: 0.5;
+}
+
 .field input[type='range'] {
   width: 100%;
 }

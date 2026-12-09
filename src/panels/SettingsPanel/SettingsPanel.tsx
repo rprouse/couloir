@@ -26,6 +26,8 @@ export function SettingsPanel() {
   const setNavigationAidEnabled = useUiStore((s) => s.setNavigationAidEnabled)
   const munterThreshold = useMunterStore((s) => s.thresholdM)
   const setMunterThreshold = useMunterStore((s) => s.setThresholdM)
+  const weatherStations = useSettingsStore((s) => s.weatherStations)
+  const setWeatherStations = useSettingsStore((s) => s.setWeatherStations)
   const treelineBand = useSettingsStore((s) => s.treelineBand)
   const setTreelineBand = useSettingsStore((s) => s.setTreelineBand)
   // A value that would make the band invalid is dropped; the key change on
@@ -157,6 +159,42 @@ export function SettingsPanel() {
           />
           <span>Show centre crosshair and position readout</span>
         </label>
+      </section>
+
+      <section className={styles.section}>
+        <h3>Weather stations</h3>
+        <label className={styles.checkbox}>
+          <input
+            type="checkbox"
+            checked={weatherStations.enabled}
+            onChange={(e) => setWeatherStations({ enabled: e.target.checked })}
+          />
+          <span>Show weather stations on the map</span>
+        </label>
+        <fieldset className={styles.choice} disabled={!weatherStations.enabled}>
+          <legend>Station label</legend>
+          <label className={styles.checkbox}>
+            <input
+              type="radio"
+              name="weather-station-metric"
+              checked={weatherStations.metric === 'temp'}
+              onChange={() => setWeatherStations({ metric: 'temp' })}
+            />
+            <span>Air temperature (°C)</span>
+          </label>
+          <label className={styles.checkbox}>
+            <input
+              type="radio"
+              name="weather-station-metric"
+              checked={weatherStations.metric === 'snow24'}
+              onChange={() => setWeatherStations({ metric: 'snow24' })}
+            />
+            <span>Snowfall in the last 24 hours (cm)</span>
+          </label>
+        </fieldset>
+        <span className={styles.subtle}>
+          Avalanche Canada&apos;s observation stations, shown once you zoom in past a whole region.
+        </span>
       </section>
 
       <section className={styles.section}>

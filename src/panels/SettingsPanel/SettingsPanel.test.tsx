@@ -12,6 +12,17 @@ describe('SettingsPanel', () => {
     useUiStore.setState(useUiStore.getInitialState())
   })
 
+  it('turns weather stations on and off and picks their label', async () => {
+    useSettingsStore.setState({ weatherStations: { enabled: true, metric: 'temp' } })
+    const user = userEvent.setup()
+    render(<SettingsPanel />)
+    await user.click(screen.getByLabelText('Snowfall in the last 24 hours (cm)'))
+    expect(useSettingsStore.getState().weatherStations.metric).toBe('snow24')
+    await user.click(screen.getByLabelText('Show weather stations on the map'))
+    expect(useSettingsStore.getState().weatherStations.enabled).toBe(false)
+    expect(screen.getByLabelText('Air temperature (°C)')).toBeDisabled()
+  })
+
   it('sets the time calculator leg split threshold, clamped', () => {
     useMunterStore.setState(useMunterStore.getInitialState())
     render(<SettingsPanel />)

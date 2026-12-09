@@ -58,8 +58,8 @@ The station page's id (130) is `avcanStationId`, not `id` (Morrissey High is `id
 - [x] Tests with a stubbed fetch and clock.
 
 ### 26.3 Settings
-- [ ] `weatherStations` in `useSettingsStore` (persisted, validated on read).
-- [ ] **Weather stations** section in the settings panel.
+- [x] `weatherStations` in `useSettingsStore` (persisted, validated on read).
+- [x] **Weather stations** section in the settings panel.
 
 ### 26.4 Store and map layer
 - [ ] `useWeatherStationsStore`: summary list, status, `load()` (single flight), per-station hourly cache.
