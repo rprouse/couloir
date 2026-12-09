@@ -13,6 +13,9 @@ export type ATES = 'simple' | 'challenging' | 'complex' | 'extreme'
 
 export type TechnicalDifficulty = 'easy' | 'moderate' | 'hard' | 'expert'
 
+// Phase 27: what part of a day a route is. 'other' is the default.
+export type RouteKind = 'access' | 'run' | 'tour' | 'other'
+
 export type WaypointCategory =
   | 'entry_gate'
   | 'cliff_band'
@@ -54,6 +57,7 @@ export interface Route {
   color: string        // hex color for map rendering
   ates: ATES | null                      // Avalanche Terrain Exposure Scale
   technical_difficulty: TechnicalDifficulty | null
+  kind: RouteKind      // Phase 27: Access, Run, Tour or Other; anything else reads as 'other'
   distance_m: number   // metres, derived from geometry
   elevation_gain_m: number
   elevation_loss_m: number
@@ -387,6 +391,10 @@ CREATE INDEX idx_routes_folder ON routes(folder_id);
 -- Route control points: JSON array of indices into geojson, or NULL.
 ALTER TABLE routes ADD COLUMN control_indices TEXT;
 
+-- src/storage/migrations/8.sql (Phase 27)
+-- Route kind: access | run | tour | other.
+ALTER TABLE routes ADD COLUMN kind TEXT NOT NULL DEFAULT 'other';
+
 -- src/storage/migrations/7.sql (Phase 25)
 -- The snowpack journal. Single values have their own columns; problems and
 -- red_flags are JSON arrays, read whole with their note.
@@ -426,6 +434,7 @@ CREATE TABLE snowpack_seasons (
 - All timestamps are ISO 8601 strings, set by the app via `new Date().toISOString()` at insert and update time. There are no SQL `DEFAULT (datetime('now'))` defaults — a row inserted without explicit timestamps is a bug, not a fallback case.
 - `folder_id` is a real foreign key (`ON DELETE SET NULL`), so an item can only point at a folder that exists. `deleteFolder` also clears `folder_id` explicitly before deleting the row, and `importAll` files an item Unfiled when its folder is in neither the bundle nor the database.
 - `control_indices` (Phase 17) marks the points the user placed when drawing or editing a route's line; the points between them were filled in. Valid only as a strictly ascending list of integers from `0` to the last coordinate index (`validControlIndices()`, `src/utils/controlIndices.ts`); anything else is stored and read as `NULL`. `NULL` on every imported route, on routes from older backups, and after a duplicate GPX replaces the line. A route drawn in Couloir has `source_hash` `drawn:<uuid>` and `source_filename` `NULL`.
+- `kind` (Phase 27) is one of `access`, `run`, `tour` or `other`. `validRouteKind()` (`src/types/index.ts`) turns anything else, or a missing value, into `other`: both providers apply it on write and the SQL provider on read too. Choosing a kind in the panel sets the route's colour to `ROUTE_KIND_COLORS[kind]`; the colour stays editable. Converting a route to a track drops the kind; a track converted to a route is `other`.
 - Snowpack notes and seasons (Phase 25) are checked by `parseSnowpackNote()` / `parseSnowpackSeason()` (`src/features/snowpack/validate.ts`) before they're written: by the server's `PUT` routes, the backup reader and the note dialog. A JSON list column that doesn't parse reads back as `[]`. A note stores no season or phase: `seasonOf(date)` and `phaseOf(date, phases)` (`src/features/snowpack/season.ts`) work them out, and `phaseDatesFor()` falls back to the defaults for a season without a row. The `(user_id, date)` index serves Phase 24's per-user listing.
 - `hidden` is view state: `setHidden` changes it without touching `updated_at`, so switching items on and off never wins a backup merge or looks like an edit.
 - `entity_tags` has a foreign key on `tag_id` (cleaned up automatically when a tag is deleted) but **no foreign key on `entity_id`** — it would have to span four tables. The storage layer is responsible for deleting matching `entity_tags` rows when an entity is deleted: each of `deleteRoute`/`deleteTrack`/`deleteWaypoint`/`deletePhoto` runs `DELETE FROM entity_tags WHERE entity_type = ? AND entity_id = ?` in the same transaction as the entity row delete.
@@ -441,6 +450,14 @@ CREATE TABLE snowpack_seasons (
 export const DEFAULTS = {
   route: { color: '#2A7BE0' },   // sky blue
   track: { color: '#E05C2A' },   // burnt orange
+}
+
+// Phase 27: each route kind's colour, set on the route when its kind is chosen.
+export const ROUTE_KIND_COLORS: Record<RouteKind, string> = {
+  access: '#22D3EE',  // cyan
+  run:    '#EC4899',  // pink
+  tour:   '#A78BFA',  // violet
+  other:  DEFAULTS.route.color,
 }
 
 // Default color and icon per waypoint category. A waypoint's own `icon` and
@@ -627,6 +644,8 @@ Migration `6.sql` (Phase 17) adds the nullable `routes.control_indices` column. 
 Migration `5.sql` (Phase 15) adds the `folders` table and `folder_id` + `hidden` on all four entity tables; existing rows become Unfiled and visible. The ZIP format goes to `BUNDLE_VERSION` 3 with a `folders` list; v1/v2 bundles have no such key (nor `folder_id` / `hidden` on items) and restore Unfiled and visible.
 
 Migration `7.sql` (Phase 25) adds the `snowpack_notes` and `snowpack_seasons` tables; existing databases start with an empty journal. The ZIP format goes to `BUNDLE_VERSION` 4 with `snowpack_notes` and `snowpack_seasons` lists; v1–v3 bundles have neither and restore without touching the journal. Each note and season in a bundle goes through the same checks as an API write, and one bad entry rejects the backup with its date and reason.
+
+Migration `8.sql` (Phase 27) adds `routes.kind`, `NOT NULL DEFAULT 'other'`, so every existing route is Other. The backup bundle stays at version 4: a route without the field restores as `other`, and an older build restoring a newer backup drops it.
 
 ---
 

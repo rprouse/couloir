@@ -77,11 +77,13 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 - Cancel or Esc asks before throwing away changes (Esc first deselects a selected point).
 - Parse and store route geometry and metadata
 - Display on map as styled polyline
+- Each route has a kind: Access (the approach), Run (a descent), Tour (a line that goes up and down) or Other (the default, and every route from before kinds). Choosing a kind gives the route that kind's colour (Access cyan, Run pink, Tour violet, Other sky blue), which can still be changed. Runs are drawn solid and a little wider; the other kinds are dashed. From zoom 13 a run's name follows its line.
+- From zoom 13, arrows along every route and track, in the line's colour, show which way it goes. Reverse direction in a route's panel flips the line (gain and loss swap); pressing it again flips it back. Tracks keep the direction they were recorded in.
 - Click route on map to open detail panel
-- Detail panel: name, description, distance, elevation gain/loss, ATES rating, technical difficulty, tags
+- Detail panel: name, description, kind, distance, elevation gain/loss, ATES rating, technical difficulty, tags
 - Elevation profile chart in detail panel, shaded by the slope of the terrain under the line (the slope overlay's bands), with the angle on hover and a summary such as "1.2 km at 30°+ · max 38°". "Colour line by slope on the map" draws the open line in the same colours, and keeps it coloured after the panel is closed (the panel covers most of a phone screen) until another route or track is opened.
 - Aspect and elevation summary in the detail panel: a rose of eight aspects by three elevation bands (alpine in the centre, treeline, below treeline), each cell shaded by its share of the line's terrain at 12°+, with a line such as "1.2 km on slopes 12°+ · 40% NE · 25% N · 1,820–2,310 m". Read it against the aspect/elevation rose in an avalanche bulletin. The treeline elevations are a setting (default 1,900–2,300 m).
-- Edit metadata (name, description, color, tags, ATES, technical difficulty)
+- Edit metadata (name, description, kind, color, tags, ATES, technical difficulty)
 - Delete route
 - Conditions (a collapsible section in the detail panel, fetched only while open): pick a day, today to six days out.
   - Avalanche forecast for the route's trailhead from Avalanche Canada's API (Parks Canada bulletins included): region, issue time, danger by elevation band for the day, avalanche problems (elevations, aspects, likelihood, size), highlights, travel advice and confidence, credited to the issuer with a link to the full bulletin. Says so when no region covers the route, when the bulletin has no rating for the day, or when the forecast can't be fetched. It is part of the route's conditions, not a forecast browser.

@@ -677,8 +677,15 @@ MapLibre GL JS 6 is ESM-only with no default export: import it as `import * as m
 Each data type is a self-contained MapLibre layer component that subscribes to its Zustand slice. Layers add their own sources and layers to the map on mount and remove them on unmount.
 
 ```
-RoutesLayer    → source: 'routes-source'    → layers: 'routes-glow', 'routes-line', 'routes-hit'
-TracksLayer    → source: 'tracks-source'    → layers: 'tracks-line', 'tracks-hit'
+RoutesLayer    → source: 'routes-source'    → layers: 'routes-glow', 'routes-line', 'routes-run-line',
+                                                'routes-arrows', 'routes-labels', 'routes-hit'
+TracksLayer    → source: 'tracks-source'    → layers: 'tracks-line', 'tracks-arrows', 'tracks-hit'
+                 (Phase 27: 'routes-line' draws Access, Tour and Other dashed, 'routes-run-line'
+                 draws runs solid, both filtered on the feature's `kind`. '*-arrows' are symbol
+                 layers from zoom 13 with line placement: one white arrowhead image registered as
+                 SDF ('line-arrow', lineArrowIcon.ts) tinted by `icon-color` with the line's colour,
+                 pointing the way the coordinates run. 'routes-labels' puts a run's name along the
+                 line from zoom 13 in Noto Sans Bold; it is left out when the style has no `glyphs`.)
                  ('*-hit' is an invisible, wider line that takes clicks: 28 px for a
                  coarse pointer, 12 px for a mouse (lineHitWidth()). A waypoint or photo
                  under the tap wins over the line (pointEntityAt()).)

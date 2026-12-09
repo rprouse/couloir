@@ -43,7 +43,7 @@
 - [x] Label layer for runs, skipped without glyphs.
 
 ### 27.6 Docs
-- [ ] DATA-MODEL.md (type, column, migration 8, colours), ARCHITECTURE.md (layers), SPEC.md, AGENTS.md convention bullet, TASKS.md.
+- [x] DATA-MODEL.md (type, column, migration 8, colours), ARCHITECTURE.md (layers), SPEC.md, AGENTS.md convention bullet, TASKS.md.
 
 ### 27.7 Browser QA (user)
 - [ ] Existing routes read as Other and look unchanged.
