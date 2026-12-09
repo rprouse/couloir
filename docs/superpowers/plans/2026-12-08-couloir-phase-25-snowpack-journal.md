@@ -361,11 +361,13 @@ Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's 
 
 ### 25.10 Docs
 
-- [ ] SPEC.md: a "Snowpack Journal" feature section
-- [ ] DATA-MODEL.md: types, schema (migration 7), constants, the season-key exception to UUIDs, bundle v4
-- [ ] ARCHITECTURE.md: the `StorageProvider` methods, API routes, backup format v4, the snowpack store, the overlay in the panel/placement notes
-- [ ] AGENTS.md: a Key Conventions line (notes go through `parseSnowpackNote`, seasons from `seasonOf()`, phases through `useSeasonPhases()`, the store is in `loadLibrary`/`resetLibrary`, no external data stored in notes)
-- [ ] README feature list
+- [x] SPEC.md: a "Snowpack Journal" feature section
+- [x] DATA-MODEL.md: types, schema (migration 7), constants, the season-key exception to UUIDs, bundle v4
+- [x] ARCHITECTURE.md: the `StorageProvider` methods, API routes, backup format v4, the snowpack store, the overlay in the panel/placement notes
+- [x] AGENTS.md: a Key Conventions line (notes go through `parseSnowpackNote`, seasons from `seasonOf()`, phases through `useSeasonPhases()`, the store is in `loadLibrary`/`resetLibrary`, no external data stored in notes)
+- [x] README feature list
+
+**As built (2026-12-08):** ARCHITECTURE.md also gains a "Snowpack Journal" section (helpers, store, overlay and ESC layering, chart alignment, no external data) and a note under the global ESC handler. DATA-MODEL.md documents that a note's problems keep the order they were added, not `PROBLEM_TYPES` order. README's ZIP export line mentions the journal.
 
 ### 25.11 Browser QA (user)
 

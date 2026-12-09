@@ -37,6 +37,11 @@ Couloir is **self-hosted**. A small server, one Docker container on a home serve
 - Routes and tracks split into legs at their high and low points; change any leg's travel mode. Tracks compare the estimate with their actual moving and elapsed time.
 - An elevation profile with climbs and descents in different colours. Hover a leg to see it on the map.
 
+### Snowpack journal
+
+- **Dated notes** on the snowpack in your home area: free text plus optional new snow, temperatures, wind, avalanche problems (Avalanche Canada's types, with aspects and elevations picked on a rose) and red flags. The **Add note** dialog takes under a minute.
+- **Season view** (the ❄ **Snow** button): summary tiles, daily new-snow and temperature charts with a strip showing when each avalanche problem was around, and every note grouped into fall, winter and spring. Move the winter and spring start dates to match the season you actually had.
+
 ### Waypoints
 
 - Click the map to place one, or type its coordinates (decimal degrees, comma or space separated, with or without N/S/E/W). Drag it to move it later.
@@ -63,7 +68,7 @@ Couloir is **self-hosted**. A small server, one Docker container on a home serve
 
 - **Self-hosted:** everything lives in one SQLite database and a folder of photo files on your server.
 - **Daily snapshots** of the database, kept for two weeks.
-- **ZIP export** of the whole library (metadata, photos, thumbnails, ATES areas). Chrome and Edge stream it straight to disk. Import is additive and safe to repeat, and regenerates missing thumbnails.
+- **ZIP export** of the whole library (metadata, photos, thumbnails, ATES areas, the snowpack journal). Chrome and Edge stream it straight to disk. Import is additive and safe to repeat, and regenerates missing thumbnails.
 
 ### Everywhere else
 
