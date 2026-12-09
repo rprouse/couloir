@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import type { SnowpackNote } from '../../types'
 import { useSeasonPhases, useSnowpackStore } from '../../store/snowpack'
 import { AspectRose } from '../conditions/AvalancheProblemView'
+import { SeasonChart } from './SeasonChart'
 import { SeasonDatesDialog } from './SeasonDatesDialog'
 import {
   formatDay,
@@ -101,6 +102,16 @@ function SeasonViewBody(): JSX.Element {
       return next
     })
 
+  // A day clicked on the chart: open its notes and bring the first into view.
+  const showDay = (date: string) => {
+    const ids = notes.filter((n) => n.date === date).map((n) => n.id)
+    if (ids.length === 0) return
+    setExpanded((prev) => new Set([...prev, ...ids]))
+    requestAnimationFrame(() => {
+      document.getElementById(noteRowId(ids[0]))?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    })
+  }
+
   const label = seasonLabel(season)
 
   return (
@@ -157,6 +168,8 @@ function SeasonViewBody(): JSX.Element {
                 />
               </section>
 
+              <SeasonChart notes={notes} season={season} phases={phases} onDayClick={showDay} />
+
               {SEASON_PHASES.map(({ id, label: phaseLabel }) => {
                 const group = byPhase[id]
                 const totals = stats.phases[id]
@@ -201,6 +214,10 @@ function SeasonViewBody(): JSX.Element {
   )
 }
 
+function noteRowId(id: string): string {
+  return `snowpack-note-${id}`
+}
+
 function Tile({ label, value, detail }: { label: string; value: string; detail?: string }): JSX.Element {
   return (
     <div className={styles.tile}>
@@ -234,7 +251,7 @@ function NoteRow({ note, expanded, onToggle, onEdit, onDelete, rowRef }: NoteRow
   }
   const bodyId = `note-body-${note.id}`
   return (
-    <li ref={rowRef} className={styles.row} data-expanded={expanded ? 'true' : 'false'}>
+    <li ref={rowRef} id={noteRowId(note.id)} className={styles.row} data-expanded={expanded ? 'true' : 'false'}>
       <button type="button" className={styles.rowButton} aria-expanded={expanded} aria-controls={bodyId} onClick={onToggle}>
         <span className={styles.rowDate}>{formatDay(note.date, { weekday: true })}</span>
         <span className={styles.chips}>

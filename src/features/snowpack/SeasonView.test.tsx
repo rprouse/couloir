@@ -7,6 +7,13 @@ import { makeNote, makeSeason } from './snowpackNote.fixture'
 import { SeasonView } from './SeasonView'
 import { SnowpackNoteDialog } from './SnowpackNoteDialog'
 
+// recharts' ResponsiveContainer uses ResizeObserver, which jsdom lacks.
+window.ResizeObserver = class ResizeObserver {
+  observe() { /* no-op */ }
+  unobserve() { /* no-op */ }
+  disconnect() { /* no-op */ }
+}
+
 let storage: InMemoryStorageProvider
 
 async function withNotes(notes: SnowpackNote[]): Promise<void> {

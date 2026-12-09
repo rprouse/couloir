@@ -329,11 +329,24 @@ Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's 
 
 ### 25.8 Season view: chart and problem ribbon
 
-- [ ] Load the `dataviz` skill first
-- [ ] `SeasonChart`: daily new-snow bars, low and high lines, 0 °C line, phase bands, red-flag markers, tooltip with chips, a click scrolling to the day's notes. Colours from CSS custom properties.
-- [ ] `ProblemRibbon` on the same x scale, from `problemSpans`, with a hover/tap summary
-- [ ] Tests (logic, not pixels): chart data with daily totals and gaps, the domain for the current and a past season, ribbon rows only for problem types seen, span bounds
-- [ ] `npm test`
+- [x] Load the `dataviz` skill first
+- [x] `SeasonChart`: daily new-snow bars, low and high lines, 0 °C line, phase bands, red-flag markers, tooltip with chips, a click scrolling to the day's notes. Colours from CSS custom properties.
+- [x] `ProblemRibbon` on the same x scale, from `problemSpans`, with a hover/tap summary
+- [x] Tests (logic, not pixels): chart data with daily totals and gaps, the domain for the current and a past season, ribbon rows only for problem types seen, span bounds
+- [x] `npm test`
+
+**As built (2026-12-08):**
+- **Two charts, not one.** The dataviz rules forbid two y-axes on one chart, and new snow (cm) and temperature (°C) would need them. So it's three stacked rows on one shared day axis, with Recharts' `syncId` moving the hover between the charts:
+  1. **New snow (cm):** daily bars.
+  2. **Temperature (°C):** the day's low-to-high range as a band, with the high and low as lines in the same hue and a dashed 0 °C line. Month ticks are on this chart only.
+  3. **Avalanche problems:** the ribbon.
+- **Alignment:** every chart's y-axis and every ribbon label column share one width (`--gutter`: 116 px on desktop, 40 px on phones, where ribbon labels move above their rows), plus one right margin. Each day is an equal column (a category axis over every day), so the ribbon's percentage positions match the bars.
+- **Red flags** are the ribbon's last row, as amber diamonds on each flagged day, rather than markers on the snow chart. Like the problem bars, they're buttons whose label names the day and flags.
+- **Colour:** one series hue (`--color-accent-cool`) for snow, temperature and problem bars, with identity carried by row labels and captions. `--color-warn` is used only for red flags, always with the ⚠ label. So no categorical palette is needed, and the validator has nothing to check.
+- **Phases** are alternating background bands (`--color-bg-1` / `--color-bg-0`), labelled on the snow chart, with thin dividers in the ribbon tracks.
+- **Axis range:** from Nov 1 (or an earlier first note) to the last note, or to today in the current season. Computed by `seasonChartData()` in `seasonChartData.ts`; not `seasonChart.ts`, which would clash with `SeasonChart.tsx` on Windows' case-insensitive file system. A day sums its new snow and takes its coldest low, warmest high and any red flag.
+- **Click and tooltip:** clicking a chart on a day with notes expands those notes in the list and scrolls the first into view. The tooltip shows the day's chips and "Click to open".
+- **Empty charts:** a chart with nothing to draw says so ("No new snow recorded.", and so on) instead of drawing an empty frame. The notes list below is the table view of the same data.
 
 ### 25.9 Entry point and layout
 
