@@ -37,7 +37,7 @@
 
 ### 27.4 Direction arrows and reverse
 - [x] SDF arrow image; arrow layers on routes and tracks from zoom 13.
-- [ ] `reverseRoute()` with tests; **Reverse direction** button in the route view.
+- [x] `reverseRoute()` with tests; **Reverse direction** button in the route view.
 
 ### 27.5 Run names
 - [x] Label layer for runs, skipped without glyphs.

@@ -21,6 +21,7 @@ import { routeToGpx, gpxFilename } from '../../utils/gpxWrite'
 import { downloadText } from '../../utils/download'
 import { LineTypeField, type LineType } from './LineTypeField'
 import { convertRouteToTrack } from '../../features/convert/convertLine'
+import { reverseRoute } from '../../features/convert/reverseLine'
 import { RouteAttributeFields } from './RouteAttributeFields'
 import { isDrawnRoute, useRouteDrawStore } from '../../store/routeDraw'
 
@@ -41,6 +42,7 @@ function RouteView({ route }: { route: Route }): JSX.Element {
   const editCurrent = useUiStore((s) => s.editCurrent)
   const closePanel = useUiStore((s) => s.closePanel)
   const remove = useRoutesStore((s) => s.remove)
+  const update = useRoutesStore((s) => s.update)
   const openMunter = useMunterStore((s) => s.openLine)
   const startEditLine = useRouteDrawStore((s) => s.startEdit)
 
@@ -53,6 +55,15 @@ function RouteView({ route }: { route: Route }): JSX.Element {
       // for now so a stale UI race or storage hiccup doesn't surface as
       // an unhandled rejection.
       debug('route delete failed', err)
+    }
+  }
+
+  // The map's arrows follow the line; pressing it again flips it back.
+  const handleReverse = async () => {
+    try {
+      await update(route.id, reverseRoute(route))
+    } catch (err) {
+      debug('route reverse failed', err)
     }
   }
 
@@ -70,6 +81,7 @@ function RouteView({ route }: { route: Route }): JSX.Element {
           />
           <IconButton icon="timer" label="Estimate time" onClick={() => openMunter('route', route.id)} />
           <IconButton icon="polyline" label="Edit line" onClick={() => startEditLine(route.id)} />
+          <IconButton icon="swap_horiz" label="Reverse direction" onClick={() => void handleReverse()} />
           <IconButton icon="edit" label="Edit" onClick={() => editCurrent()} />
           <ConfirmDelete onConfirm={handleDelete} />
         </div>

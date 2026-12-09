@@ -257,7 +257,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 27.1 Type, migration and storage
 - [x] 27.2 Kind in the panel
 - [x] 27.3 Kind on the map
-- [ ] 27.4 Direction arrows and reverse
+- [x] 27.4 Direction arrows and reverse
 - [x] 27.5 Run names
 - [ ] 27.6 Docs
 - [ ] 27.7 Browser QA (user)

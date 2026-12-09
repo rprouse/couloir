@@ -128,6 +128,16 @@ describe('RouteDetail', () => {
     expect(useUiStore.getState().panel.mode).toBe('view')
   })
 
+  it('Reverse direction flips the line and swaps gain and loss', async () => {
+    render(<RouteDetail routeId="r1" mode="view" />)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Reverse direction' }))
+    await waitFor(() => expect(useRoutesStore.getState().routes[0].elevation_loss_m).toBe(800))
+    const after = useRoutesStore.getState().routes[0]
+    expect(after.id).toBe('r1')
+    expect(after.elevation_gain_m).toBe(0)
+    expect(after.geojson.coordinates).toEqual([...baseRoute.geojson.coordinates].reverse())
+  })
+
   it('view mode shows the kind', () => {
     useRoutesStore.setState({ routes: [{ ...baseRoute, kind: 'run' }] })
     render(<RouteDetail routeId="r1" mode="view" />)
