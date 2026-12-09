@@ -7,12 +7,13 @@ import { createAuth, describeAccess, loadSecret, settingsFromEnv } from './auth'
 import { scheduleBackups } from './backups'
 import { logError } from './log'
 import { NodeSqlBackend } from './nodeBackend'
+import { createWeatherStations } from './weatherStations'
 
 // Production entry, bundled to dist-server/main.js. Serves the built SPA from
 // dist/ (next to dist-server/) and the API, backed by DATA_DIR.
 //
 //   PORT                listen port (8080)
-//   DATA_DIR            couloir.db, auth.db, auth-secret + photos/ (./data)
+//   DATA_DIR            couloir.db, auth.db, auth-secret, photos/ + cache/ (./data)
 //   STATIC_DIR          built SPA (../dist relative to this file)
 //   MAPTILER_KEY        optional key served to signed-in browsers that have none
 //   BACKUP_KEEP         daily database snapshots to keep in DATA_DIR/backups (14)
@@ -62,6 +63,7 @@ async function start(): Promise<void> {
     config: { maptilerKey },
     auth: auth.appAuth,
     access,
+    weather: createWeatherStations({ dataDir }),
     staticDir,
   })
   const server = serve({ fetch: app.fetch, port }, () => {

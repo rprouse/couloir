@@ -52,10 +52,10 @@ The station page's id (130) is `avcanStationId`, not `id` (Morrissey High is `id
 - [x] Synthetic fixtures and tests.
 
 ### 26.2 Server service and routes
-- [ ] `server/weatherStations.ts`: `createWeatherStations({ dataDir, fetchFn, now })` with the disk cache for stations, the hourly in-memory dump, single-flight refreshes and stale-on-error.
-- [ ] `createApp({ weather })` (optional: 503 when absent): `GET /api/weather-stations`, `GET /api/weather-stations/:id/hourly` (id checked).
-- [ ] Wired in `main.ts` and `devApp.ts`. Errors through `logError()`.
-- [ ] Tests with a stubbed fetch and clock.
+- [x] `server/weatherStations.ts`: `createWeatherStations({ dataDir, fetchFn, now })` with the disk cache for stations, the hourly in-memory dump, single-flight refreshes and stale-on-error.
+- [x] `createApp({ weather })` (optional: 503 when absent): `GET /api/weather-stations`, `GET /api/weather-stations/:id/hourly` (id checked).
+- [x] Wired in `main.ts` and `devApp.ts`. Errors through `logError()`.
+- [x] Tests with a stubbed fetch and clock.
 
 ### 26.3 Settings
 - [ ] `weatherStations` in `useSettingsStore` (persisted, validated on read).

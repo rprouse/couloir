@@ -245,7 +245,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 ### Phase 26 — Weather Stations  ·  Plan: [`2026-12-09-couloir-phase-26-weather-stations.md`](docs/superpowers/plans/2026-12-09-couloir-phase-26-weather-stations.md)
 
 - [x] 26.1 Parsers and summary (pure)
-- [ ] 26.2 Server service and routes
+- [x] 26.2 Server service and routes
 - [ ] 26.3 Settings
 - [ ] 26.4 Store and map layer
 - [ ] 26.5 Station panel

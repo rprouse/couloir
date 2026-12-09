@@ -9,6 +9,7 @@ import { isSeasonKey } from '../src/features/snowpack/season'
 import { parseSnowpackNote, parseSnowpackSeason, SnowpackNoteError } from '../src/features/snowpack/validate'
 import { allowedOrigins, CLIENT_IP_HEADER, type AccessSettings, type AppAuth, type SessionUser } from './auth'
 import { logError } from './log'
+import type { WeatherStationSource } from './weatherStations'
 
 export interface AppConfig {
   /** Served to clients that have no key of their own. Null when unset. */
@@ -179,12 +180,14 @@ function withClientIp(c: Context, trustProxy: boolean): Request {
  * BetterAuth's own /api/auth/*. Every non-GET /api request must come from a
  * trusted origin (`access`; Decision 13a in the Phase 23 plan).
  */
-export function createApp({ storage, config, auth, access = LAN_ACCESS, staticDir }: {
+export function createApp({ storage, config, auth, access = LAN_ACCESS, weather, staticDir }: {
   storage: StorageProvider
   config: AppConfig
   auth: AppAuth
   /** PUBLIC_URL, TRUSTED_ORIGINS and TRUST_PROXY (settingsFromEnv). Defaults to LAN mode. */
   access?: AccessSettings
+  /** Avalanche Canada's weather stations (Phase 26). Omitted in tests that don't need them: 503. */
+  weather?: WeatherStationSource
   /** Directory holding the built SPA (dist/). Omitted in dev, where Vite serves it. */
   staticDir?: string
 }): Hono<AppEnv> {
@@ -375,6 +378,27 @@ export function createApp({ storage, config, auth, access = LAN_ACCESS, staticDi
   app.delete('/api/ates-areas/:id', async (c) => {
     await storage.deleteAtesArea(idParam(c))
     return c.body(null, 204)
+  })
+
+  // --- Weather stations (Phase 26) -------------------------------------------
+  // Avalanche Canada's public data, fetched and cached by the server because
+  // its endpoints send no CORS header. Only the summary the map needs goes out.
+
+  const weatherSource = async <T>(c: Context, read: (w: WeatherStationSource) => Promise<T>) => {
+    if (!weather) return c.json({ error: 'weather stations are not available' }, 503)
+    try {
+      return await read(weather)
+    } catch (err) {
+      if (err instanceof HTTPException) throw err
+      logError(`${c.req.method} ${c.req.path}`, err)
+      return c.json({ error: 'Avalanche Canada weather stations are unavailable' }, 502)
+    }
+  }
+  app.get('/api/weather-stations', (c) =>
+    weatherSource(c, async (w) => c.json(await w.summary())))
+  app.get('/api/weather-stations/:id/hourly', (c) => {
+    const id = idParam(c)
+    return weatherSource(c, async (w) => c.json((await w.hourly(id)) ?? notFound('weather station')))
   })
 
   if (staticDir) mountStaticSite(app, staticDir)

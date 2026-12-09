@@ -13,6 +13,7 @@ import type { Photo } from '../src/types'
 import { createApp } from './app'
 import { CLIENT_IP_HEADER } from './auth'
 import { stubAuth } from './testAuth'
+import type { WeatherStationSource } from './weatherStations'
 
 let storage: InMemoryStorageProvider
 let app: ReturnType<typeof createApp>
@@ -455,6 +456,7 @@ describe('sign-in and access', () => {
       ['GET', '/api/ates-areas'], ['PUT', '/api/ates-areas/a1'],
       ['GET', '/api/snowpack/notes'], ['PUT', '/api/snowpack/notes/n1'], ['DELETE', '/api/snowpack/notes/n1'],
       ['GET', '/api/snowpack/seasons'], ['PUT', '/api/snowpack/seasons/2026-27'],
+      ['GET', '/api/weather-stations'], ['GET', '/api/weather-stations/901/hourly'],
       ['GET', '/api/nope'],
     ]
     for (const [method, path] of requests) {
@@ -600,5 +602,38 @@ describe('sign-in and access', () => {
     it('shares one bucket when there is no address at all', async () => {
       expect(await ipSeenByAuth(false, { [CLIENT_IP_HEADER]: '10.9.9.9' })).toBe('unknown')
     })
+  })
+})
+
+describe('weather stations', () => {
+  const summary = { measuredAt: 1, stations: [] }
+  const withWeather = (weather: WeatherStationSource) =>
+    createApp({ storage, config: { maptilerKey: 'test-key' }, auth: stubAuth(), weather })
+
+  it('answers 503 when the server has no weather source', async () => {
+    expect((await app.request('/api/weather-stations')).status).toBe(503)
+  })
+
+  it("serves the summary and a station's hours", async () => {
+    const hourly = vi.fn(async (id: string) => (id === '901' ? [] : null))
+    const wx = withWeather({ summary: async () => summary, hourly })
+    expect(await (await wx.request('/api/weather-stations')).json()).toEqual(summary)
+    expect(await (await wx.request('/api/weather-stations/901/hourly')).json()).toEqual([])
+    expect((await wx.request('/api/weather-stations/999/hourly')).status).toBe(404)
+    expect((await wx.request('/api/weather-stations/a.b/hourly')).status).toBe(400)
+    expect(hourly).toHaveBeenCalledTimes(2)
+  })
+
+  it('answers 502 and logs when Avalanche Canada is unreachable', async () => {
+    const log = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    const wx = withWeather({
+      summary: async () => { throw new Error('offline') },
+      hourly: async () => null,
+    })
+    const res = await wx.request('/api/weather-stations')
+    expect(res.status).toBe(502)
+    expect(await errorOf(res)).toBe('Avalanche Canada weather stations are unavailable')
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
   })
 })
