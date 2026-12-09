@@ -1,7 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { WeatherStationDetail } from './WeatherStationDetail'
 import { useWeatherStationsStore } from '../../store/weatherStations'
+import { useUiStore } from '../../store/ui'
+import { DetailPanel } from '../../panels/DetailPanel/DetailPanel'
 import { resetStationHoursCache } from './weatherProd'
 import type { WxStation } from './types'
 
@@ -86,6 +88,21 @@ describe('WeatherStationDetail', () => {
     expect(await screen.findByText('120 cm')).toBeInTheDocument()
     expect(screen.queryByText(/^Air temperature$/)).toBeNull()
     expect(screen.getByRole('heading', { name: 'Latest · 2 h ago' })).toBeInTheDocument()
+  })
+
+  it('starts afresh for each station, so none of the last one carries over', async () => {
+    // A new panel per station: otherwise the first paint for the next station
+    // still holds the last one's readings, until the effect resets them.
+    const other: WxStation = { ...station, id: '78', name: 'Valley Gauge' }
+    useWeatherStationsStore.setState({ stations: [station, other] })
+    vi.stubGlobal('fetch', vi.fn(async () => json(measurements())))
+    act(() => useUiStore.getState().openStation('77'))
+    render(<DetailPanel />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Wind' }))
+
+    act(() => useUiStore.getState().openStation('78'))
+    expect(screen.getByRole('heading', { name: 'Valley Gauge' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Snow height' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('says when the measurements are unavailable', async () => {
