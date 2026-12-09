@@ -5,12 +5,15 @@ import { installFakeAuthServer, FAKE_USER } from '../test/fakeAuthServer'
 import { useAuthStore } from './auth'
 import { useRoutesStore } from './routes'
 import { useSettingsStore } from './settings'
+import { useSnowpackStore } from './snowpack'
+import { makeNote } from '../features/snowpack/snowpackNote.fixture'
 import { useUiStore } from './ui'
 
 async function libraryWithOneRoute(): Promise<void> {
   const storage = new InMemoryStorageProvider()
   await storage.init()
   await storage.saveRoute(buildRoute({ id: 'r1' }))
+  await storage.saveSnowpackNote(makeNote())
   setStorage(storage)
 }
 
@@ -19,6 +22,7 @@ beforeEach(async () => {
   await libraryWithOneRoute()
   useAuthStore.setState(useAuthStore.getInitialState(), true)
   useRoutesStore.setState(useRoutesStore.getInitialState(), true)
+  useSnowpackStore.setState(useSnowpackStore.getInitialState(), true)
   useSettingsStore.setState({ serverMaptilerKey: null, maptilerKey: null, maptilerKeySource: null })
 })
 
@@ -38,6 +42,7 @@ describe('useAuthStore', () => {
     expect(useAuthStore.getState()).toMatchObject({ status: 'signedIn', user: FAKE_USER })
     expect(useSettingsStore.getState().maptilerKey).toBe('server-key')
     await vi.waitFor(() => expect(useRoutesStore.getState().routes.map((r) => r.id)).toEqual(['r1']))
+    await vi.waitFor(() => expect(useSnowpackStore.getState().notes).toHaveLength(1))
   })
 
   it('check: signed out loads nothing', async () => {
@@ -73,12 +78,16 @@ describe('useAuthStore', () => {
     const server = installFakeAuthServer({ signedIn: true })
     await useAuthStore.getState().check()
     await vi.waitFor(() => expect(useRoutesStore.getState().routes).toHaveLength(1))
+    await vi.waitFor(() => expect(useSnowpackStore.getState().notes).toHaveLength(1))
     useUiStore.getState().openEntity('route', 'r1')
+    useSnowpackStore.getState().openView()
+    useSnowpackStore.getState().openEditor({ mode: 'create' })
 
     await useAuthStore.getState().signOut()
     expect(server.signedIn).toBe(false)
     expect(useAuthStore.getState()).toMatchObject({ status: 'signedOut', user: null })
     expect(useRoutesStore.getState().routes).toEqual([])
+    expect(useSnowpackStore.getState()).toMatchObject({ notes: [], viewOpen: false, editor: null, loaded: false })
     expect(useUiStore.getState().panel).toEqual({ mode: 'idle' })
     expect(useSettingsStore.getState()).toMatchObject({ serverMaptilerKey: null, maptilerKey: null })
   })

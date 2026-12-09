@@ -275,12 +275,20 @@ Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's 
 
 ### 25.5 Snowpack store
 
-- [ ] `src/store/snowpack.ts` as designed, with optimistic save/delete that rolls back and sets `error` on failure
-- [ ] `useSeasonPhases(season)`
-- [ ] Added to `loadLibrary()` and `LIBRARY_STORES`. `resetLibrary()` closes the view and editor.
-- [ ] `src/dev/devConsole.ts`: `createDummySnowpackNote(date?)`
-- [ ] Tests: load, save, a failed save rolling back, delete, the view and editor state, reset on sign-out
-- [ ] `npm test`
+- [x] `src/store/snowpack.ts` as designed, with optimistic save/delete that rolls back and sets `error` on failure
+- [x] `useSeasonPhases(season)`
+- [x] Added to `loadLibrary()` and `LIBRARY_STORES`. `resetLibrary()` closes the view and editor.
+- [x] `src/dev/devConsole.ts`: `createDummySnowpackNote(date?)`
+- [x] Tests: load, save, a failed save rolling back, delete, the view and editor state, reset on sign-out
+- [x] `npm test`
+
+**As built (2026-12-08):**
+- The store takes `createNote(fields)` and `updateNote(id, fields)` instead of one `saveNote(note)`. `SnowpackNoteFields` is a note without `id`, `user_id` and timestamps, so the dialog never builds those. Both run `parseSnowpackNote` first: a bad note throws `SnowpackNoteError` before anything changes, so the dialog can show the field error. `updateNote` keeps `created_at`.
+- `saveSeasonDates(season, dates)` builds and checks the row, keeping `created_at` on later changes. "Reset to defaults" (25.7) saves the default dates through it.
+- The editor target can carry a date (`{ mode: 'create', date }`), so a click on a day in the chart can start a note on that day.
+- A failed save or delete puts the previous notes and seasons back, sets `error` and rethrows. `loaded` tells the view a first load has finished.
+- The dev console also has `createDummySnowpackSeason(days = 90)`: a run of varied notes ending today, for QA of the chart and ribbon. Both helpers reload the store.
+- `auth.test.ts` checks that sign-in loads the journal and sign-out empties it and closes the view and editor.
 
 ### 25.6 Add note dialog
 

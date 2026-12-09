@@ -234,7 +234,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 25.2 Migration 7, SQL provider, in-memory provider and contract
 - [x] 25.3 HTTP provider and server routes
 - [x] 25.4 Backups (bundle v4)
-- [ ] 25.5 Snowpack store
+- [x] 25.5 Snowpack store
 - [ ] 25.6 Add note dialog
 - [ ] 25.7 Season view: frame, summary and notes list
 - [ ] 25.8 Season view: chart and problem ribbon
