@@ -306,6 +306,7 @@ One route per `StorageProvider` method, plus BetterAuth's endpoints under `/api/
 | GET / PUT / DELETE | `/api/snowpack/notes[/:id]` | list / upsert / delete. A `PUT` body goes through `parseSnowpackNote()`; a bad one is `400` with its reason |
 | GET / PUT | `/api/snowpack/seasons[/:season]` | list / upsert one season's phase dates. `:season` is a season name (`2026-27`) and must match the body; checked by `parseSnowpackSeason()` |
 
+
 There is deliberately no route for bulk restore or for downloading the database: those act on the whole library and are server commands.
 
 - **IDs** must match `^[A-Za-z0-9_-]{1,64}$` before they reach storage, since they become file names; the backend also refuses any blob path that resolves outside `DATA_DIR`. A `PUT` body's `id` must match the URL.
@@ -447,6 +448,7 @@ type PanelState =
   | { mode: 'edit';   entityType: EntityType; entityId: string; draft: EntityDraft }
   | { mode: 'create'; entityType: 'waypoint'; draft: EntityDraft }
   | { mode: 'create'; entityType: 'photo'; draft: EntityDraft; pending: PendingPhoto }
+  | { mode: 'station'; stationId: string }   // Phase 26: a weather station, not a library entity
 
 type PlacementState =
   | { mode: 'idle' }
@@ -625,6 +627,19 @@ Phase 19 (issue #38). A route's detail panel shows the conditions for a chosen d
   - `WeatherView`: trailhead / high point switch, summary metrics, new snow by model, and a Recharts line chart (one line per model in `--color-model-*`, the blend in `--color-text`) for temperature, wind, precipitation or freezing level, with the Open-Meteo credit.
   - A caveat line closes the section.
 - **Tests** never reach either service: `src/test/setup.ts` rejects `fetch` to `api.avalanche.ca` and `api.open-meteo.com` unless a test stubs `fetch`. Fixtures are synthetic.
+
+## Weather Stations
+
+Phase 26. Avalanche Canada's weather observation stations on the map, with a panel of each one's readings (`src/features/weatherStations/`, `src/store/weatherStations.ts`, `src/map/layers/WeatherStationsLayer.tsx`). Everything comes from `https://weather.prod.avalanche.ca` (docs: https://avalanche.ca/api-docs), fetched from the browser: it sends `Access-Control-Allow-Origin: *` and needs no key. The server isn't involved and nothing is stored in the library.
+
+- **Stations** (`fetchStations()`, `weatherProd.ts`): `GET /stations` (159 stations, ≈30 KB: the avalanche networks, BC Ministry of Transportation, Parks Canada, Avalanche Canada, Kananaskis and others). Avalanche Canada's answer is kept in `localStorage` (`couloir_wx_stations`, with its fetch time) and refetched after 30 days; a failed refetch uses the old copy. `parseStations()` checks it on every read. A station's `id` is also the id of its page on avalanche.ca.
+- **Readings** (`fetchStationHours(id, span)`): `GET /stations/{id}/measurements`, newest first. Without dates it returns the last week (the panel's `'week'`). The map's `'day'` passes `fromDate` (26 h ago) and `toDate` (an hour ahead): the service ignores `fromDate` without `toDate`. Each answer is cached in memory for 30 minutes. There's no endpoint for several stations at once, so the map asks only for the stations in view.
+- **Latest values** (`summariseHours()`): `tempC` is the newest air temperature and `heightCm` the newest snow height, each only if no older than 3 h. `snow24Cm` is how much the snow height rose over the 24 h before that newest height (the base within ±2 h of 24 h earlier, never below 0), so settlement makes it undercount in a long storm.
+- **Store** (`useWeatherStationsStore`): the station list (`loadStations()`, once) and `latest` / `latestAt` per station id. `loadLatest(ids)` fetches up to 6 stations at a time and skips any fetched (or failed) in the last 30 minutes.
+- **Settings** (`useSettingsStore.weatherStations`, `localStorage` `couloir_weather_stations`, default `{ enabled: true, metric: 'snow24' }`): Settings → Weather stations shows or hides them and picks the label. Off means no fetching.
+- **Layer**: drawn as avalanche.ca draws them, under the library's layers, from one source. Below zoom 8 (a whole province) nothing shows. From zoom 8 to 10 (`WX_STATIONS_DOTS_MINZOOM`, `WX_STATIONS_LABELS_MINZOOM`) a circle layer draws small grey circles with a black border; these need only the list. From zoom 10 a symbol layer draws pills: canvas images drawn on demand through `addMissingImageHandler()`, id `wxs:<label>`, a grey round-ended rectangle with a black border and the whole number and its unit in black (`18 cm`, `-6°C`; `– cm` until the readings load, or when the station lacks the value), so snow and temperature can't be confused. No basemap glyphs are needed. Pills don't overlap: colliding ones give way, and stations with a number win (`symbol-sort-key`). At pill zoom, each `moveend` and a one-minute tick call `loadLatest` for the stations in view, at most 60, nearest the centre first (`stationsInView()`). The source carries "Weather stations © Avalanche Canada". Both layers are in `COULOIR_OVERLAY_LAYER_IDS` (`WX_STATIONS_LAYER_IDS`), so `MapClickPopup` stands aside when one is hit, and either opens the station.
+- **Panel** (`WeatherStationDetail`, panel mode `station` via `openStation()`): the station's name, elevation, who runs it and its coordinates; the latest readings and their age; a Recharts chart of snow height, temperature or wind (one measure per chart); a week of hours in a table, newest first, with only the columns the station reports; the credit, Avalanche Canada's no-guarantee line and "View on avalanche.ca" (built only from a numeric id).
+- **Tests** never reach the service: `src/test/setup.ts` blocks `weather.prod.avalanche.ca`, and tests stub `fetch` with the synthetic `weatherStations.fixture.ts`.
 
 ---
 

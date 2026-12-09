@@ -40,7 +40,7 @@ if (typeof Blob !== 'undefined') {
 
 // Never reach the real forecast services from a test (a route's detail panel
 // loads its conditions on open). Tests that need them stub `fetch` themselves.
-const EXTERNAL_HOSTS = ['api.avalanche.ca', 'api.open-meteo.com']
+const EXTERNAL_HOSTS = ['api.avalanche.ca', 'api.open-meteo.com', 'weather.prod.avalanche.ca']
 if (typeof globalThis.fetch === 'function') {
   const realFetch = globalThis.fetch
   globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {

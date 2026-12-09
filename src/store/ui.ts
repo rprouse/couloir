@@ -41,6 +41,8 @@ export type PanelState =
   | { mode: 'edit';   entityType: EntityType; entityId: string; draft: EntityDraft }
   | { mode: 'create'; entityType: 'waypoint'; draft: EntityDraft }
   | { mode: 'create'; entityType: 'photo'; draft: EntityDraft; pending: PendingPhoto }
+  // Phase 26: an Avalanche Canada weather station (not a library entity).
+  | { mode: 'station'; stationId: string }
 
 export type PlacementState =
   | { mode: 'idle' }
@@ -71,6 +73,7 @@ interface UiState {
   panel: PanelState
   placement: PlacementState
   openEntity: (entityType: EntityType, entityId: string) => void
+  openStation: (stationId: string) => void
   editCurrent: (initialDraft?: EntityDraft) => void
   closePanel: () => void
   startWaypointPlacement: () => void
@@ -264,6 +267,10 @@ export const useUiStore = create<UiState>((set, get) => {
     openEntity: (entityType, entityId) => {
       // Opening an entity always cancels any in-flight placement.
       transition({ panel: { mode: 'view', entityType, entityId }, placement: { mode: 'idle' } })
+    },
+
+    openStation: (stationId) => {
+      transition({ panel: { mode: 'station', stationId }, placement: { mode: 'idle' } })
     },
 
     editCurrent: (initialDraft = {}) => {

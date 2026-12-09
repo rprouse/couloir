@@ -213,6 +213,15 @@ describe('ui store — panel state machine', () => {
     })
   })
 
+  it('openStation shows a weather station in the panel and cancels placement', () => {
+    useUiStore.getState().startWaypointPlacement()
+    useUiStore.getState().openStation('901')
+    expect(useUiStore.getState().panel).toEqual({ mode: 'station', stationId: '901' })
+    expect(useUiStore.getState().placement).toEqual({ mode: 'idle' })
+    useUiStore.getState().openEntity('route', 'r1')
+    expect(useUiStore.getState().panel).toMatchObject({ mode: 'view', entityId: 'r1' })
+  })
+
   it('openEntity moves to view mode', () => {
     useUiStore.getState().openEntity('route', 'r1')
     expect(useUiStore.getState().panel).toEqual({

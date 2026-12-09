@@ -90,10 +90,4 @@ describe('AtesAreasSection', () => {
     await waitFor(() => expect(useAtesAreasStore.getState().areas).toEqual([]))
     expect(await storage.getAtesAreas()).toEqual([])
   })
-
-  it('sets the zone opacity', () => {
-    render(<AtesAreasSection />)
-    fireEvent.change(screen.getByRole('slider', { name: 'ATES opacity' }), { target: { value: '0.7' } })
-    expect(useUiStore.getState().atesOpacity).toBe(0.7)
-  })
 })

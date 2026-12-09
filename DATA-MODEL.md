@@ -530,6 +530,33 @@ export const PROBLEM_SPAN_GAP_DAYS = 7
 // spring starts Mar 21.
 ```
 
+Weather stations (Phase 26, `src/features/weatherStations/types.ts`). Avalanche Canada's public data from `weather.prod.avalanche.ca`, fetched by the browser and never stored in the library, so there's no table, migration or backup field:
+
+```typescript
+export interface WxStation {
+  id: string                 // weather.prod's stationId, also the avalanche.ca page id
+  name: string
+  lat: number
+  lng: number
+  elevationM: number | null
+  source: string | null      // who runs it, e.g. 'Parks Canada'
+}
+
+// The map's numbers, worked out from a station's last day of hours
+export interface WxLatest { at: number; tempC: number | null; snow24Cm: number | null; heightCm: number | null }
+
+// One hour at a station (epoch ms); every reading may be null.
+export interface StationHour {
+  time: number
+  tempC, tempMaxC, tempMinC, heightCm, newSnowCm, precipMm,
+  windKmh, windDirDeg, gustKmh, humidityPct, sweMm: number | null
+}
+
+export type StationMetric = 'temp' | 'snow24'   // the map label (default snow24); localStorage couloir_weather_stations
+```
+
+Constants: `WX_STATIONS_DOTS_MINZOOM = 8`, `WX_STATIONS_LABELS_MINZOOM = 10` (`layerStyles.ts`); `LATEST_MAX_AGE_MS` = 3 h (`parse.ts`); `STATIONS_TTL_MS` = 30 days (the list in `localStorage` `couloir_wx_stations`) and `STATION_HOURS_TTL_MS` = 30 min (`weatherProd.ts`).
+
 ---
 
 ## GeoJSON Structures

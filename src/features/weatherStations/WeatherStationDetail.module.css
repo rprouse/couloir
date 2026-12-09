@@ -1,0 +1,107 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.title {
+  margin: 0 0 var(--space-xs);
+  font-size: 16px;
+}
+
+.dim,
+.credit,
+.error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-dim);
+}
+
+.error {
+  color: var(--color-danger);
+}
+
+.credit a {
+  color: inherit;
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.segmented button {
+  padding: 2px var(--space-sm);
+  min-height: 28px;
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed='true'] {
+  border-color: var(--color-accent-cool);
+  color: var(--color-text);
+}
+
+.chart {
+  width: 100%;
+}
+
+/* The table scrolls inside the panel: up to a week of hours, and up to a
+   dozen columns on a 360px panel. */
+.tableWrap {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table th,
+.table td {
+  padding: 3px var(--space-sm);
+  text-align: right;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-bg-2);
+  color: var(--color-text-dim);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+.table tbody th {
+  position: sticky;
+  left: 0;
+  background: var(--color-bg-1);
+  text-align: left;
+  font-weight: 400;
+  color: var(--color-text-dim);
+}
+
+.table thead th:first-child {
+  left: 0;
+  z-index: 1;
+  text-align: left;
+}
+
+.unit {
+  display: block;
+  font-weight: 400;
+  font-size: 10px;
+}

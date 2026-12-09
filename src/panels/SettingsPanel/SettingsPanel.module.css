@@ -16,12 +16,17 @@
   gap: var(--space-sm);
 }
 
+/* Each section opens with a grey bar across the panel, so sections read as
+   separate blocks in a long list. */
 .section h3 {
   margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--color-border);
+  border-radius: var(--radius-sm);
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-text-dim);
+  color: var(--color-text);
 }
 
 .row {
@@ -57,6 +62,26 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+  color: var(--color-text-dim);
+  font-size: 12px;
+}
+
+.choice:disabled {
+  opacity: 0.5;
 }
 
 .field input[type='range'] {

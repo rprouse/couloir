@@ -20,6 +20,13 @@ describe('Sidebar', () => {
     expect(screen.getByRole('button', { name: /settings/i })).toBeInTheDocument()
   })
 
+  it('lists Settings at the foot, just above About', () => {
+    render(<Sidebar panels={{}} />)
+    const nav = screen.getByRole('navigation', { name: 'Sidebar tabs' })
+    const labels = Array.from(nav.querySelectorAll('button > span:last-child'), (span) => span.textContent)
+    expect(labels).toEqual(['Layers', 'Search', 'Time', 'Draw', 'Snow', 'Settings', 'About'])
+  })
+
   it('the Time button opens the calculator on manual legs', async () => {
     useMunterStore.setState({ ...useMunterStore.getInitialState(), source: { kind: 'route', id: 'r1' } })
     render(<Sidebar panels={{}} />)

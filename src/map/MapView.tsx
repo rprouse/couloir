@@ -14,6 +14,7 @@ import { setMap } from '../hooks/useMap'
 import { TerrainOverlayLayer } from './layers/TerrainOverlayLayer'
 import { FreezingLevelSync } from './layers/FreezingLevelSync'
 import { AtesLayer } from './layers/AtesLayer'
+import { WeatherStationsLayer } from './layers/WeatherStationsLayer'
 import { MapClickPopup } from './layers/MapClickPopup'
 import { RoutesLayer } from './layers/RoutesLayer'
 import { TracksLayer } from './layers/TracksLayer'
@@ -210,6 +211,8 @@ export function MapView() {
       <TerrainOverlayLayer overlay="freezing" />
       <FreezingLevelSync />
       <AtesLayer />
+      {/* Under the library's own layers, so a waypoint on top of a station wins. */}
+      <WeatherStationsLayer />
       <MapClickPopup />
       <RoutesLayer />
       <TracksLayer />

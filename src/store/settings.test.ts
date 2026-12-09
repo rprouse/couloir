@@ -99,3 +99,29 @@ describe('settings store — treeline band', () => {
     expect(fresh.useSettingsStore.getState().treelineBand).toEqual({ lowM: 1900, highM: 2300 })
   })
 })
+
+describe('settings store — weather stations', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useSettingsStore.setState({ weatherStations: { enabled: true, metric: 'temp' } })
+  })
+
+  it('saves changes', () => {
+    useSettingsStore.getState().setWeatherStations({ metric: 'snow24' })
+    useSettingsStore.getState().setWeatherStations({ enabled: false })
+    expect(useSettingsStore.getState().weatherStations).toEqual({ enabled: false, metric: 'snow24' })
+    expect(JSON.parse(localStorage.getItem('couloir_weather_stations') ?? 'null')).toEqual({ enabled: false, metric: 'snow24' })
+  })
+
+  it('reads the saved settings on load, field by field, defaulting what is bad', async () => {
+    localStorage.setItem('couloir_weather_stations', JSON.stringify({ enabled: false, metric: 'snow24' }))
+    vi.resetModules()
+    let fresh = await import('./settings')
+    expect(fresh.useSettingsStore.getState().weatherStations).toEqual({ enabled: false, metric: 'snow24' })
+
+    localStorage.setItem('couloir_weather_stations', JSON.stringify({ enabled: 'yes', metric: 'wind' }))
+    vi.resetModules()
+    fresh = await import('./settings')
+    expect(fresh.useSettingsStore.getState().weatherStations).toEqual({ enabled: true, metric: 'snow24' })
+  })
+})
