@@ -67,7 +67,7 @@ API docs: https://avalanche.ca/api-docs (linked from AGENTS.md and README.md).
 - [x] AGENTS.md (convention bullet + API docs link), README.md (API docs link), ARCHITECTURE.md (fetching, caching, layer, panel), SPEC.md, DATA-MODEL.md (types, settings key), TASKS.md.
 
 ### 26.7 Browser QA (user)
-- [ ] Nothing below zoom 8, circles from 8, pills (with units) from 10; the numbers are right against avalanche.ca.
-- [ ] Switching between temperature and 24 h snow in Settings, and the off switch.
-- [ ] The panel for a station (e.g. Morrissey High), and its link to avalanche.ca.
-- [ ] Mobile layout of the panel.
+- [x] Nothing below zoom 8, circles from 8, pills (with units) from 10; the numbers are right against avalanche.ca.
+- [x] Switching between temperature and 24 h snow in Settings, and the off switch.
+- [x] The panel for a station (e.g. Morrissey High), and its link to avalanche.ca.
+- [x] Mobile layout of the panel.
