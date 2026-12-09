@@ -1,7 +1,18 @@
-import { ageText, cellText, columnsWithData, compassPoint, HOUR_COLUMNS } from './stationView'
+import { ageText, cellText, columnsWithData, compassPoint, HOUR_COLUMNS, newestValue } from './stationView'
 import { parseStationMeasurements } from './parse'
 
 describe('station view helpers', () => {
+  it('finds the newest value, ignoring hours older than notBefore', () => {
+    const empty = { heightCm: null, newSnowCm: null, sweMm: null, tempC: null, tempMaxC: null, tempMinC: null, humidityPct: null, windKmh: null, windDirDeg: null, gustKmh: null, precipMm: null }
+    const hours = [
+      { ...empty, time: 1000, tempC: -2 },
+      { ...empty, time: 5000, heightCm: 120 },
+    ]
+    expect(newestValue(hours, 'tempC')?.time).toBe(1000)
+    expect(newestValue(hours, 'tempC', 2000)).toBeNull()
+    expect(newestValue(hours, 'heightCm', 2000)?.time).toBe(5000)
+  })
+
   it('names compass points', () => {
     expect([0, 44, 68, 180, 337, 359, -90].map(compassPoint)).toEqual(['N', 'NE', 'E', 'S', 'NW', 'N', 'W'])
   })

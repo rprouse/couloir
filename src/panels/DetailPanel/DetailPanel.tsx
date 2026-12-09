@@ -16,7 +16,8 @@ export function DetailPanel(): JSX.Element | null {
 
   let body: JSX.Element
   if (panel.mode === 'station') {
-    body = <WeatherStationDetail stationId={panel.stationId} />
+    // Keyed so another station starts fresh, not with the last one's readings.
+    body = <WeatherStationDetail key={panel.stationId} stationId={panel.stationId} />
   } else if (panel.mode === 'view' || panel.mode === 'edit') {
     if (panel.entityType === 'route') {
       body = <RouteDetail routeId={panel.entityId} mode={panel.mode} />

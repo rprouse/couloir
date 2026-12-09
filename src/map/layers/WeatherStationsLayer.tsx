@@ -38,10 +38,19 @@ export function WeatherStationsLayer(): null {
   const latest = useWeatherStationsStore((s) => s.latest)
   const data = useMemo(() => buildWxStationsGeoJson(stations, latest, metric), [stations, latest, metric])
 
-  // Off means no fetching at all.
+  // Off means no fetching at all. If the list fails (no signal, say), it's
+  // tried again every minute until it loads, rather than never.
+  const listStatus = useWeatherStationsStore((s) => s.status)
   useEffect(() => {
-    if (enabled) void useWeatherStationsStore.getState().loadStations()
-  }, [enabled])
+    if (!enabled) return
+    const load = () => void useWeatherStationsStore.getState().loadStations()
+    if (listStatus !== 'error') {
+      load()
+      return
+    }
+    const timer = setInterval(load, TICK_MS)
+    return () => clearInterval(timer)
+  }, [enabled, listStatus])
 
   // Readings for the stations in view, once zoomed in far enough to show them.
   useEffect(() => {

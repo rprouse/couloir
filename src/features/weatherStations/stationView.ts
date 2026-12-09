@@ -47,9 +47,17 @@ export function cellText(hour: StationHour, column: HourColumn): string {
   return Number(text) === 0 ? (0).toFixed(column.digits) : text
 }
 
-/** The newest hour that has a value for `key`, or null. */
-export function newestValue(hours: StationHour[], key: Exclude<keyof StationHour, 'time'>): StationHour | null {
-  for (let i = hours.length - 1; i >= 0; i--) {
+/**
+ * The newest hour that has a value for `key`, or null. With `notBefore`, an
+ * hour older than that doesn't count, so a sensor that stopped days ago isn't
+ * shown beside the station's latest readings.
+ */
+export function newestValue(
+  hours: StationHour[],
+  key: Exclude<keyof StationHour, 'time'>,
+  notBefore = -Infinity,
+): StationHour | null {
+  for (let i = hours.length - 1; i >= 0 && hours[i].time >= notBefore; i--) {
     if (hours[i][key] !== null) return hours[i]
   }
   return null
