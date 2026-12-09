@@ -1,0 +1,319 @@
+# Phase 25 — Snowpack Journal
+
+**Goal:** Rob keeps dated notes on the snowpack in his home area over the season. Each note has free text and a few optional fields: new snow, temperatures, wind, avalanche problems and red flags. A quick **Add note** dialog makes a note take under a minute. A detailed **season view** shows the whole season in fall, winter and spring: a chart of snowfall and temperature, when each avalanche problem was present, and every note in date order.
+
+**Numbering:** Phase 24 is reserved for private libraries (see the Phase 23 plan). This phase doesn't depend on it. Notes carry `user_id = 'local'` like every other row, and Phase 24 moves them to the real user along with everything else.
+
+## Decisions
+
+1. **One journal, for one home area.** Notes have no location, folder, tags, map layer or links to tracks and photos. Those can be added later without changing the shape. There's no `EntityType` for notes, so tag, folder and `setHidden` code is untouched.
+2. **The note's fields** (all optional except `date` and `notes`):
+
+   | Field | Type | Input |
+   |---|---|---|
+   | `date` | `'YYYY-MM-DD'` (local date) | date picker, defaults to today |
+   | `notes` | string, not blank | text box |
+   | `new_snow_cm` | number ≥ 0, or null | number |
+   | `temp_low_c`, `temp_high_c` | number, or null | two numbers on one row |
+   | `wind_speed` | `'calm' \| 'light' \| 'moderate' \| 'strong'`, or null | segmented buttons |
+   | `wind_direction` | compass point `'N'…'NW'`, or null | 8-button compass |
+   | `problems` | `{ type, aspects, elevations }[]` | problem picker (below) |
+   | `red_flags` | subset of `'whumpfing' \| 'cracking' \| 'recent_avalanches'` | three toggles |
+
+   Snow depth, sky, freezing level, layers of concern, observed avalanches, a danger rating and confidence go in the notes text. A separate "layers of concern" list is the likeliest later addition.
+3. **Problems reuse the forecast's vocabulary.** `elevations` are `ElevationBand`s (`alp`/`tln`/`btl`) and `aspects` are upper-case compass points in clockwise order, the same as `AvalancheProblem` (`src/features/conditions/avalancheForecast.ts`), so `AspectRose` draws them unchanged. A problem's `type` is one of the eight Avalanche Canada problem types: storm slab, wind slab, persistent slab, deep persistent slab, loose dry, loose wet, wet slab, cornices. A note has at most one problem of each type. No likelihood or size: they take the most effort to enter and are the hardest to judge alone.
+4. **Several notes on one day are allowed** (a morning and an afternoon, say). They sort by `date`, then `created_at`.
+5. **Seasons are worked out from the date.** The season runs from Aug 1 to Jul 31 and is named by its two years: `2026-12-08` is in `2026-27`. Nothing stores the season of a note.
+6. **Fall, winter and spring are dates per season, not per note.** Defaults: winter starts Dec 15 and spring starts Mar 21. Rob can move either date for a season from the season view, because spring arrives with the first real melt-freeze cycle, not on a fixed date. Only seasons with changed dates have a row. A row is keyed by the season name (`2026-27`) plus `user_id`, not a UUID. There's one per season, and two backups that both edited a season then merge into one row instead of clashing. This is the one exception to "every id is a UUID", and DATA-MODEL.md says so.
+7. **Storage:** migration 7 adds `snowpack_notes` and `snowpack_seasons`. The single values get their own columns so they can be queried later. `problems` and `red_flags` are JSON text columns, since they're only ever read whole with their note.
+8. **The server checks note bodies.** `PUT /api/snowpack/notes/:id` runs `parseSnowpackNote()`, shared with the browser and the backup reader. It checks the date format, blank notes, number ranges, every enum value, duplicate problem types, and a low above the high. A bad body gets `400`. This matters more than for other entities because two columns are JSON the UI renders.
+9. **No external data is stored.** Couloir keeps only what Rob types. Pre-filling temperatures from Open-Meteo could come later, through the existing fetchers, saving only the values he keeps. Nothing from Avalanche Canada is copied into notes.
+10. **Backups:** bundle v4 adds `snowpack_notes?` and `snowpack_seasons?`. v1–v3 bundles restore with no notes. `importAll` merges them by the usual rule: newer `updated_at` wins and nothing is deleted.
+11. **Where it lives in the UI:**
+    - A new **Snow** (❄) button in the sidebar opens the season view, the same way **Time** opens the calculator. It isn't a tab.
+    - The season view is a full-screen overlay above the map, not the right-hand panel: it needs the width, and it doesn't use the map. ESC or ✕ closes it.
+    - **Add note** sits in the season view's header. The dialog opens over the view, centred on desktop and full-screen on mobile. Editing a note opens the same dialog.
+12. **Charts use Recharts**, which the elevation and Munter profiles already use, so there's no new dependency. Load the `dataviz` skill before writing the chart (25.8).
+
+## Design
+
+### Types and pure helpers (`src/features/snowpack/`)
+
+```ts
+// src/types/index.ts
+export type WindSpeed = 'calm' | 'light' | 'moderate' | 'strong'
+export type CompassPoint = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW'
+export type SnowpackProblemType =
+  | 'storm_slab' | 'wind_slab' | 'persistent_slab' | 'deep_persistent_slab'
+  | 'loose_dry' | 'loose_wet' | 'wet_slab' | 'cornice'
+export type RedFlag = 'whumpfing' | 'cracking' | 'recent_avalanches'
+
+export interface SnowpackProblem {
+  type: SnowpackProblemType
+  aspects: CompassPoint[]        // clockwise from N, no duplicates
+  elevations: ElevationBand[]    // ELEVATION_BANDS order
+}
+
+export interface SnowpackNote {
+  id: string                     // uuid (newId())
+  user_id: string                // 'local' until Phase 24
+  date: string                   // 'YYYY-MM-DD'
+  notes: string
+  new_snow_cm: number | null
+  temp_low_c: number | null
+  temp_high_c: number | null
+  wind_speed: WindSpeed | null
+  wind_direction: CompassPoint | null
+  problems: SnowpackProblem[]
+  red_flags: RedFlag[]           // RED_FLAGS order
+  created_at: string
+  updated_at: string
+}
+
+export interface SnowpackSeason {
+  season: string                 // '2026-27'
+  user_id: string
+  winter_starts: string          // 'YYYY-MM-DD'
+  spring_starts: string          // 'YYYY-MM-DD'
+  created_at: string
+  updated_at: string
+}
+```
+
+`ElevationBand` moves from `avalancheForecast.ts` to `src/types` (which re-exports it, so imports don't change).
+
+- `snowpackConstants.ts`: `PROBLEM_TYPES` (id, label, short label for the ribbon), `WIND_SPEEDS`, `COMPASS_POINTS`, `RED_FLAGS` (id, label, icon), value limits (`NEW_SNOW_MAX_CM = 300`, temperatures −60…40 °C).
+- `season.ts`:
+  - `seasonOf(date)`: `'2026-27'`
+  - `seasonRange(season)`: `{ start: '2026-08-01', end: '2027-07-31' }`
+  - `defaultSeason(season)`: the default winter and spring dates
+  - `phaseOf(date, season)`: `'fall' | 'winter' | 'spring'`
+  - `seasonsWithNotes(notes)`: newest first, always including the current season
+  - `todayLocal()`: today's local date as `'YYYY-MM-DD'`
+- `validate.ts`: `parseSnowpackNote(raw: unknown): SnowpackNote`, which throws `SnowpackNoteError` with a readable message. It normalises the order of `aspects`, `elevations` and `red_flags`, and trims `notes`. Also `parseSnowpackSeason(raw)`.
+- `summary.ts`:
+  - `noteChips(note)`: the parts of the one-line summary, e.g. `['❄ 18 cm', '−9 / −3°', 'Strong SW', 'Wind slab (N–E, alp)', '⚠ cracking']`. Aspects are compressed into runs (`N–E`, `all aspects`), and empty fields are left out.
+  - `seasonStats(notes, season)`: notes count, total new snow, biggest day, days with red flags, coldest low, and per-phase totals.
+  - `problemSpans(notes)`: for each problem type, spans of consecutive notes that include it. A span is broken by a note without the type or a gap of more than 7 days.
+
+### Storage
+
+Migration 7 (`src/storage/migrations/7.sql`), `SCHEMA_VERSION = 7`:
+
+```sql
+CREATE TABLE snowpack_notes (
+  id             TEXT PRIMARY KEY,
+  user_id        TEXT NOT NULL,
+  date           TEXT NOT NULL,          -- 'YYYY-MM-DD'
+  notes          TEXT NOT NULL,
+  new_snow_cm    REAL,
+  temp_low_c     REAL,
+  temp_high_c    REAL,
+  wind_speed     TEXT,
+  wind_direction TEXT,
+  problems       TEXT NOT NULL DEFAULT '[]',  -- JSON SnowpackProblem[]
+  red_flags      TEXT NOT NULL DEFAULT '[]',  -- JSON RedFlag[]
+  created_at     TEXT NOT NULL,
+  updated_at     TEXT NOT NULL
+);
+-- user_id first: Phase 24 lists one user's notes in date order.
+CREATE INDEX idx_snowpack_notes_user_date ON snowpack_notes(user_id, date);
+
+CREATE TABLE snowpack_seasons (
+  season         TEXT NOT NULL,          -- '2026-27'
+  user_id        TEXT NOT NULL,
+  winter_starts  TEXT NOT NULL,
+  spring_starts  TEXT NOT NULL,
+  created_at     TEXT NOT NULL,
+  updated_at     TEXT NOT NULL,
+  PRIMARY KEY (user_id, season)
+);
+```
+
+`StorageProvider` gains:
+
+```ts
+// Snowpack journal (Phase 25): dated notes for the home area, and each
+// season's fall/winter/spring dates.
+/** Sorted by date, then created_at. */
+getSnowpackNotes(): Promise<SnowpackNote[]>
+/** Insert or replace by id. */
+saveSnowpackNote(note: SnowpackNote): Promise<void>
+/** Unknown ids are a no-op. */
+deleteSnowpackNote(id: string): Promise<void>
+/** Only seasons whose dates were changed. */
+getSnowpackSeasons(): Promise<SnowpackSeason[]>
+/** Insert or replace by season. */
+saveSnowpackSeason(season: SnowpackSeason): Promise<void>
+```
+
+There's no way to delete a season row. Resetting a season to the defaults saves the default dates.
+
+### Server routes (`server/app.ts`, behind the session guard like every data route)
+
+| Route | Body / result |
+|---|---|
+| `GET /api/snowpack/notes` | `SnowpackNote[]` |
+| `PUT /api/snowpack/notes/:id` | `SnowpackNote`. `idParam`, then `parseSnowpackNote`, and the id must match. `204`, or `400` with the parser's message |
+| `DELETE /api/snowpack/notes/:id` | `204` |
+| `GET /api/snowpack/seasons` | `SnowpackSeason[]` |
+| `PUT /api/snowpack/seasons/:season` | `SnowpackSeason`. `:season` must match `/^\d{4}-\d{2}$/` and the body. `204` / `400` |
+
+### State (`src/store/snowpack.ts`)
+
+```ts
+interface SnowpackState {
+  notes: SnowpackNote[]
+  seasons: SnowpackSeason[]          // stored overrides only
+  loaded: boolean
+  error: string | null
+  load(): Promise<void>
+  saveNote(note: SnowpackNote): Promise<void>   // optimistic, rolls back on failure
+  deleteNote(id: string): Promise<void>
+  saveSeason(season: SnowpackSeason): Promise<void>
+
+  // View state (not persisted)
+  viewOpen: boolean
+  viewSeason: string                 // defaults to seasonOf(todayLocal())
+  editor: null | { mode: 'create' } | { mode: 'edit'; id: string }
+  openView(): void
+  closeView(): void
+  setViewSeason(season: string): void
+  openEditor(target: { mode: 'create' } | { mode: 'edit'; id: string }): void
+  closeEditor(): void
+}
+```
+
+`useSeasonPhases(season)` returns the stored row or `defaultSeason(season)`. The store goes into both `loadLibrary()` and `LIBRARY_STORES` in `src/features/auth/library.ts`, so signing out drops the journal and closes the view.
+
+### Add note dialog (`SnowpackNoteDialog.tsx`)
+
+Sections, top to bottom. Only the date and notes are required.
+
+1. **Date** (defaults to today) and **Notes** (a text box, focused on open).
+2. **Weather row:** New snow (cm), Low (°C), High (°C), as three short number inputs side by side. On mobile they use `inputMode="decimal"` so the keypad offers a minus sign.
+3. **Wind:** speed as four segmented buttons (Calm / Light / Moderate / Strong). Tapping the selected one clears it. Direction is a 3×3 grid of eight compass buttons around an empty centre. It's disabled when the speed is Calm or unset.
+4. **Red flags:** three toggle chips.
+5. **Problems:** one card per problem, with **+ Add problem** below. Each card has:
+   - type chips (types already used in this note are disabled)
+   - an interactive rose (`AspectRosePicker`): tapping a sector toggles that aspect, and three band buttons below it (Alpine / Treeline / Below treeline) toggle elevations. The rose fills as `AspectRose` does, and the toggles are real buttons with `aria-pressed`, so keyboards and screen readers can use it.
+   - an **All** shortcut for aspects
+   - **Remove**
+6. **Footer:** Cancel, Save, plus Delete when editing (it asks to confirm). Ctrl/⌘+Enter saves. Save is disabled until the notes have text. Field errors come from `parseSnowpackNote` and show under the field.
+
+ESC closes the dialog, captured on document so the season view behind stays open. If the form has changed, closing asks "Discard this note?" first.
+
+### Season view (`SeasonView.tsx`)
+
+Full screen over the map. Top to bottom:
+
+1. **Header:** ‹ season name › (moves between `seasonsWithNotes`, with the current season always reachable), **Add note** (primary), **Season dates…**, ✕.
+2. **Summary tiles:** notes, total new snow, biggest day (date and cm), days with red flags, coldest low. Each phase's new-snow total sits under its name in the chart's shading.
+3. **Snowfall and temperature chart** (Recharts `ComposedChart`, full width):
+   - x axis: one tick per day from the season's first note (or Nov 1) to its last note (or today, for the current season), labelled by month
+   - new snow per day as bars on the left axis (cm); several notes on one day add up
+   - the low and high as two lines on the right axis (°C), joined across days without notes, with a 0 °C reference line
+   - fall, winter and spring as shaded bands with labels (`ReferenceArea`)
+   - a small ⚠ marker above days with any red flag
+   - a tooltip with the day's chips; clicking a day scrolls the list to its notes
+4. **Problem ribbon:** one row for each problem type seen in the season, in `PROBLEM_TYPES` order, on the chart's x axis. Each row has a bar for each `problemSpans` span. Hovering or tapping a span shows its dates and the aspects and elevations from its latest note. This is where a persistent slab that lingers from December into March shows up.
+5. **Notes list**, grouped under **Fall**, **Winter** and **Spring** headings (with each phase's dates and note count), in date order. The view scrolls to the latest note on open. Each row is the date and `noteChips`. Expanding a row shows the full notes text, an `AspectRose` for each problem, and **Edit** and **Delete**.
+6. **Empty season:** "No notes for 2026–27 yet", with Add note.
+
+**Season dates…** opens a small dialog with two date inputs (winter starts, spring starts), limited to the season's range, with winter before spring. It also has **Reset to defaults**.
+
+Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's labels move above its rows. The list is unchanged.
+
+## Tasks
+
+### 25.1 Types, constants and pure helpers
+
+- [ ] Move `ElevationBand` to `src/types` (re-exported from `avalancheForecast.ts`) and add the snowpack types above
+- [ ] `src/features/snowpack/snowpackConstants.ts`
+- [ ] `season.ts` + tests: season edges (Jul 31 / Aug 1), Dec 31 → Jan 1, phase edges on the winter and spring dates, an override, `seasonsWithNotes` including the current season with no notes
+- [ ] `validate.ts` + tests: a minimal note, a full note, every rejection in Decision 8, order normalising, trimming, unknown keys dropped
+- [ ] `summary.ts` + tests: chips with empty fields left out, aspect runs (`N–E`, wrapping `NW–NE`, `all aspects`), `seasonStats` with several notes on one day, `problemSpans` broken by a missing type and by a gap of more than 7 days
+- [ ] `npm test`, `npm run typecheck`
+
+### 25.2 Migration 7, SQL provider, in-memory provider and contract
+
+- [ ] `7.sql`, `SCHEMA_VERSION = 7`, entry in `MIGRATIONS`
+- [ ] `SqlStorageProvider`: the five methods, `INSERT_SNOWPACK_NOTE_SQL` and `snowpackNoteToRow` / `rowToSnowpackNote` (JSON columns parsed defensively: a bad value reads as `[]`)
+- [ ] `InMemoryStorageProvider`: the same five
+- [ ] `storageContract()`: save and read back, sort order (date, then created_at), replace by id, delete (including an unknown id), seasons insert and replace by season, empty lists
+- [ ] Migration test: a v6 database upgrades with its data intact
+- [ ] `npm test`
+
+### 25.3 HTTP provider and server routes
+
+- [ ] The routes in the table above, behind the session guard
+- [ ] `HttpStorageProvider`: the five methods
+- [ ] `server/app.test.ts`: 401 signed out, a cross-origin PUT refused, 400 for a bad body, a bad season key and an id mismatch, and a round trip
+- [ ] The HTTP contract run passes
+- [ ] `npm test`, `npm run typecheck`
+
+### 25.4 Backups
+
+- [ ] `BUNDLE_VERSION = 4`, `ExportBundle.snowpack_notes?` / `snowpack_seasons?`
+- [ ] `exportAll` in every provider, `writeBackup`
+- [ ] `readBackup`: optional arrays, each note through `parseSnowpackNote` (a bad note fails the restore with its date in the message)
+- [ ] `importAll` (SQL + in-memory): newer wins for notes by id and seasons by key, nothing deleted
+- [ ] `importContract()` + `backup.test.ts`: a v3 bundle restores with no notes, a v4 round trip, newer wins
+- [ ] `npm test`
+
+### 25.5 Snowpack store
+
+- [ ] `src/store/snowpack.ts` as designed, with optimistic save/delete that rolls back and sets `error` on failure
+- [ ] `useSeasonPhases(season)`
+- [ ] Added to `loadLibrary()` and `LIBRARY_STORES`. `resetLibrary()` closes the view and editor.
+- [ ] `src/dev/devConsole.ts`: `createDummySnowpackNote(date?)`
+- [ ] Tests: load, save, a failed save rolling back, delete, the view and editor state, reset on sign-out
+- [ ] `npm test`
+
+### 25.6 Add note dialog
+
+- [ ] `AspectRosePicker` (in `src/features/snowpack/`, exporting the rose geometry (`sectorPoints`, `point`, radii) from `AvalancheProblemView.tsx` and reusing it rather than copying it) + tests: tapping a sector, band buttons, All, `aria-pressed`
+- [ ] `SnowpackNoteDialog` with create and edit modes, the sections in the design, Ctrl/⌘+Enter, ESC with the discard prompt, Delete with confirm
+- [ ] CSS Module, dark theme tokens, full-screen sheet under `MOBILE_QUERY`
+- [ ] Tests: saves a note with only date and notes, saves a full note, Save disabled while notes are blank, field errors, wind direction disabled when calm, problem types used once, edit prefill, delete, discard prompt
+- [ ] `npm test`
+
+### 25.7 Season view: frame, summary and notes list
+
+- [ ] `SeasonView` overlay: header with season navigation, Add note, Season dates…, ✕. ESC closes it (unless a dialog is open).
+- [ ] Summary tiles from `seasonStats`
+- [ ] Notes list grouped by phase, expanding rows, Edit and Delete, scrolled to the latest note on open, empty state
+- [ ] `SeasonDatesDialog`: two dates, range and order checks, Reset to defaults
+- [ ] Tests: grouping by phase with default and changed dates, moving between seasons, empty season, expand, edit opens the dialog, changing the season dates regroups the list
+- [ ] `npm test`
+
+### 25.8 Season view: chart and problem ribbon
+
+- [ ] Load the `dataviz` skill first
+- [ ] `SeasonChart`: daily new-snow bars, low and high lines, 0 °C line, phase bands, red-flag markers, tooltip with chips, a click scrolling to the day's notes. Colours from CSS custom properties.
+- [ ] `ProblemRibbon` on the same x scale, from `problemSpans`, with a hover/tap summary
+- [ ] Tests (logic, not pixels): chart data with daily totals and gaps, the domain for the current and a past season, ribbon rows only for problem types seen, span bounds
+- [ ] `npm test`
+
+### 25.9 Entry point and layout
+
+- [ ] **Snow** (❄) button in the sidebar, `aria-pressed` while the view is open
+- [ ] Mounted in `App.tsx` above the map. On mobile, opening it collapses the sidebar sheet (as the other overlays do).
+- [ ] `Sidebar.test.tsx` for the new button
+- [ ] `npm test`, `npm run typecheck`, `npm run build`
+
+### 25.10 Docs
+
+- [ ] SPEC.md: a "Snowpack Journal" feature section
+- [ ] DATA-MODEL.md: types, schema (migration 7), constants, the season-key exception to UUIDs, bundle v4
+- [ ] ARCHITECTURE.md: the `StorageProvider` methods, API routes, backup format v4, the snowpack store, the overlay in the panel/placement notes
+- [ ] AGENTS.md: a Key Conventions line (notes go through `parseSnowpackNote`, seasons from `seasonOf()`, phases through `useSeasonPhases()`, the store is in `loadLibrary`/`resetLibrary`, no external data stored in notes)
+- [ ] README feature list
+
+### 25.11 Browser QA (user)
+
+- [ ] Add a minimal note and a full note on desktop and phone width
+- [ ] Edit, delete, and several notes on one day
+- [ ] The season view with a few weeks of dummy notes (`__couloir.createDummySnowpackNote`): chart, ribbon, phase bands, moving the spring date, past and current seasons
+- [ ] Export backup includes the notes, and `cli.js restore` of it on a fresh data dir brings them back
+- [ ] Signing out closes the view and clears the journal
