@@ -374,5 +374,5 @@ Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's 
 - [x] Add a minimal note and a full note on desktop and phone width
 - [x] Edit, delete, and several notes on one day
 - [x] The season view with a few weeks of dummy notes (`__couloir.createDummySnowpackNote`): chart, ribbon, phase bands, moving the spring date, past and current seasons
-- [ ] Export backup includes the notes, and `cli.js restore` of it on a fresh data dir brings them back
-- [ ] Signing out closes the view and clears the journal
+- [x] Export backup includes the notes, and `cli.js restore` of it on a fresh data dir brings them back
+- [x] Signing out closes the view and clears the journal
