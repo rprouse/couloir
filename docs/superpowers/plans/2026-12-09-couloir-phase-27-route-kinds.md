@@ -29,8 +29,8 @@
 - [x] Every place that builds a `Route` (GPX import, drawn routes, track → route, dev console, test builders).
 
 ### 27.2 Kind in the panel
-- [ ] `RouteAttributeFields` gets a Kind select; choosing one sets the colour to the kind's colour.
-- [ ] Route view shows the kind; route edit and the drawn-route save form save it.
+- [x] `RouteAttributeFields` gets a Kind select; choosing one sets the colour to the kind's colour.
+- [x] Route view shows the kind; route edit and the drawn-route save form save it.
 
 ### 27.3 Kind on the map
 - [ ] `kind` in the routes source; runs solid and wider (`routes-run-line`), others dashed.

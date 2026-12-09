@@ -7,7 +7,7 @@ import { useRoutesStore } from '../../store/routes'
 import { useMunterStore } from '../../store/munter'
 import { resolveImportFolderId } from '../../store/folders'
 import { DEFAULTS } from '../../types'
-import type { ATES, TechnicalDifficulty } from '../../types'
+import type { ATES, RouteKind, TechnicalDifficulty } from '../../types'
 import { elevationGainLoss, lineDistanceMeters } from '../../utils/geo'
 import { formatDistanceKm, formatElevationM, isValidHex } from '../../utils/format'
 import { ElevationProfile } from '../../components/ElevationProfile/ElevationProfile'
@@ -151,6 +151,7 @@ function NewRouteDetails({ onBack }: { onBack: () => void }): JSX.Element {
   const saveError = useRouteDrawStore((s) => s.saveError)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [kind, setKind] = useState<RouteKind>('other')
   const [color, setColor] = useState<string>(DEFAULTS.route.color)
   const [ates, setAtes] = useState<ATES | ''>('')
   const [tech, setTech] = useState<TechnicalDifficulty | ''>('')
@@ -167,7 +168,7 @@ function NewRouteDetails({ onBack }: { onBack: () => void }): JSX.Element {
       color,
       ates: ates === '' ? null : ates,
       technical_difficulty: tech === '' ? null : tech,
-      kind: 'other',
+      kind,
       folder_id: folderId,
       tags,
     })
@@ -189,6 +190,8 @@ function NewRouteDetails({ onBack }: { onBack: () => void }): JSX.Element {
           <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
         <RouteAttributeFields
+          kind={kind}
+          onKind={setKind}
           color={color}
           onColor={setColor}
           ates={ates}

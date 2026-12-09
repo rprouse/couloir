@@ -3,8 +3,8 @@ import styles from './DetailPanel.module.css'
 import shared from './DetailPanel.shared.module.css'
 import { useRoutesStore } from '../../store/routes'
 import { useUiStore } from '../../store/ui'
-import { ATES_LABELS, TECHNICAL_DIFFICULTY_LABELS } from '../../types'
-import type { ATES, Route, TechnicalDifficulty } from '../../types'
+import { ATES_LABELS, ROUTE_KIND_LABELS, TECHNICAL_DIFFICULTY_LABELS } from '../../types'
+import type { ATES, Route, RouteKind, TechnicalDifficulty } from '../../types'
 import { formatDistanceKm, formatElevationM, isValidHex } from '../../utils/format'
 import { debug } from '../../utils/debug'
 import { SlopeProfileSection } from '../../features/slopeProfile/SlopeProfileSection'
@@ -81,6 +81,7 @@ function RouteView({ route }: { route: Route }): JSX.Element {
 
       <section className={shared.section}>
         <div className={shared.metricsGrid}>
+          <Metric label="Kind" value={ROUTE_KIND_LABELS[route.kind]} />
           <Metric label="Distance" value={formatDistanceKm(route.distance_m)} />
           <Metric label="Gain" value={formatElevationM(route.elevation_gain_m)} />
           <Metric label="Loss" value={formatElevationM(route.elevation_loss_m)} />
@@ -128,6 +129,7 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
 
   const [name, setName] = useState(route.name)
   const [description, setDescription] = useState(route.description)
+  const [kind, setKind] = useState<RouteKind>(route.kind)
   const [color, setColor] = useState(route.color)
   const [ates, setAtes] = useState<ATES | ''>(route.ates ?? '')
   const [tech, setTech] = useState<TechnicalDifficulty | ''>(route.technical_difficulty ?? '')
@@ -141,6 +143,7 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
   useEffect(() => {
     setName(route.name)
     setDescription(route.description)
+    setKind(route.kind)
     setColor(route.color)
     setAtes(route.ates ?? '')
     setTech(route.technical_difficulty ?? '')
@@ -163,6 +166,7 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
       await update(route.id, {
         name: name.trim(),
         description,
+        kind,
         color,
         ates: ates === '' ? null : ates,
         technical_difficulty: tech === '' ? null : tech,
@@ -207,6 +211,8 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
         <LineTypeField current="route" value={lineType} onChange={setLineType} />
         {!converting && (
           <RouteAttributeFields
+            kind={kind}
+            onKind={setKind}
             color={color}
             onColor={setColor}
             ates={ates}
