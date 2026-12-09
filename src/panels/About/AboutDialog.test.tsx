@@ -3,6 +3,7 @@ import { act } from 'react'
 import { AboutDialog } from './AboutDialog'
 import { Sidebar } from '../Sidebar'
 import { useUiStore } from '../../store/ui'
+import { APP_VERSION } from '../../types'
 
 describe('AboutDialog', () => {
   beforeEach(() => {
@@ -20,7 +21,7 @@ describe('AboutDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /about/i }))
     const dialog = screen.getByRole('dialog', { name: 'Couloir' })
     expect(dialog).toHaveTextContent(/backcountry/i)
-    expect(dialog).toHaveTextContent(`© ${new Date().getFullYear()} Rob Prouse`)
+    expect(dialog).toHaveTextContent(`Version ${APP_VERSION} · © ${new Date().getFullYear()} Rob Prouse`)
     expect(screen.getByRole('link', { name: 'MIT License' })).toBeInTheDocument()
   })
 

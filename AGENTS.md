@@ -100,6 +100,16 @@ If no plan exists yet for the current phase, write one (`superpowers:writing-pla
 - No console.log left in committed code. Use a `debug()` utility if needed.
 - Error states must be handled. No unhandled promise rejections.
 
+## Versioning
+
+Always increment the version for every change, using semantic versioning (`MAJOR.MINOR.PATCH`), in the same commit as the change:
+
+- **MAJOR** for a change that breaks something already in use: a backup bundle or database an older Couloir can't read, a removed feature, or an incompatible change to the server's API or configuration.
+- **MINOR** for a new feature or a user-visible change in behaviour.
+- **PATCH** for a bug fix, a small tweak, a refactor, docs or tests.
+
+The version lives in two places that must match: `version` in `package.json` (plus the two root entries in `package-lock.json`) and `APP_VERSION` in `src/types/index.ts`, which the About dialog shows and backups record. `src/types/version.test.ts` fails if they differ. `BUNDLE_VERSION` and `SCHEMA_VERSION` are separate format versions with their own rules: don't bump them for a release.
+
 ## Never Do
 
 - Do not write SQL directly in component or store files. Storage goes through the interface.

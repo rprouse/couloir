@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import styles from './AboutDialog.module.css'
 import { useUiStore } from '../../store/ui'
 import skierPhoto from '../../assets/about-skier.jpg'
+import { APP_VERSION } from '../../types'
 
 const LICENSE_URL = 'https://github.com/rprouse/couloir/blob/main/LICENSE'
 
@@ -64,7 +65,7 @@ export function AboutDialog(): JSX.Element | null {
           </p>
           <footer className={styles.footer}>
             <span>
-              © {new Date().getFullYear()} Rob Prouse ·{' '}
+              Version {APP_VERSION} · © {new Date().getFullYear()} Rob Prouse ·{' '}
               <a href={LICENSE_URL} target="_blank" rel="noreferrer">MIT License</a>
             </span>
             <button ref={closeRef} type="button" className={styles.close} onClick={close}>
