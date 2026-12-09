@@ -238,7 +238,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 25.6 Add note dialog
 - [x] 25.7 Season view: frame, summary and notes list
 - [x] 25.8 Season view: chart and problem ribbon
-- [ ] 25.9 Entry point and layout
+- [x] 25.9 Entry point and layout
 - [ ] 25.10 Docs
 - [ ] 25.11 Browser QA (user)
 

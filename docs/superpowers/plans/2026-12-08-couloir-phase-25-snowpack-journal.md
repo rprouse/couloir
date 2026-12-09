@@ -350,10 +350,14 @@ Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's 
 
 ### 25.9 Entry point and layout
 
-- [ ] **Snow** (❄) button in the sidebar, `aria-pressed` while the view is open
-- [ ] Mounted in `App.tsx` above the map. On mobile, opening it collapses the sidebar sheet (as the other overlays do).
-- [ ] `Sidebar.test.tsx` for the new button
-- [ ] `npm test`, `npm run typecheck`, `npm run build`
+- [x] **Snow** (❄) button in the sidebar, `aria-pressed` while the view is open
+- [x] Mounted in `App.tsx` above the map. On mobile, opening it collapses the sidebar sheet (as the other overlays do).
+- [x] `Sidebar.test.tsx` for the new button
+- [x] `npm test`, `npm run typecheck`, `npm run build`
+
+**As built (2026-12-08):**
+- The **Snow** button sits after **Draw** and before **About**. Like Time and Draw it isn't a tab: it opens the view and shows `aria-pressed` while it's open. The view itself covers the sidebar, so it is closed with ✕ or ESC rather than the button.
+- `SeasonView` and `SnowpackNoteDialog` were already mounted in `App.tsx` in 25.7. On mobile, `viewOpen` joins the overlays that collapse the sidebar sheet, so the sheet is closed when the view closes. Covered in `App.test.tsx` as well as `Sidebar.test.tsx`.
 
 ### 25.10 Docs
 

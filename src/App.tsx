@@ -23,6 +23,7 @@ import { useMunterStore } from './store/munter'
 import { MunterPanel } from './features/munter/MunterPanel'
 import { RouteDrawPanel } from './features/routeDraw/RouteDrawPanel'
 import { useRouteDrawStore } from './store/routeDraw'
+import { useSnowpackStore } from './store/snowpack'
 
 export default function App() {
   useEscapeKey()
@@ -40,6 +41,7 @@ export default function App() {
   const munterOpen = useMunterStore((s) => s.open)
   const closeMunter = useMunterStore((s) => s.close)
   const drawing = useRouteDrawStore((s) => s.session !== null)
+  const snowpackOpen = useSnowpackStore((s) => s.viewOpen)
 
   // Phone: start with the sheet closed so the map is unobstructed, and close
   // it whenever the detail sheet opens or placement starts, so sheets never
@@ -48,8 +50,8 @@ export default function App() {
     if (isMobile) setSidebarCollapsed(true)
   }, [isMobile, setSidebarCollapsed])
   useEffect(() => {
-    if (isMobile && (panelOpen || placementActive || munterOpen)) setSidebarCollapsed(true)
-  }, [isMobile, panelOpen, placementActive, munterOpen, setSidebarCollapsed])
+    if (isMobile && (panelOpen || placementActive || munterOpen || snowpackOpen)) setSidebarCollapsed(true)
+  }, [isMobile, panelOpen, placementActive, munterOpen, snowpackOpen, setSidebarCollapsed])
 
   // The time calculator sits in the detail panel's place. Opening another
   // entity (a click on the map, a search result) closes it to show the panel.

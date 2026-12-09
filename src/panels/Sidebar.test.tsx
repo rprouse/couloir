@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar'
 import { useUiStore } from '../store/ui'
 import { useMunterStore } from '../store/munter'
 import { useRouteDrawStore } from '../store/routeDraw'
+import { useSnowpackStore } from '../store/snowpack'
 
 describe('Sidebar', () => {
   beforeEach(() => {
@@ -34,6 +35,17 @@ describe('Sidebar', () => {
     expect(useRouteDrawStore.getState().session).toEqual({ kind: 'new' })
     expect(button).toHaveAttribute('aria-pressed', 'true')
     act(() => useRouteDrawStore.getState().discard())
+  })
+
+  it('the Snow button opens the snowpack journal', async () => {
+    useSnowpackStore.setState(useSnowpackStore.getInitialState(), true)
+    render(<Sidebar panels={{}} />)
+    const button = screen.getByRole('button', { name: /snow/i })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.setup().click(button)
+    expect(useSnowpackStore.getState().viewOpen).toBe(true)
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    act(() => useSnowpackStore.getState().closeView())
   })
 
   it('shows the Couloir title with the site icon', () => {

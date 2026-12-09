@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import App from './App'
 import { useUiStore } from './store/ui'
+import { useSnowpackStore } from './store/snowpack'
 
 describe('App', () => {
   beforeEach(() => {
@@ -37,6 +38,15 @@ describe('App', () => {
     act(() => useUiStore.setState({ sidebarCollapsed: false }))
     act(() => useUiStore.getState().startWaypointPlacement())
     expect(useUiStore.getState().sidebarCollapsed).toBe(true)
+  })
+
+  it('on mobile, opening the snowpack journal closes the sidebar sheet', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    render(<App />)
+    act(() => useUiStore.setState({ sidebarCollapsed: false }))
+    act(() => useSnowpackStore.getState().openView())
+    expect(useUiStore.getState().sidebarCollapsed).toBe(true)
+    act(() => useSnowpackStore.getState().closeView())
   })
 
   it('on mobile, the sheet starts closed', () => {
