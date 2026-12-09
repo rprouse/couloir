@@ -1,0 +1,369 @@
+/* Above the season view (z-index 110), which sits above the map UI. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: grid;
+  place-items: center;
+  padding: var(--space-md);
+  z-index: 120;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 2 * var(--space-md));
+  max-height: calc(100dvh - 2 * var(--space-md));
+  background: var(--color-bg-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+}
+
+.narrow {
+  width: min(380px, 100%);
+}
+
+/* Phones: a full-screen sheet. */
+.backdrop[data-fullscreen='true'] {
+  padding: 0;
+  place-items: stretch;
+}
+
+.backdrop[data-fullscreen='true'] .dialog {
+  width: 100%;
+  max-height: none;
+  height: 100%;
+  border-radius: 0;
+  border: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.close {
+  background: none;
+  border: none;
+  color: var(--color-text-dim);
+  font-size: 16px;
+  cursor: pointer;
+  padding: var(--space-xs);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-dim);
+  padding: 0;
+}
+
+.field input,
+.field textarea {
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 88px;
+}
+
+.field input[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.unitInput {
+  position: relative;
+  display: flex;
+}
+
+.unitInput input {
+  width: 100%;
+  padding-right: 32px;
+}
+
+.unit {
+  position: absolute;
+  right: var(--space-sm);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-dim);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.group {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.wind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+}
+
+.segments {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.segment {
+  background: var(--color-bg-2);
+  border: none;
+  border-right: 1px solid var(--color-border);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  padding: 6px var(--space-md);
+  cursor: pointer;
+}
+
+.segment:last-child {
+  border-right: none;
+}
+
+.segment[aria-pressed='true'] {
+  background: var(--color-accent-cool);
+}
+
+.compass {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  grid-auto-rows: 28px;
+  gap: 3px;
+}
+
+.compassButton {
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.compassButton[aria-pressed='true'] {
+  background: var(--color-accent-cool);
+  border-color: var(--color-accent-cool);
+}
+
+.compassButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.compassCentre {
+  border-radius: 50%;
+  border: 1px dashed var(--color-border);
+  margin: 6px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+.chip {
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 5px var(--space-md);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-accent-cool);
+  border-color: var(--color-accent-cool);
+}
+
+.chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Red flags light up in the warning colour. */
+.flag[aria-pressed='true'] {
+  background: var(--color-warn);
+  border-color: var(--color-warn);
+  color: var(--color-bg-0);
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: var(--color-bg-0);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.problemHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+
+.addProblem {
+  align-self: flex-start;
+  background: none;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  padding: 6px var(--space-md);
+  cursor: pointer;
+}
+
+.link {
+  background: none;
+  border: none;
+  color: var(--color-text-dim);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: var(--space-xs);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-dim);
+  font-size: 13px;
+}
+
+.fieldError {
+  color: var(--color-danger);
+  font-size: 12px;
+}
+
+.formError {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  border-top: 1px solid var(--color-border);
+}
+
+.footerActions,
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.confirm {
+  flex: 1;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.primary,
+.secondary,
+.danger {
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 13px;
+  padding: 7px var(--space-lg);
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.secondary {
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.danger {
+  background: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  color: var(--color-text);
+}

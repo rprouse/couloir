@@ -171,9 +171,51 @@ export interface AtesArea {
   updated_at: string
 }
 
+// Snowpack journal (Phase 25): dated notes on the snowpack in the home area.
+// Not entities in the EntityType sense: no tags, folder, hidden flag or map layer.
+export type ElevationBand = 'alp' | 'tln' | 'btl'   // shared with the avalanche forecast
+export type WindSpeed = 'calm' | 'light' | 'moderate' | 'strong'
+export type CompassPoint = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW'
+export type SnowpackProblemType =                    // Avalanche Canada's problem types
+  | 'storm_slab' | 'wind_slab' | 'persistent_slab' | 'deep_persistent_slab'
+  | 'loose_dry' | 'loose_wet' | 'wet_slab' | 'cornice'
+export type RedFlag = 'whumpfing' | 'cracking' | 'recent_avalanches'
+
+export interface SnowpackProblem {
+  type: SnowpackProblemType
+  aspects: CompassPoint[]        // clockwise from N, no duplicates
+  elevations: ElevationBand[]    // alp, tln, btl order
+}
+
+export interface SnowpackNote {
+  id: string                     // uuid (newId())
+  user_id: string                // 'local' until Phase 24
+  date: string                   // local date 'YYYY-MM-DD'; several notes may share one
+  notes: string                  // trimmed, never blank
+  new_snow_cm: number | null     // 0..NEW_SNOW_MAX_CM
+  temp_low_c: number | null      // TEMP_MIN_C..TEMP_MAX_C, low <= high
+  temp_high_c: number | null
+  wind_speed: WindSpeed | null
+  wind_direction: CompassPoint | null   // always null when calm
+  problems: SnowpackProblem[]    // at most one per type, in the order added
+  red_flags: RedFlag[]           // RED_FLAGS order
+  created_at: string
+  updated_at: string
+}
+
+// A season's phase dates, stored only when changed from the defaults.
+export interface SnowpackSeason {
+  season: string                 // '2026-27' (Aug 1 2026 to Jul 31 2027)
+  user_id: string
+  winter_starts: string          // 'YYYY-MM-DD', inside the season
+  spring_starts: string          // 'YYYY-MM-DD', after winter_starts
+  created_at: string
+  updated_at: string
+}
+
 // Backup bundle — written as `metadata.json` inside the ZIP archive
 export interface ExportBundle {
-  bundle_version: number     // BUNDLE_VERSION (3); increment for breaking format changes
+  bundle_version: number     // BUNDLE_VERSION (4); increment for breaking format changes
   app_version: string        // for diagnostics
   exported_at: string        // ISO 8601
   routes: Route[]
@@ -184,6 +226,8 @@ export interface ExportBundle {
   entity_tags: EntityTagRow[] // serialised junction rows
   ates_areas?: AtesArea[]    // bundle v2; absent from v1 bundles, which restore with no areas
   folders?: Folder[]         // bundle v3; absent from v1/v2 bundles, whose items restore Unfiled and visible
+  snowpack_notes?: SnowpackNote[]      // bundle v4; absent from v1–v3 bundles, which restore with no notes
+  snowpack_seasons?: SnowpackSeason[]  // bundle v4
 }
 
 export interface EntityTagRow {
@@ -342,6 +386,37 @@ CREATE INDEX idx_routes_folder ON routes(folder_id);
 -- src/storage/migrations/6.sql (Phase 17)
 -- Route control points: JSON array of indices into geojson, or NULL.
 ALTER TABLE routes ADD COLUMN control_indices TEXT;
+
+-- src/storage/migrations/7.sql (Phase 25)
+-- The snowpack journal. Single values have their own columns; problems and
+-- red_flags are JSON arrays, read whole with their note.
+CREATE TABLE snowpack_notes (
+  id             TEXT PRIMARY KEY,
+  user_id        TEXT NOT NULL,
+  date           TEXT NOT NULL,                -- local date 'YYYY-MM-DD'
+  notes          TEXT NOT NULL,
+  new_snow_cm    REAL,
+  temp_low_c     REAL,
+  temp_high_c    REAL,
+  wind_speed     TEXT,                         -- calm | light | moderate | strong
+  wind_direction TEXT,                         -- N | NE | ... | NW
+  problems       TEXT NOT NULL DEFAULT '[]',   -- JSON SnowpackProblem[]
+  red_flags      TEXT NOT NULL DEFAULT '[]',   -- JSON RedFlag[]
+  created_at     TEXT NOT NULL,
+  updated_at     TEXT NOT NULL
+);
+CREATE INDEX idx_snowpack_notes_user_date ON snowpack_notes(user_id, date);
+
+-- One row per user and season whose phase dates were changed.
+CREATE TABLE snowpack_seasons (
+  season         TEXT NOT NULL,                -- '2026-27'
+  user_id        TEXT NOT NULL,
+  winter_starts  TEXT NOT NULL,
+  spring_starts  TEXT NOT NULL,
+  created_at     TEXT NOT NULL,
+  updated_at     TEXT NOT NULL,
+  PRIMARY KEY (user_id, season)
+);
 ```
 
 **Notes**:
@@ -351,6 +426,7 @@ ALTER TABLE routes ADD COLUMN control_indices TEXT;
 - All timestamps are ISO 8601 strings, set by the app via `new Date().toISOString()` at insert and update time. There are no SQL `DEFAULT (datetime('now'))` defaults — a row inserted without explicit timestamps is a bug, not a fallback case.
 - `folder_id` is a real foreign key (`ON DELETE SET NULL`), so an item can only point at a folder that exists. `deleteFolder` also clears `folder_id` explicitly before deleting the row, and `importAll` files an item Unfiled when its folder is in neither the bundle nor the database.
 - `control_indices` (Phase 17) marks the points the user placed when drawing or editing a route's line; the points between them were filled in. Valid only as a strictly ascending list of integers from `0` to the last coordinate index (`validControlIndices()`, `src/utils/controlIndices.ts`); anything else is stored and read as `NULL`. `NULL` on every imported route, on routes from older backups, and after a duplicate GPX replaces the line. A route drawn in Couloir has `source_hash` `drawn:<uuid>` and `source_filename` `NULL`.
+- Snowpack notes and seasons (Phase 25) are checked by `parseSnowpackNote()` / `parseSnowpackSeason()` (`src/features/snowpack/validate.ts`) before they're written: by the server's `PUT` routes, the backup reader and the note dialog. A JSON list column that doesn't parse reads back as `[]`. A note stores no season or phase: `seasonOf(date)` and `phaseOf(date, phases)` (`src/features/snowpack/season.ts`) work them out, and `phaseDatesFor()` falls back to the defaults for a season without a row. The `(user_id, date)` index serves Phase 24's per-user listing.
 - `hidden` is view state: `setHidden` changes it without touching `updated_at`, so switching items on and off never wins a backup merge or looks like an edit.
 - `entity_tags` has a foreign key on `tag_id` (cleaned up automatically when a tag is deleted) but **no foreign key on `entity_id`** — it would have to span four tables. The storage layer is responsible for deleting matching `entity_tags` rows when an entity is deleted: each of `deleteRoute`/`deleteTrack`/`deleteWaypoint`/`deletePhoto` runs `DELETE FROM entity_tags WHERE entity_type = ? AND entity_id = ?` in the same transaction as the entity row delete.
 
@@ -432,6 +508,28 @@ export const PHOTO_THUMB_EDGE_PX = 128
 export const PHOTO_JPEG_QUALITY = 0.9
 ```
 
+Snowpack journal constants (`src/features/snowpack/snowpackConstants.ts` and `season.ts`):
+
+```typescript
+// Display order and labels of the fixed choices
+export const PROBLEM_TYPES   // { id, label, short }: Storm slab … Cornices; `short` labels the season strip
+export const WIND_SPEEDS     // { id, label }: Calm, Light, Moderate, Strong
+export const COMPASS_POINTS  // ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+export const RED_FLAGS       // { id, label, short }: Whumpfing, Shooting cracks, Recent avalanches
+
+// Limits checked by parseSnowpackNote()
+export const NEW_SNOW_MAX_CM = 300
+export const TEMP_MIN_C = -60
+export const TEMP_MAX_C = 40
+export const NOTES_MAX_LENGTH = 20_000
+
+// A problem's span on the season strip breaks after a gap longer than this
+export const PROBLEM_SPAN_GAP_DAYS = 7
+
+// Seasons run Aug 1 – Jul 31. defaultSeason(season): winter starts Dec 15,
+// spring starts Mar 21.
+```
+
 ---
 
 ## GeoJSON Structures
@@ -461,6 +559,8 @@ Waypoints and photos are rendered from individual coordinate fields (`lat`, `lng
 ## ID Generation
 
 All entity IDs are UUIDs generated client-side by `newId()` (`src/utils/id.ts`): `crypto.randomUUID()` where available, otherwise a v4 UUID built from `crypto.getRandomValues` (plain-HTTP origins lack `randomUUID`). The server never assigns IDs; it validates them (`^[A-Za-z0-9_-]{1,64}$`) because they become photo file names. Client-side UUIDs also keep IDs globally unique if offline sync is ever added.
+
+**The one exception** is `snowpack_seasons` (Phase 25), keyed by `(user_id, season)` with no id. There is only ever one row per season, so two backups that both changed a season's dates merge into one row (newer `updated_at` wins) instead of clashing. The season key is checked by `isSeasonKey()` (`^\d{4}-\d{2}$`, consecutive years) wherever it arrives, including the `/api/snowpack/seasons/:season` path.
 
 ---
 
@@ -498,6 +598,8 @@ Migration `4.sql` (Phase 12) adds the `ates_areas` table. The ZIP backup format 
 Migration `6.sql` (Phase 17) adds the nullable `routes.control_indices` column. Existing routes get `NULL`. The backup bundle stays at version 3: a route without the field restores with `NULL`, and an older build restoring a newer backup just drops it (the editor re-derives control points).
 
 Migration `5.sql` (Phase 15) adds the `folders` table and `folder_id` + `hidden` on all four entity tables; existing rows become Unfiled and visible. The ZIP format goes to `BUNDLE_VERSION` 3 with a `folders` list; v1/v2 bundles have no such key (nor `folder_id` / `hidden` on items) and restore Unfiled and visible.
+
+Migration `7.sql` (Phase 25) adds the `snowpack_notes` and `snowpack_seasons` tables; existing databases start with an empty journal. The ZIP format goes to `BUNDLE_VERSION` 4 with `snowpack_notes` and `snowpack_seasons` lists; v1–v3 bundles have neither and restore without touching the journal. Each note and season in a bundle goes through the same checks as an API write, and one bad entry rejects the backup with its date and reason.
 
 ---
 

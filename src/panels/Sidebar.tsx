@@ -2,6 +2,7 @@ import styles from './Sidebar.module.css'
 import { useUiStore, type SidebarTab } from '../store/ui'
 import { useMunterStore } from '../store/munter'
 import { useRouteDrawStore } from '../store/routeDraw'
+import { useSnowpackStore } from '../store/snowpack'
 import { ReactNode } from 'react'
 import { MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery'
 
@@ -26,6 +27,8 @@ export function Sidebar({ panels }: SidebarProps) {
   const openMunter = useMunterStore((s) => s.openManual)
   const drawing = useRouteDrawStore((s) => s.session !== null)
   const startDrawing = useRouteDrawStore((s) => s.startNew)
+  const snowpackOpen = useSnowpackStore((s) => s.viewOpen)
+  const openSnowpack = useSnowpackStore((s) => s.openView)
   const isMobile = useMediaQuery(MOBILE_QUERY)
 
   const onTab = (tab: SidebarTab) => {
@@ -83,6 +86,16 @@ export function Sidebar({ panels }: SidebarProps) {
         >
           <span aria-hidden="true" className={styles.tabIcon}>✎</span>
           <span className={styles.tabLabel}>Draw</span>
+        </button>
+        {/* Not a tab: opens the snowpack journal's season view over the app. */}
+        <button
+          type="button"
+          className={styles.tabButton}
+          aria-pressed={snowpackOpen}
+          onClick={() => openSnowpack()}
+        >
+          <span aria-hidden="true" className={styles.tabIcon}>❄</span>
+          <span className={styles.tabLabel}>Snow</span>
         </button>
         {/* Not a tab: opens the About dialog over the map. */}
         <button type="button" className={styles.tabButton} onClick={() => setAboutOpen(true)}>

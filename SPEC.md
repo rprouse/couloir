@@ -132,6 +132,20 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 - An elevation profile with climbs and descents in different colours. Hovering a leg or the profile highlights that leg on the map.
 - Manual legs, breaks, start time and the threshold are remembered in the browser; nothing is saved to the library.
 
+### Snowpack Journal
+
+- One journal of dated notes on the snowpack in the user's home area, kept through the season. Notes have no location, folder, tags or map layer.
+- A note is a date (default today) and free text, plus optional fields: new snow (cm), low and high temperature (°C), wind speed (calm / light / moderate / strong) and direction, avalanche problems, and red flags (whumpfing, shooting cracks, recent avalanches). Snow depth, sky, layers of concern, observed avalanches and confidence go in the text.
+- Avalanche problems use Avalanche Canada's eight types. Each has the aspects and elevation bands where it was seen, picked on an aspect rose like the forecast's. A note has at most one problem of each type. No likelihood or size.
+- **Add note** opens a quick dialog (centred on desktop, full screen on a phone). Several notes may share a day. Editing a note opens the same dialog; deleting asks first.
+- A season runs from Aug 1 to Jul 31 and is named by its years (2026–27). It splits into fall, winter and spring, by default at Dec 15 and Mar 21. Either date can be moved for a season, since spring starts with the first real melt-freeze, not on a fixed day.
+- The **season view** (the sidebar's **Snow** button) covers the whole screen. It shows one season at a time, with buttons to move to earlier and later seasons:
+  - Summary tiles: notes, total new snow, biggest day, red-flag days, coldest low.
+  - A daily new-snow chart and a temperature chart (the day's low-to-high range) on one date axis, with the phases shaded, and a strip below showing when each avalanche problem was present, plus red-flag days. Hovering shows a day's summary; clicking a day opens its notes.
+  - Every note in date order under Fall, Winter and Spring, as one-line summaries that expand to the full text and an aspect rose per problem.
+- Notes hold only what the user typed. Nothing from Avalanche Canada or Open-Meteo is copied in.
+- Notes and changed season dates are part of the ZIP backup.
+
 ### Settings
 
 - Maptiler API key input and persistence (localStorage), falling back to a key configured on the server (`MAPTILER_KEY`) so new computers need no setup. Invalid or revoked keys are surfaced explicitly: a non-2xx style fetch on startup opens the Settings panel with the key field focused, and runtime tile errors above a threshold show a non-modal banner.

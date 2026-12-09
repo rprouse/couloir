@@ -228,6 +228,20 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 23.8 Docs
 - [x] 23.9 Browser QA (user)
 
+### Phase 25 — Snowpack Journal  ·  Plan: [`2026-12-08-couloir-phase-25-snowpack-journal.md`](docs/superpowers/plans/2026-12-08-couloir-phase-25-snowpack-journal.md)
+
+- [x] 25.1 Types, constants and pure helpers (seasons, validation, summaries)
+- [x] 25.2 Migration 7, SQL provider, in-memory provider and contract
+- [x] 25.3 HTTP provider and server routes
+- [x] 25.4 Backups (bundle v4)
+- [x] 25.5 Snowpack store
+- [x] 25.6 Add note dialog
+- [x] 25.7 Season view: frame, summary and notes list
+- [x] 25.8 Season view: chart and problem ribbon
+- [x] 25.9 Entry point and layout
+- [x] 25.10 Docs
+- [x] 25.11 Browser QA (user)
+
 ---
 
 ## Phase 1 - Project Shell

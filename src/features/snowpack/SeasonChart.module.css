@@ -1,0 +1,168 @@
+/* --gutter and --right are set inline to match the charts' y-axis width and
+   right margin, so the ribbon's day columns line up with the bars above. */
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.caption {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-dim);
+  padding-left: var(--gutter);
+}
+
+.none {
+  margin: 0;
+  padding-left: var(--gutter);
+  font-size: 13px;
+  color: var(--color-text-dim);
+}
+
+/* Recharts' svg: a click on a day opens its note. */
+.figure :global(.recharts-surface) {
+  cursor: pointer;
+}
+
+.tooltip {
+  max-width: 280px;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tooltipDate {
+  font-weight: 600;
+}
+
+.tooltipNote {
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipMuted {
+  color: var(--color-text-dim);
+}
+
+/* Problem ribbon */
+.ribbon {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ribbonRow {
+  display: flex;
+  align-items: center;
+  padding-right: var(--right);
+}
+
+.ribbonLabel {
+  flex: none;
+  width: var(--gutter);
+  padding-right: var(--space-sm);
+  box-sizing: border-box;
+  font-size: 12px;
+  color: var(--color-text-dim);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  background: var(--color-bg-1);
+  border-radius: 2px;
+}
+
+.divider {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--color-border);
+}
+
+.span {
+  position: absolute;
+  top: 3px;
+  height: 10px;
+  min-width: 4px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: var(--color-accent-cool);
+  cursor: pointer;
+}
+
+.span:hover,
+.span:focus-visible,
+.span[aria-pressed='true'] {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+/* A red-flag day: a small warning-coloured diamond centred on the day. */
+.flag {
+  position: absolute;
+  top: 3px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  padding: 0;
+  border: 1px solid var(--color-bg-0);
+  background: var(--color-warn);
+  transform: rotate(45deg);
+  cursor: pointer;
+}
+
+.flag:hover,
+.flag:focus-visible,
+.flag[aria-pressed='true'] {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+.detail {
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--gutter);
+  min-height: 1.4em;
+  font-size: 12px;
+  color: var(--color-text-dim);
+}
+
+@media (max-width: 640px) {
+  /* Labels go above each row; the track keeps the charts' left offset. */
+  .ribbonRow {
+    flex-wrap: wrap;
+  }
+
+  .ribbonLabel {
+    width: 100%;
+    padding-left: var(--gutter);
+    text-align: left;
+    font-size: 11px;
+  }
+
+  .track {
+    margin-left: var(--gutter);
+  }
+}

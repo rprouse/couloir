@@ -1,6 +1,7 @@
 import type { ImportableStorage, StorageProvider } from './interface'
 import type { AtesArea, Folder, Photo, Route, Tag, Track, Waypoint } from '../types'
 import { BUNDLE_VERSION } from '../types'
+import { makeNote, makeSeason } from '../features/snowpack/snowpackNote.fixture'
 
 // Behaviour every StorageProvider must share, run against each implementation
 // from its own test file:
@@ -625,6 +626,93 @@ export function storageContract(name: string, options: StorageContractOptions): 
       })
     })
 
+    describe('snowpack journal', () => {
+      const fullNote = () =>
+        makeNote({
+          date: '2027-01-05',
+          notes: 'Wind loading on lee slopes; whumpf near the col.',
+          new_snow_cm: 18.5,
+          temp_low_c: -9,
+          temp_high_c: -3.5,
+          wind_speed: 'strong',
+          wind_direction: 'SW',
+          problems: [
+            { type: 'wind_slab', aspects: ['N', 'NE', 'E'], elevations: ['alp', 'tln'] },
+            { type: 'persistent_slab', aspects: [], elevations: [] },
+          ],
+          red_flags: ['whumpfing', 'cracking'],
+        })
+
+      it('starts empty', async () => {
+        expect(await storage.getSnowpackNotes()).toEqual([])
+        expect(await storage.getSnowpackSeasons()).toEqual([])
+      })
+
+      it('round-trips a full note and a minimal one', async () => {
+        const full = fullNote()
+        const minimal = makeNote({ date: '2027-01-06' })
+        await storage.saveSnowpackNote(full)
+        await storage.saveSnowpackNote(minimal)
+        expect(await storage.getSnowpackNotes()).toEqual([full, minimal])
+      })
+
+      it('sorts by date, then by when each was written', async () => {
+        const evening = makeNote({ date: '2027-01-05', created_at: '2027-01-05T23:00:00.000Z' })
+        const later = makeNote({ date: '2027-02-01' })
+        const morning = makeNote({ date: '2027-01-05', created_at: '2027-01-05T15:00:00.000Z' })
+        const earlier = makeNote({ date: '2026-11-20' })
+        for (const n of [evening, later, morning, earlier]) await storage.saveSnowpackNote(n)
+        expect((await storage.getSnowpackNotes()).map((n) => n.id)).toEqual([earlier.id, morning.id, evening.id, later.id])
+      })
+
+      it('replaces a note by id', async () => {
+        const note = fullNote()
+        await storage.saveSnowpackNote(note)
+        const edited = {
+          ...note,
+          notes: 'Edited.',
+          new_snow_cm: null,
+          wind_speed: null,
+          wind_direction: null,
+          problems: [],
+          red_flags: [],
+          updated_at: '2027-01-06T00:00:00.000Z',
+        }
+        await storage.saveSnowpackNote(edited)
+        expect(await storage.getSnowpackNotes()).toEqual([edited])
+      })
+
+      it('keeps a stored note apart from the object it was saved from', async () => {
+        const note = fullNote()
+        await storage.saveSnowpackNote(note)
+        note.problems[0].aspects.push('S')
+        note.red_flags.push('recent_avalanches')
+        const [read] = await storage.getSnowpackNotes()
+        expect(read.problems[0].aspects).toEqual(['N', 'NE', 'E'])
+        expect(read.red_flags).toEqual(['whumpfing', 'cracking'])
+      })
+
+      it('deletes a note; an unknown id is a no-op', async () => {
+        const a = makeNote()
+        const b = makeNote({ date: '2027-01-01' })
+        await storage.saveSnowpackNote(a)
+        await storage.saveSnowpackNote(b)
+        await storage.deleteSnowpackNote(a.id)
+        await storage.deleteSnowpackNote('00000000-0000-4000-8000-ffffffffffff')
+        expect((await storage.getSnowpackNotes()).map((n) => n.id)).toEqual([b.id])
+      })
+
+      it('stores season dates, replacing by season, sorted by season', async () => {
+        const later = makeSeason({ season: '2026-27' })
+        const earlier = makeSeason({ season: '2025-26', winter_starts: '2025-12-10', spring_starts: '2026-03-30' })
+        await storage.saveSnowpackSeason(later)
+        await storage.saveSnowpackSeason(earlier)
+        const moved = { ...later, spring_starts: '2027-04-15', updated_at: '2027-04-01T00:00:00.000Z' }
+        await storage.saveSnowpackSeason(moved)
+        expect(await storage.getSnowpackSeasons()).toEqual([earlier, moved])
+      })
+    })
+
     describe('setHidden', () => {
       it('changes only the listed ids and keeps updated_at', async () => {
         const before = '2026-05-06T12:00:00.000Z'
@@ -713,6 +801,8 @@ export function storageContract(name: string, options: StorageContractOptions): 
         expect(bundle.routes).toEqual([])
         expect(bundle.ates_areas).toEqual([])
         expect(bundle.folders).toEqual([])
+        expect(bundle.snowpack_notes).toEqual([])
+        expect(bundle.snowpack_seasons).toEqual([])
         expect(bundle.entity_tags).toEqual([])
         expect(photos.size).toBe(0)
         expect(thumbs.size).toBe(0)
@@ -919,6 +1009,72 @@ export function importContract(name: string, options: ImportContractOptions): vo
         }
         await fresh.importAll(bundle, new Map(), new Map())
         expect((await fresh.getAtesAreas()).map((a) => a.name)).toEqual(['Bundle newer', 'Local newer'])
+      })
+
+      it('round-trips snowpack notes and seasons through export+import', async () => {
+        const note = makeNote({
+          new_snow_cm: 12,
+          wind_speed: 'moderate',
+          wind_direction: 'W',
+          problems: [{ type: 'storm_slab', aspects: ['N', 'NE'], elevations: ['alp'] }],
+          red_flags: ['cracking'],
+        })
+        const season = makeSeason()
+        await storage.saveSnowpackNote(note)
+        await storage.saveSnowpackSeason(season)
+        const exported = await storage.exportAll()
+        expect(exported.bundle.snowpack_notes).toEqual([note])
+        expect(exported.bundle.snowpack_seasons).toEqual([season])
+
+        const fresh = await open()
+        await fresh.importAll(exported.bundle, exported.photos, exported.thumbs)
+        expect(await fresh.getSnowpackNotes()).toEqual([note])
+        expect(await fresh.getSnowpackSeasons()).toEqual([season])
+      })
+
+      it('imports a v3 bundle (no snowpack keys) without touching the journal', async () => {
+        const { snowpack_notes: _n, snowpack_seasons: _s, ...v3 } = (await storage.exportAll()).bundle
+        const fresh = await open()
+        const note = makeNote()
+        await fresh.saveSnowpackNote(note)
+        await fresh.importAll({ ...v3, bundle_version: 3 }, new Map(), new Map())
+        expect(await fresh.getSnowpackNotes()).toEqual([note])
+        expect(await fresh.getSnowpackSeasons()).toEqual([])
+      })
+
+      it('importAll replaces snowpack notes and seasons only when the bundle copy is newer', async () => {
+        const older = '2027-01-01T00:00:00.000Z'
+        const newer = '2027-01-02T00:00:00.000Z'
+        const fresh = await open()
+        const a = makeNote({ notes: 'Local newer', updated_at: newer })
+        const b = makeNote({ date: '2027-01-02', notes: 'Local stale', updated_at: older })
+        await fresh.saveSnowpackNote(a)
+        await fresh.saveSnowpackNote(b)
+        await fresh.saveSnowpackSeason(makeSeason({ season: '2025-26', winter_starts: '2025-12-01', spring_starts: '2026-04-01', updated_at: newer }))
+        await fresh.saveSnowpackSeason(makeSeason({ season: '2026-27', spring_starts: '2027-04-01', updated_at: older }))
+
+        const exported = await storage.exportAll()
+        await fresh.importAll(
+          {
+            ...exported.bundle,
+            snowpack_notes: [
+              { ...a, notes: 'Bundle stale', updated_at: older },
+              { ...b, notes: 'Bundle newer', updated_at: newer },
+              makeNote({ date: '2027-01-03', notes: 'Bundle only' }),
+            ],
+            snowpack_seasons: [
+              makeSeason({ season: '2025-26', winter_starts: '2025-12-20', spring_starts: '2026-03-01', updated_at: older }),
+              makeSeason({ season: '2026-27', spring_starts: '2027-04-20', updated_at: newer }),
+            ],
+          },
+          new Map(),
+          new Map(),
+        )
+        expect((await fresh.getSnowpackNotes()).map((n) => n.notes)).toEqual(['Local newer', 'Bundle newer', 'Bundle only'])
+        expect((await fresh.getSnowpackSeasons()).map((s) => [s.season, s.spring_starts])).toEqual([
+          ['2025-26', '2026-04-01'],
+          ['2026-27', '2027-04-20'],
+        ])
       })
 
       it('importAll is idempotent — running it twice changes nothing', async () => {

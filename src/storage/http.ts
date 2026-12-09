@@ -6,6 +6,8 @@ import type {
   Folder,
   Photo,
   Route,
+  SnowpackNote,
+  SnowpackSeason,
   Tag,
   Track,
   Waypoint,
@@ -265,6 +267,28 @@ export class HttpStorageProvider implements StorageProvider {
     await this.send(`/api/folders/${segment(id)}`, { method: 'DELETE' })
   }
 
+  // --- Snowpack journal ------------------------------------------------------
+
+  getSnowpackNotes(): Promise<SnowpackNote[]> {
+    return this.getJson('/api/snowpack/notes')
+  }
+
+  async saveSnowpackNote(note: SnowpackNote): Promise<void> {
+    await this.send(`/api/snowpack/notes/${segment(note.id)}`, jsonInit('PUT', note))
+  }
+
+  async deleteSnowpackNote(id: string): Promise<void> {
+    await this.send(`/api/snowpack/notes/${segment(id)}`, { method: 'DELETE' })
+  }
+
+  getSnowpackSeasons(): Promise<SnowpackSeason[]> {
+    return this.getJson('/api/snowpack/seasons')
+  }
+
+  async saveSnowpackSeason(season: SnowpackSeason): Promise<void> {
+    await this.send(`/api/snowpack/seasons/${segment(season.season)}`, jsonInit('PUT', season))
+  }
+
   // --- Map visibility -------------------------------------------------------
 
   async setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void> {
@@ -281,7 +305,7 @@ export class HttpStorageProvider implements StorageProvider {
     photos: Map<string, Blob>
     thumbs: Map<string, Blob>
   }> {
-    const [routes, tracks, waypoints, photos, tags, ates_areas, folders] = await Promise.all([
+    const [routes, tracks, waypoints, photos, tags, ates_areas, folders, snowpack_notes, snowpack_seasons] = await Promise.all([
       this.getRoutes(),
       this.getTracks(),
       this.getWaypoints(),
@@ -289,6 +313,8 @@ export class HttpStorageProvider implements StorageProvider {
       this.getTags(),
       this.getAtesAreas(),
       this.getFolders(),
+      this.getSnowpackNotes(),
+      this.getSnowpackSeasons(),
     ])
 
     const bundle: ExportBundle = {
@@ -305,6 +331,8 @@ export class HttpStorageProvider implements StorageProvider {
       ]),
       ates_areas,
       folders,
+      snowpack_notes,
+      snowpack_seasons,
     }
 
     const photoBlobs = new Map<string, Blob>()

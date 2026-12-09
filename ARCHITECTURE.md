@@ -142,6 +142,7 @@ couloir/
 │   │   ├── aspectSummary/     # Aspects and elevation bands a route/track crosses: maths, AspectRose, AspectSummarySection
 │   │   ├── conditions/        # Route conditions: avalanche forecast + multi-model weather, parsers, ConditionsSection
 │   │   ├── terrainPoint/      # Terrain at a tapped point: readTerrainAt, TerrainReadout (popup body)
+│   │   ├── snowpack/          # Snowpack journal: season maths, validate, summary, note dialog, season view and charts
 │   │   └── backup/            # ZIP backup read/write via fflate
 │   ├── components/
 │   │   ├── ElevationProfile/  # Recharts elevation chart; hover marks the point on the map (layers/ProfileHoverMarker.tsx)
@@ -225,6 +226,13 @@ export interface StorageProvider {
   // Map visibility: sets `hidden` on items of one type, leaving updated_at alone
   setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void>
 
+  // Snowpack journal (Phase 25): dated notes and each season's phase dates; not tagged, filed or mapped
+  getSnowpackNotes(): Promise<SnowpackNote[]>            // date, then created_at, then id
+  saveSnowpackNote(note: SnowpackNote): Promise<void>     // insert or replace by id
+  deleteSnowpackNote(id: string): Promise<void>           // unknown ids are a no-op
+  getSnowpackSeasons(): Promise<SnowpackSeason[]>         // only changed seasons, by season
+  saveSnowpackSeason(season: SnowpackSeason): Promise<void> // insert or replace by (user_id, season)
+
   // Backup
   exportAll(): Promise<{ bundle: ExportBundle; photos: Map<string, Blob>; thumbs: Map<string, Blob> }>
 }
@@ -295,6 +303,8 @@ One route per `StorageProvider` method, plus BetterAuth's endpoints under `/api/
 | PUT | `/api/entity-tags/:type/:id` | `{ tagIds }` |
 | GET / PUT / DELETE | `/api/folders[/:id]` | list / upsert / delete (items become Unfiled) |
 | PUT | `/api/hidden/:type` | `{ ids, hidden }`: set the map switch on items of one type |
+| GET / PUT / DELETE | `/api/snowpack/notes[/:id]` | list / upsert / delete. A `PUT` body goes through `parseSnowpackNote()`; a bad one is `400` with its reason |
+| GET / PUT | `/api/snowpack/seasons[/:season]` | list / upsert one season's phase dates. `:season` is a season name (`2026-27`) and must match the body; checked by `parseSnowpackSeason()` |
 
 There is deliberately no route for bulk restore or for downloading the database: those act on the whole library and are server commands.
 
@@ -423,7 +433,7 @@ The error banner is dismissable but reappears if errors continue.
 
 Zustand is used for all application state. The store is divided into slices:
 
-- **routes, tracks, waypoints, photos, tags, atesAreas, folders**: mirror the storage layer. Each slice loads on app startup (and again after a restore), and mutations call through to the storage provider then update local state.
+- **routes, tracks, waypoints, photos, tags, atesAreas, folders, snowpack**: mirror the storage layer. Each slice loads on app startup (and again after a restore), and mutations call through to the storage provider then update local state.
 - **ui**: panel state, placement state, layer visibility toggles, tag filters, the Layers tree's expanded groups and the "New items go to" folder (both per browser), active basemap, terrain exaggeration, terrain overlay choice (off/slope/aspect/freezing) and its opacity, the ATES switch and its opacity, error banner state.
 
 ### Panel and placement state
@@ -497,6 +507,8 @@ The Layers tab lists folders (then Unfiled) with their items (`src/panels/LayerP
 3. Else if `panel.mode !== 'idle'`, close the panel.
 4. Else no-op.
 
+The snowpack journal's season view and its dialogs aren't in this chain: each listens for ESC itself in the capture phase and stops it there (see "Snowpack Journal").
+
 ---
 
 ## GPX Parsing and Import
@@ -564,6 +576,16 @@ Phase 20 (issue #31). The route and track detail views show which aspects and el
 - **Maths** (`src/features/aspectSummary/aspectSummary.ts`, pure): only samples at `ASPECT_MIN_SLOPE_DEG` (12°, the aspect overlay's cut-off)+ with an aspect count. Each stands for half the distance to each neighbour and goes into a cell by `sectorForAspect()` (the aspect overlay's eight sectors) and `zoneFor()` (below treeline / treeline / alpine), using the ground elevation, or the line's Z where the DEM has none. `topAspects()` names up to three aspects with 10%+ of that distance; `describeAspects()` gives "32% NE · 31% N · 1,820–2,310 m".
 - **Treeline**: one global `TreelineBand` (`treelineBand` in `useSettingsStore`, Settings → Elevation bands), saved in `localStorage` (`couloir_treeline_band`, default 1,900–2,300 m). Invalid bands (not whole metres, low ≥ high, over 9,000 m) are refused.
 - **Panel** (`AspectSummarySection`, after `SlopeProfileSection`): reads `useSlopeProfileStore` and shows nothing until the samples for this line are ready (the profile reports loading and errors). `AspectRose` is an SVG of three rings by eight wedges, alpine in the centre as in Avalanche Canada's rose, each cell shaded in `--color-accent-cool` by its share of the steep distance with a `<title>` tooltip; a thin outer arc per wedge carries the aspect overlay's colour. Below: the summary line and the ring legend with the thresholds.
+
+## Snowpack Journal
+
+Phase 25. One journal of dated notes for the home area (`src/features/snowpack/`). Types and schema are in DATA-MODEL.md.
+
+- **Pure helpers:** `season.ts` (season keys, `seasonOf()`, `phaseOf()`, `phaseDatesFor()`, `phaseRanges()`, date arithmetic on `YYYY-MM-DD` strings, `formatDay()` in the viewer's locale), `validate.ts` (`parseSnowpackNote()`, `parseSnowpackSeason()`, shared by the server routes, the backup reader and the dialog), `summary.ts` (a note's chips, `seasonStats()`, `problemSpans()`), `seasonChartData.ts` (one entry per day for the charts and strip) and `noteDraft.ts` (the dialog's form state and friendly errors).
+- **State:** `useSnowpackStore` (`src/store/snowpack.ts`) holds the notes and changed seasons, plus the view state: `viewOpen`, `viewSeason` and `editor` (`null`, `{ mode: 'create'; date? }` or `{ mode: 'edit'; id }`). Writes are optimistic and roll back on failure. It's in `loadLibrary()` and `resetLibrary()`. `useSeasonPhases(season)` gives a season's phase dates, stored or default.
+- **Overlay, not a panel:** the season view is outside the panel and placement unions. It's a full-screen overlay (`SeasonView`, z-index 110) mounted in `App.tsx`, with `SnowpackNoteDialog` (120) over it; the season dates dialog is rendered by the view. The sidebar's **Snow** button opens it; on mobile, opening it collapses the sidebar sheet like the other overlays. ESC is captured on `document` by the topmost open layer: a dialog closes itself, and the view ignores ESC while one is open.
+- **Charts** (`SeasonChart.tsx`, Recharts): new snow and temperature are two charts, never one chart with two y-axes, on one category axis with a column per day and a shared `syncId`. The problem strip below is plain HTML positioned in the same columns by `spanPosition()`; every row shares one label width (`--gutter`) so the days line up. Clicking a day with notes expands those notes in the list and scrolls to the first.
+- **No external data:** notes hold only what the user typed. Any later pre-fill from Open-Meteo or Avalanche Canada goes through the existing `src/features/conditions/` fetchers and stores only what the user keeps.
 
 ## Terrain at a Point
 
@@ -724,14 +746,14 @@ A backup is a single ZIP archive written via `fflate` (`src/features/backup`):
 ```
 couloir-backup-2026-05-05.zip
   manifest.json          — { bundle_version, app_version, exported_at, photo_count, total_size_bytes }
-  metadata.json          — ExportBundle (entities, tags, entity_tags rows, ATES areas, folders)
+  metadata.json          — ExportBundle (entities, tags, entity_tags rows, ATES areas, folders, snowpack notes and seasons)
   photos/{id}.jpg        — one full-size blob per photo
   photos/{id}_thumb.jpg  — one thumbnail per photo (regenerable on import if missing)
 ```
 
 **Export** builds `metadata.json` from the entity getters (`getRoutes()`, `getTags()`, …; the `entity_tags` rows are rebuilt from each entity's hydrated `tags`), then reads photos from storage one at a time and streams everything through `fflate.Zip`. JPEGs are stored, not deflated. The ZIP goes either to a File System Access writable (`showSaveFilePicker`, Chrome/Edge), so it streams straight to disk, or, in other browsers, into an in-memory `Blob` that downloads when the archive is complete.
 
-**Import** (`cli.js restore` on the server) reads the ZIP file through the ZIP central directory with `fflate.unzipSync`, holding the extracted entries in memory because `importAll` takes `Map`s of every blob. It deliberately does not use the streaming `fflate.Unzip`: `fflate.Zip` writes every entry with a trailing data descriptor, and the streaming reader finds the end of such an entry by scanning for the descriptor's signature bytes, which can occur inside JPEG data and truncate a photo. Backups whose `bundle_version` is newer than `BUNDLE_VERSION` are rejected. `BUNDLE_VERSION` is 3: version 2 added `ates_areas`, which version 1 backups lack (they restore with existing areas untouched); version 3 added `folders` plus `folder_id` and `hidden` on items, which older backups lack (their items restore Unfiled and visible). Folders merge before the items that reference them.
+**Import** (`cli.js restore` on the server) reads the ZIP file through the ZIP central directory with `fflate.unzipSync`, holding the extracted entries in memory because `importAll` takes `Map`s of every blob. It deliberately does not use the streaming `fflate.Unzip`: `fflate.Zip` writes every entry with a trailing data descriptor, and the streaming reader finds the end of such an entry by scanning for the descriptor's signature bytes, which can occur inside JPEG data and truncate a photo. Backups whose `bundle_version` is newer than `BUNDLE_VERSION` are rejected. `BUNDLE_VERSION` is 4: version 2 added `ates_areas`, which version 1 backups lack (they restore with existing areas untouched); version 3 added `folders` plus `folder_id` and `hidden` on items, which older backups lack (their items restore Unfiled and visible); version 4 added `snowpack_notes` and `snowpack_seasons`, which older backups lack (they restore with the journal untouched). Folders merge before the items that reference them. `readBackup` runs every snowpack note and season through `parseSnowpackNote()` / `parseSnowpackSeason()`, and one bad entry rejects the backup, naming its date and the reason.
 
 `StorageProvider.exportAll()` remains (the dev console's `window.__couloir.exportAll` uses it), but the backup UI doesn't. Restore is not in the app: it runs on the server through `ImportableStorage.importAll()` (see "Command line" under Server). The browser's provider has no `importAll`.
 
@@ -743,7 +765,7 @@ The Settings UI shows a pre-export size estimate ("Backup will be ~412 MB. Conti
 - If a row with this UUID exists and the bundle's `updated_at` is newer → update.
 - Otherwise → skip.
 
-ATES areas follow the same newer-`updated_at`-wins rule.
+ATES areas and snowpack notes follow the same newer-`updated_at`-wins rule. Snowpack seasons match on `(user_id, season)` rather than an id, with the same rule.
 
 Thumbnails are regenerated from full-size blobs at import time if missing from the bundle (older bundles, or bundles where the user manually trimmed the archive).
 

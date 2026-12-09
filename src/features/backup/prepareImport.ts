@@ -45,5 +45,6 @@ export function summarizeBundle(b: ExportBundle): string {
     part(b.waypoints.length, 'waypoint'), part(b.photos.length, 'photo'), part(b.tags.length, 'tag'),
     ...(b.ates_areas?.length ? [part(b.ates_areas.length, 'ATES area')] : []),
     ...(b.folders?.length ? [part(b.folders.length, 'folder')] : []),
+    ...(b.snowpack_notes?.length ? [part(b.snowpack_notes.length, 'snowpack note')] : []),
   ].join(', ')
 }

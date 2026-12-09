@@ -3,9 +3,11 @@
 // the bulletins Parks Canada issues. Used only as part of a route's
 // conditions, never as a forecast browser (see AGENTS.md).
 
-export const AVALANCHE_API = 'https://api.avalanche.ca/forecasts/en/products/point'
+// Defined with the domain types since the snowpack journal (Phase 25) uses it too.
+import type { ElevationBand } from '../../types'
+export type { ElevationBand }
 
-export type ElevationBand = 'alp' | 'tln' | 'btl'
+export const AVALANCHE_API = 'https://api.avalanche.ca/forecasts/en/products/point'
 
 export const ELEVATION_BANDS: { id: ElevationBand; label: string }[] = [
   { id: 'alp', label: 'Alpine' },

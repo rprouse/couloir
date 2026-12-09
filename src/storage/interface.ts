@@ -5,6 +5,8 @@ import type {
   Folder,
   Photo,
   Route,
+  SnowpackNote,
+  SnowpackSeason,
   Tag,
   Track,
   Waypoint,
@@ -78,6 +80,19 @@ export interface StorageProvider {
    * updated_at is left alone. Unknown ids are ignored; an empty list does nothing.
    */
   setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void>
+
+  // Snowpack journal (Phase 25): dated notes on the home area's snowpack, and
+  // each season's fall/winter/spring dates. Not tagged, filed or on the map.
+  /** Sorted by date, then created_at, then id. */
+  getSnowpackNotes(): Promise<SnowpackNote[]>
+  /** Insert or replace by id. */
+  saveSnowpackNote(note: SnowpackNote): Promise<void>
+  /** Unknown ids are a no-op. */
+  deleteSnowpackNote(id: string): Promise<void>
+  /** Only seasons whose dates were changed, sorted by season. */
+  getSnowpackSeasons(): Promise<SnowpackSeason[]>
+  /** Insert or replace by (user_id, season). */
+  saveSnowpackSeason(season: SnowpackSeason): Promise<void>
 
   // Backup (in-memory shape; ZIP packaging lives in src/features/backup)
   exportAll(): Promise<{

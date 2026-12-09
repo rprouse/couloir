@@ -1,7 +1,19 @@
 import exifr from 'exifr'
 import type { StorageProvider } from '../storage/interface'
 import { newId } from '../utils/id'
-import { DEFAULTS, type AtesArea, type Photo, type Route, type Track, type Waypoint } from '../types'
+import {
+  DEFAULTS,
+  type AtesArea,
+  type Photo,
+  type RedFlag,
+  type Route,
+  type SnowpackNote,
+  type SnowpackProblem,
+  type Track,
+  type Waypoint,
+} from '../types'
+import { addDays, todayLocal } from '../features/snowpack/season'
+import { useSnowpackStore } from '../store/snowpack'
 
 // Installs a `window.__couloir` helper for browser-console verification of
 // the storage layer. Tree-shaken out of production builds via the
@@ -146,6 +158,70 @@ export function installDevConsole(storage: StorageProvider): void {
           (await storage.getPhotoThumb(p.id))!,
         )
       }
+      return count
+    },
+
+    // Snowpack journal (Phase 25). Writes through storage, then reloads the
+    // journal store so an open season view shows the new notes.
+    async createDummySnowpackNote(date = todayLocal(), overrides: Partial<SnowpackNote> = {}): Promise<SnowpackNote> {
+      const now = new Date().toISOString()
+      const note: SnowpackNote = {
+        id: newId(),
+        user_id: 'local',
+        date,
+        notes: 'Created from window.__couloir.createDummySnowpackNote',
+        new_snow_cm: 10,
+        temp_low_c: -8,
+        temp_high_c: -2,
+        wind_speed: 'moderate',
+        wind_direction: 'SW',
+        problems: [{ type: 'wind_slab', aspects: ['N', 'NE', 'E'], elevations: ['alp', 'tln'] }],
+        red_flags: [],
+        created_at: now,
+        updated_at: now,
+        ...overrides,
+      }
+      await storage.saveSnowpackNote(note)
+      await useSnowpackStore.getState().load()
+      return note
+    },
+
+    // A run of varied notes, one every 1-3 days for `days` days ending today,
+    // for trying out the season view.
+    async createDummySnowpackSeason(days = 90): Promise<number> {
+      const end = todayLocal()
+      const winds = ['light', 'moderate', 'strong'] as const
+      const directions = ['SW', 'W', 'NW', 'S'] as const
+      let count = 0
+      for (let back = days; back >= 0; back -= 1 + Math.floor(Math.random() * 3)) {
+        const date = addDays(end, -back)
+        const storm = Math.random() < 0.35
+        const high = Math.round(-12 + Math.random() * 14)
+        const problems: SnowpackProblem[] = []
+        if (storm) problems.push({ type: 'storm_slab', aspects: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], elevations: ['alp', 'tln'] })
+        if (Math.random() < 0.5) problems.push({ type: 'wind_slab', aspects: ['N', 'NE', 'E'], elevations: ['alp'] })
+        if (back > days / 3) problems.push({ type: 'persistent_slab', aspects: ['N', 'NE', 'NW'], elevations: ['tln', 'btl'] })
+        const flags: RedFlag[] = []
+        if (storm && Math.random() < 0.4) flags.push('cracking')
+        if (Math.random() < 0.1) flags.push('whumpfing')
+        await storage.saveSnowpackNote({
+          id: newId(),
+          user_id: 'local',
+          date,
+          notes: storm ? 'Storm snow; touchy wind slabs near ridgetops.' : 'Settling. Surface hoar on shaded slopes.',
+          new_snow_cm: storm ? Math.round(10 + Math.random() * 30) : Math.round(Math.random() * 4),
+          temp_low_c: high - Math.round(3 + Math.random() * 6),
+          temp_high_c: high,
+          wind_speed: winds[Math.floor(Math.random() * winds.length)],
+          wind_direction: directions[Math.floor(Math.random() * directions.length)],
+          problems,
+          red_flags: flags,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        count += 1
+      }
+      await useSnowpackStore.getState().load()
       return count
     },
 

@@ -7,39 +7,12 @@ import {
   type ElevationBand,
 } from './avalancheForecast'
 import styles from './Conditions.module.css'
+import { ROSE_COMPASS_LABELS, ROSE_COMPASS_RADIUS, ROSE_RADII, rosePoint, roseSectorPoints } from './roseGeometry'
 
-// The rose: one octagonal ring per elevation band (alpine in the middle,
-// below treeline outside), split into the eight aspects, each sector centred
-// on its compass point. A sector is filled where the problem is found.
-const CX = 80
-const CY = 78
-const RADII = [0, 20, 40, 60]
-const COMPASS_RADIUS = 70
-// The leader lines leave each ring at this bearing and drop to the labels.
+// The rose (geometry in roseGeometry.ts). The leader lines leave each ring
+// at this bearing and drop to the labels.
 const LEADER_BEARING = 215
 const LABEL_Y = [158, 172, 186]
-
-function point(radius: number, bearing: number): [number, number] {
-  const rad = (bearing * Math.PI) / 180
-  return [CX + radius * Math.sin(rad), CY - radius * Math.cos(rad)]
-}
-
-function sectorPoints(ring: number, aspect: number): string {
-  const from = aspect * 45 - 22.5
-  const to = aspect * 45 + 22.5
-  const inner = RADII[ring]
-  const outer = RADII[ring + 1]
-  const pts = inner === 0 ? [point(0, 0)] : [point(inner, from), point(inner, to)]
-  pts.push(point(outer, to), point(outer, from))
-  return pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')
-}
-
-const COMPASS_LABELS: { label: string; bearing: number; dx?: number }[] = [
-  { label: 'N', bearing: 0 },
-  { label: 'E', bearing: 90 },
-  { label: 'S', bearing: 180, dx: 4 },
-  { label: 'W', bearing: 270 },
-]
 
 export function AspectRose({ elevations, aspects }: Pick<AvalancheProblem, 'elevations' | 'aspects'>): JSX.Element {
   const bands = new Set<ElevationBand>(elevations)
@@ -57,13 +30,13 @@ export function AspectRose({ elevations, aspects }: Pick<AvalancheProblem, 'elev
         COMPASS.map((aspect, i) => (
           <polygon
             key={`${band.id}-${aspect}`}
-            points={sectorPoints(ring, i)}
+            points={roseSectorPoints(ring, i)}
             className={bands.has(band.id) && shownAspects.has(aspect) ? styles.roseOn : styles.roseOff}
           />
         )),
       )}
-      {COMPASS_LABELS.map(({ label, bearing, dx = 0 }) => {
-        const [x, y] = point(COMPASS_RADIUS, bearing)
+      {ROSE_COMPASS_LABELS.map(({ label, bearing, dx = 0 }) => {
+        const [x, y] = rosePoint(ROSE_COMPASS_RADIUS, bearing)
         return (
           <text key={label} x={x + dx} y={y} className={styles.roseCompass} textAnchor="middle" dominantBaseline="central">
             {label}
@@ -71,7 +44,7 @@ export function AspectRose({ elevations, aspects }: Pick<AvalancheProblem, 'elev
         )
       })}
       {ELEVATION_BANDS.map((band, ring) => {
-        const [x, y] = point((RADII[ring] + RADII[ring + 1]) / 2, LEADER_BEARING)
+        const [x, y] = rosePoint((ROSE_RADII[ring] + ROSE_RADII[ring + 1]) / 2, LEADER_BEARING)
         return (
           <g key={band.id} className={styles.roseLeader}>
             <circle cx={x} cy={y} r={1.8} />

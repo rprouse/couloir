@@ -1,0 +1,83 @@
+.picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.rose {
+  display: block;
+  width: 148px;
+  height: auto;
+  flex: none;
+  touch-action: manipulation;
+}
+
+.on,
+.off,
+.partial {
+  stroke: var(--color-text-dim);
+  stroke-width: 0.6;
+  stroke-opacity: 0.6;
+  pointer-events: none;
+}
+
+.on {
+  fill: var(--color-accent-cool);
+}
+
+.partial {
+  fill: var(--color-accent-cool);
+  fill-opacity: 0.3;
+}
+
+.off {
+  fill: var(--color-bg-1);
+}
+
+.compass {
+  font-size: 11px;
+  fill: var(--color-text);
+  pointer-events: none;
+}
+
+/* Invisible tap targets drawn over the sectors. */
+.wedge {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.wedge:hover {
+  fill: var(--color-text);
+  fill-opacity: 0.08;
+}
+
+.wedge:focus-visible {
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.chip {
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 4px var(--space-md);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-accent-cool);
+  border-color: var(--color-accent-cool);
+  color: var(--color-text);
+}

@@ -8,6 +8,7 @@ import { useRouteDrawStore } from '../../store/routeDraw'
 import { useRoutesStore } from '../../store/routes'
 import { useSettingsStore } from '../../store/settings'
 import { useSlopeProfileStore } from '../../store/slopeProfile'
+import { useSnowpackStore } from '../../store/snowpack'
 import { useTagsStore } from '../../store/tags'
 import { useTracksStore } from '../../store/tracks'
 import { useUiStore } from '../../store/ui'
@@ -22,7 +23,7 @@ import { useWaypointsStore } from '../../store/waypoints'
 const LIBRARY_STORES = [
   resetter(useRoutesStore), resetter(useTracksStore), resetter(useWaypointsStore), resetter(usePhotosStore),
   resetter(useTagsStore), resetter(useAtesAreasStore), resetter(useFoldersStore),
-  resetter(useSlopeProfileStore), resetter(useRouteDrawStore),
+  resetter(useSlopeProfileStore), resetter(useRouteDrawStore), resetter(useSnowpackStore),
 ]
 
 /** Puts a store back to how it was created. */
@@ -43,6 +44,7 @@ export async function loadLibrary(): Promise<void> {
   void useTagsStore.getState().load()
   void useAtesAreasStore.getState().load()
   void useFoldersStore.getState().load()
+  void useSnowpackStore.getState().load()
 }
 
 /** Empties the library from memory and closes anything open on it. */

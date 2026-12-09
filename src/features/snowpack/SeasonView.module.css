@@ -1,0 +1,360 @@
+/* Full screen over the map and its controls; the note dialog sits above (120). */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-0);
+  color: var(--color-text);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-bg-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.seasonNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.navButton {
+  width: 32px;
+  height: 32px;
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.navButton:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.titleKicker {
+  color: var(--color-text-dim);
+  font-weight: 400;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.close {
+  background: none;
+  border: none;
+  color: var(--color-text-dim);
+  font-size: 18px;
+  padding: var(--space-xs) var(--space-sm);
+  cursor: pointer;
+}
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.content {
+  width: min(960px, 100%);
+  margin: 0 auto;
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-dim);
+  font-size: 13px;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-xl) 0;
+  color: var(--color-text-dim);
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* Summary tiles */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-md);
+  background: var(--color-bg-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.tileLabel {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-dim);
+}
+
+.tileValue {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tileDetail {
+  font-size: 12px;
+  color: var(--color-text-dim);
+}
+
+/* Phases and notes */
+.phase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.phaseHeader {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-xs);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.phaseTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.phaseMeta {
+  font-size: 12px;
+  color: var(--color-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row {
+  background: var(--color-bg-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.row[data-expanded='true'] {
+  border-color: var(--color-border);
+}
+
+.rowButton {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowButton:hover {
+  background: var(--color-bg-2);
+}
+
+.rowDate {
+  flex: none;
+  width: 92px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+}
+
+.chip {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[data-kind='snow'] {
+  color: var(--color-accent-cool);
+  font-weight: 600;
+}
+
+.chip[data-kind='problem'] {
+  color: var(--color-text);
+}
+
+.chip[data-kind='flags'] {
+  color: var(--color-warn);
+}
+
+.chip[data-kind='temp'],
+.chip[data-kind='wind'] {
+  color: var(--color-text-dim);
+}
+
+/* The first line of the notes, after the chips, while collapsed. */
+.preview {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-text-dim);
+}
+
+.rowBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: 0 var(--space-md) var(--space-md) calc(92px + 2 * var(--space-md));
+}
+
+.notesText {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.problems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+}
+
+.problem {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: 12px;
+  color: var(--color-text-dim);
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 13px;
+}
+
+.primary,
+.secondary,
+.danger {
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 13px;
+  padding: 6px var(--space-md);
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.secondary {
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.danger {
+  background: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  color: var(--color-text);
+}
+
+@media (max-width: 640px) {
+  .header {
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .content {
+    padding: var(--space-md);
+    gap: var(--space-lg);
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rowButton {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .rowDate {
+    width: auto;
+  }
+
+  .rowBody {
+    padding-left: var(--space-md);
+  }
+
+  .preview {
+    flex-basis: 100%;
+  }
+}
