@@ -24,8 +24,9 @@ const TICK_MS = 60 * 1000
 const MAX_IN_VIEW = 60
 
 // Phase 26: Avalanche Canada's weather stations, drawn as avalanche.ca does:
-// nothing zoomed right out, small circles from zoom 6, and from zoom 9 pills
-// labelled with the last 24 h of snow or the air temperature (Settings).
+// nothing zoomed out to a province, small circles from zoom 8, and from zoom 10
+// pills labelled with the last 24 h of snow or the air temperature (Settings),
+// with the unit.
 // The station list loads once the layer is on; readings are fetched only for
 // the stations in view at pill zoom, one request each. A click opens the
 // station's panel.

@@ -555,7 +555,7 @@ export interface StationHour {
 export type StationMetric = 'temp' | 'snow24'   // the map label (default snow24); localStorage couloir_weather_stations
 ```
 
-Constants: `WX_STATIONS_DOTS_MINZOOM = 6`, `WX_STATIONS_LABELS_MINZOOM = 9` (`layerStyles.ts`); `LATEST_MAX_AGE_MS` = 3 h (`parse.ts`); `STATIONS_TTL_MS` = 30 days (the list in `localStorage` `couloir_wx_stations`) and `STATION_HOURS_TTL_MS` = 30 min (`weatherProd.ts`).
+Constants: `WX_STATIONS_DOTS_MINZOOM = 8`, `WX_STATIONS_LABELS_MINZOOM = 10` (`layerStyles.ts`); `LATEST_MAX_AGE_MS` = 3 h (`parse.ts`); `STATIONS_TTL_MS` = 30 days (the list in `localStorage` `couloir_wx_stations`) and `STATION_HOURS_TTL_MS` = 30 min (`weatherProd.ts`).
 
 ---
 

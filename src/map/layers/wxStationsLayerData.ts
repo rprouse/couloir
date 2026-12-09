@@ -1,4 +1,4 @@
-import { stationLabel } from '../../features/weatherStations/parse'
+import { isEmptyStationLabel, stationLabel } from '../../features/weatherStations/parse'
 import type { StationMetric, WxLatest, WxStation } from '../../features/weatherStations/types'
 import { wxStationImageId } from './wxStationIcons'
 
@@ -32,7 +32,7 @@ export function buildWxStationsGeoJson(
       return {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
-        properties: { id: s.id, name: s.name, image: wxStationImageId(label), sortKey: label === '–' ? 1 : 0 },
+        properties: { id: s.id, name: s.name, image: wxStationImageId(label), sortKey: isEmptyStationLabel(label) ? 1 : 0 },
       }
     }),
   }

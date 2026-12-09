@@ -133,12 +133,24 @@ export function summariseHours(hours: StationHour[], now: number): WxLatest | nu
   }
 }
 
-/** The number on a station's pill: a whole number, or '–' when there isn't one. */
+/** A pill's unit, so snow and temperature can't be mistaken for each other. */
+export const STATION_LABEL_UNITS: Record<StationMetric, string> = { snow24: ' cm', temp: '°C' }
+
+/**
+ * The text on a station's pill: a whole number with its unit ('18 cm',
+ * '-6°C'), or a dash with the unit ('– cm') when there isn't one.
+ */
 export function stationLabel(latest: WxLatest | null | undefined, metric: StationMetric): string {
   const value = metric === 'temp' ? latest?.tempC : latest?.snow24Cm
-  if (value === null || value === undefined) return '–'
+  const unit = STATION_LABEL_UNITS[metric]
+  if (value === null || value === undefined) return `–${unit}`
   const rounded = Math.round(value)
-  return rounded === 0 ? '0' : String(rounded)
+  return `${rounded === 0 ? '0' : String(rounded)}${unit}`
+}
+
+/** Whether a label is a dash rather than a value. */
+export function isEmptyStationLabel(label: string): boolean {
+  return label.startsWith('–')
 }
 
 /** avalanche.ca's page for a station, built only from a numeric id. */

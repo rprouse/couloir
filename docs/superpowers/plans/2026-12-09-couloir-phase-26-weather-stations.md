@@ -1,6 +1,6 @@
 # Phase 26 — Weather Stations
 
-**Goal:** Show Avalanche Canada's weather observation stations on the map as avalanche.ca does: nothing when zoomed right out, small grey circles over a wider area, and grey pills with a black number when zoomed in: the last 24 hours of snowfall (the default) or the current air temperature, whichever Settings asks for. Clicking a station opens a panel with what Avalanche Canada's station page shows (e.g. https://avalanche.ca/weather/stations/130): the station's details, the latest readings, charts and an hourly table.
+**Goal:** Show Avalanche Canada's weather observation stations on the map as avalanche.ca does: nothing when zoomed right out, small grey circles over a wider area, and grey pills with a black number and unit when zoomed in: the last 24 hours of snowfall (the default) or the current air temperature, whichever Settings asks for. Clicking a station opens a panel with what Avalanche Canada's station page shows (e.g. https://avalanche.ca/weather/stations/130): the station's details, the latest readings, charts and an hourly table.
 
 API docs: https://avalanche.ca/api-docs (linked from AGENTS.md and README.md).
 
@@ -23,8 +23,8 @@ API docs: https://avalanche.ca/api-docs (linked from AGENTS.md and README.md).
    - `tempC` is the `airTempAvg` of the newest row that has one, if that row is no more than 3 h old.
    - `snow24Cm` is `max(0, latest snowHeight − snowHeight 24 h earlier)`, taking the row nearest 24 h before the latest (within ±2 h), if the latest is no more than 3 h old. Settlement means this undercounts in a long storm; that's the usual HN24-from-HS caveat, and the panel says "from snow height".
    - A pill shows "–" until its readings load, or when the station lacks the chosen value.
-   - Labels are whole numbers (`-5`, `12`).
-4. **Map layer** (revised after the first review, to match avalanche.ca). There are three zoom bands from one source. Below zoom 6, nothing shows. From zoom 6 to 9, a circle layer draws small grey circles with a black border; these need only the list. From zoom 9, a symbol layer draws pills: canvas images drawn on demand through `addMissingImageHandler()`, id `wxs:<label>`, a grey round-ended rectangle (never narrower than 28 px, so even `0` is a pill) with a black border and the number in black. This follows the waypoint icons and doesn't depend on the basemap's glyphs. The source carries the Avalanche Canada credit. Both layers join the entity layers, so `MapClickPopup` stands aside when a station is clicked, and either opens the station.
+   - Labels are whole numbers with their unit (`-5°C`, `12 cm`), so snow and temperature can't be confused (added after the second review).
+4. **Map layer** (revised after the first and second reviews, to match avalanche.ca). There are three zoom bands from one source. Below zoom 8 (a whole province), nothing shows. From zoom 8 to 10, a circle layer draws small grey circles with a black border; these need only the list. From zoom 10, a symbol layer draws pills: canvas images drawn on demand through `addMissingImageHandler()`, id `wxs:<label>`, a grey round-ended rectangle (never narrower than 28 px, so even `0` is a pill) with a black border and the number and unit in black. This follows the waypoint icons and doesn't depend on the basemap's glyphs. The source carries the Avalanche Canada credit. Both layers join the entity layers, so `MapClickPopup` stands aside when a station is clicked, and either opens the station.
 5. **Settings** (`useSettingsStore`, localStorage `couloir_weather_stations`): `weatherStations: { enabled: boolean, metric: 'temp' | 'snow24' }`. The default is enabled, showing 24 h snow (changed from temperature after the first review). The settings panel gets a **Weather stations** section: a "Show on the map" checkbox and a 24 h snow / Temperature choice. Off means no fetch at all.
 6. **Readings only for what's in view.** With no bulk endpoint, the layer asks for readings only at pill zoom, for the stations in view (at most 60, nearest the centre first), on each `moveend` and a one-minute tick. `loadLatest` fetches 6 at a time and skips stations fetched or failed in the last 30 minutes.
 7. **The panel.** `PanelState` gains `{ mode: 'station'; stationId: string }`, so a station and an entity never fight over the right-hand panel, and opening one closes the other. It loads the station's week, and columns that are empty for the whole week are left out.
@@ -56,7 +56,7 @@ API docs: https://avalanche.ca/api-docs (linked from AGENTS.md and README.md).
 
 ### 26.4 Store and map layer
 - [x] `useWeatherStationsStore`: the list (`loadStations()`, once) and the latest readings per station (`loadLatest(ids)`).
-- [x] `WeatherStationsLayer`: source, circles from zoom 6, pills from 9, image handler, readings for the stations in view, click → `openStation`.
+- [x] `WeatherStationsLayer`: source, circles from zoom 8, pills from 10, image handler, readings for the stations in view, click → `openStation`.
 - [x] Joins `ENTITY_LAYER_IDS` so `MapClickPopup` stands aside.
 
 ### 26.5 Station panel
@@ -67,7 +67,7 @@ API docs: https://avalanche.ca/api-docs (linked from AGENTS.md and README.md).
 - [x] AGENTS.md (convention bullet + API docs link), README.md (API docs link), ARCHITECTURE.md (fetching, caching, layer, panel), SPEC.md, DATA-MODEL.md (types, settings key), TASKS.md.
 
 ### 26.7 Browser QA (user)
-- [ ] Nothing below zoom 6, circles from 6, pills from 9; the numbers are right against avalanche.ca.
+- [ ] Nothing below zoom 8, circles from 8, pills (with units) from 10; the numbers are right against avalanche.ca.
 - [ ] Switching between temperature and 24 h snow in Settings, and the off switch.
 - [ ] The panel for a station (e.g. Morrissey High), and its link to avalanche.ca.
 - [ ] Mobile layout of the panel.

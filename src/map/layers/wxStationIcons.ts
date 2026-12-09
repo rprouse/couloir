@@ -2,12 +2,12 @@ import { makeEmptyImageData } from './wpIcons'
 
 // Phase 26: a zoomed-in weather station marker, a grey pill (a round-ended
 // rectangle) with a black border and the number in black, drawn on demand per
-// label ('wxs:-6', 'wxs:12', 'wxs:–'). Drawn rather than set as text so it
+// label ('wxs:18 cm', 'wxs:-6°C', 'wxs:– cm'). Drawn rather than set as text so it
 // needs no basemap glyphs.
 
 const PREFIX = 'wxs:'
-// A dash, or a whole number of up to three digits.
-const LABEL = /^(–|-?\d{1,3})$/
+// A dash or a whole number of up to three digits, then the unit.
+const LABEL = /^(–|-?\d{1,3})( cm|°C)$/
 
 export const WX_ICON_PIXEL_RATIO = 2
 /** CSS px. Never narrower than MIN_WIDTH_PX, so even '0' is a pill, not a disc. */

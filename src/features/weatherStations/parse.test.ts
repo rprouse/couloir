@@ -83,16 +83,16 @@ describe('summariseHours', () => {
 
 describe('stationLabel', () => {
   const latest = { at: 0, tempC: -0.4, snow24Cm: 13.6, heightCm: 100 }
-  it('rounds to whole numbers without a negative zero', () => {
-    expect(stationLabel(latest, 'temp')).toBe('0')
-    expect(stationLabel({ ...latest, tempC: -5.6 }, 'temp')).toBe('-6')
-    expect(stationLabel(latest, 'snow24')).toBe('14')
+  it('rounds to whole numbers with the unit, without a negative zero', () => {
+    expect(stationLabel(latest, 'temp')).toBe('0°C')
+    expect(stationLabel({ ...latest, tempC: -5.6 }, 'temp')).toBe('-6°C')
+    expect(stationLabel(latest, 'snow24')).toBe('14 cm')
   })
 
-  it('shows a dash when there is no value', () => {
-    expect(stationLabel({ ...latest, snow24Cm: null }, 'snow24')).toBe('–')
-    expect(stationLabel(null, 'temp')).toBe('–')
-    expect(stationLabel(undefined, 'snow24')).toBe('–')
+  it('shows a dash with the unit when there is no value', () => {
+    expect(stationLabel({ ...latest, snow24Cm: null }, 'snow24')).toBe('– cm')
+    expect(stationLabel(null, 'temp')).toBe('–°C')
+    expect(stationLabel(undefined, 'snow24')).toBe('– cm')
   })
 })
 
