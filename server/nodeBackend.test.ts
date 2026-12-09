@@ -3,6 +3,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { importContract, storageContract, buildRoute, buildWaypoint } from '../src/storage/contract'
+import { makeNote } from '../src/features/snowpack/snowpackNote.fixture'
 import { SchemaVersionError } from '../src/storage/errors'
 import { MIGRATIONS, SCHEMA_VERSION } from '../src/storage/migrations'
 import { SqlStorageProvider } from '../src/storage/sqlProvider'
@@ -96,6 +97,47 @@ describe('NodeSqlBackend', () => {
     await storage.init()
     expect(await storage.getRoute(legacy.id)).toEqual(legacy)  // folder_id null, hidden false
     await storage.close()
+  })
+
+  it('upgrades a v6 database: the library stays and the journal starts empty', async () => {
+    const raw = await backend()
+    await raw.init()
+    for (const m of MIGRATIONS.filter((m) => m.version <= 6)) await raw.run(m.sql)
+    await raw.run(`DELETE FROM schema_version`)
+    await raw.run(`INSERT INTO schema_version (version, applied_at) VALUES (6, 'then')`)
+    const legacy = buildRoute()
+    await raw.run(
+      `INSERT INTO routes (id, user_id, name, description, geojson, source_hash, source_filename,
+         color, ates, technical_difficulty, distance_m, elevation_gain_m, elevation_loss_m,
+         created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [legacy.id, legacy.user_id, legacy.name, legacy.description, JSON.stringify(legacy.geojson),
+        legacy.source_hash, legacy.source_filename, legacy.color, legacy.ates,
+        legacy.technical_difficulty, legacy.distance_m, legacy.elevation_gain_m,
+        legacy.elevation_loss_m, legacy.created_at, legacy.updated_at],
+    )
+    await raw.close()
+
+    const storage = new SqlStorageProvider(await backend())
+    await storage.init()
+    expect(await storage.getRoute(legacy.id)).toEqual(legacy)
+    expect(await storage.getSnowpackNotes()).toEqual([])
+    const note = makeNote()
+    await storage.saveSnowpackNote(note)
+    expect(await storage.getSnowpackNotes()).toEqual([note])
+    await storage.close()
+  })
+
+  it('reads an unreadable snowpack list column as empty', async () => {
+    const db = await backend()
+    const storage = new SqlStorageProvider(db)
+    await storage.init()
+    const note = makeNote({ red_flags: ['cracking'] })
+    await storage.saveSnowpackNote(note)
+    await db.run(`UPDATE snowpack_notes SET problems = 'not json', red_flags = '{}' WHERE id = ?`, [note.id])
+    const [read] = await storage.getSnowpackNotes()
+    expect(read.problems).toEqual([])
+    expect(read.red_flags).toEqual([])
   })
 
   it('records the schema version and lays out the data directory', async () => {

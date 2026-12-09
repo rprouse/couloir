@@ -225,6 +225,13 @@ export interface StorageProvider {
   // Map visibility: sets `hidden` on items of one type, leaving updated_at alone
   setHidden(entityType: EntityType, ids: string[], hidden: boolean): Promise<void>
 
+  // Snowpack journal (Phase 25): dated notes and each season's phase dates; not tagged, filed or mapped
+  getSnowpackNotes(): Promise<SnowpackNote[]>            // date, then created_at, then id
+  saveSnowpackNote(note: SnowpackNote): Promise<void>     // insert or replace by id
+  deleteSnowpackNote(id: string): Promise<void>           // unknown ids are a no-op
+  getSnowpackSeasons(): Promise<SnowpackSeason[]>         // only changed seasons, by season
+  saveSnowpackSeason(season: SnowpackSeason): Promise<void> // insert or replace by (user_id, season)
+
   // Backup
   exportAll(): Promise<{ bundle: ExportBundle; photos: Map<string, Blob>; thumbs: Map<string, Blob> }>
 }
@@ -295,6 +302,8 @@ One route per `StorageProvider` method, plus BetterAuth's endpoints under `/api/
 | PUT | `/api/entity-tags/:type/:id` | `{ tagIds }` |
 | GET / PUT / DELETE | `/api/folders[/:id]` | list / upsert / delete (items become Unfiled) |
 | PUT | `/api/hidden/:type` | `{ ids, hidden }`: set the map switch on items of one type |
+| GET / PUT / DELETE | `/api/snowpack/notes[/:id]` | list / upsert / delete. A `PUT` body goes through `parseSnowpackNote()`; a bad one is `400` with its reason |
+| GET / PUT | `/api/snowpack/seasons[/:season]` | list / upsert one season's phase dates. `:season` is a season name (`2026-27`) and must match the body; checked by `parseSnowpackSeason()` |
 
 There is deliberately no route for bulk restore or for downloading the database: those act on the whole library and are server commands.
 

@@ -4,7 +4,9 @@ import { HTTPException } from 'hono/http-exception'
 import { serveStatic } from '@hono/node-server/serve-static'
 import type { StorageProvider } from '../src/storage/interface'
 import { SCHEMA_VERSION } from '../src/storage/migrations'
-import type { AtesArea, EntityType, Folder, Photo, Route, Tag, Track, Waypoint } from '../src/types'
+import type { AtesArea, EntityType, Folder, Photo, Route, SnowpackNote, Tag, Track, Waypoint } from '../src/types'
+import { isSeasonKey } from '../src/features/snowpack/season'
+import { parseSnowpackNote, parseSnowpackSeason, SnowpackNoteError } from '../src/features/snowpack/validate'
 import { allowedOrigins, CLIENT_IP_HEADER, type AccessSettings, type AppAuth, type SessionUser } from './auth'
 import { logError } from './log'
 
@@ -84,6 +86,16 @@ function entityFor<T extends { id: string }>(body: unknown, id: string): T {
   if (typeof body !== 'object' || body === null) badRequest('body must be an object')
   if ((body as { id?: unknown }).id !== id) badRequest('body id does not match the URL')
   return body as T
+}
+
+// A snowpack note or season check that fails is the client's mistake: 400.
+function snowpackBody<T>(parse: () => T): T {
+  try {
+    return parse()
+  } catch (err) {
+    if (err instanceof SnowpackNoteError) badRequest(err.message)
+    throw err
+  }
 }
 
 function blobField(form: Record<string, string | File>, field: string): File {
@@ -325,6 +337,31 @@ export function createApp({ storage, config, auth, access = LAN_ACCESS, staticDi
     }
     if (typeof body?.hidden !== 'boolean') badRequest('hidden must be a boolean')
     await storage.setHidden(type, ids.map(checkId), body.hidden)
+    return c.body(null, 204)
+  })
+
+  // --- Snowpack journal ------------------------------------------------------
+  // Bodies go through the same check as the note dialog and the backup reader,
+  // since two columns are JSON the UI renders.
+
+  app.get('/api/snowpack/notes', async (c) => c.json(await storage.getSnowpackNotes()))
+  app.put('/api/snowpack/notes/:id', async (c) => {
+    const body = entityFor<SnowpackNote>(await jsonBody(c), idParam(c))
+    await storage.saveSnowpackNote(snowpackBody(() => parseSnowpackNote(body)))
+    return c.body(null, 204)
+  })
+  app.delete('/api/snowpack/notes/:id', async (c) => {
+    await storage.deleteSnowpackNote(idParam(c))
+    return c.body(null, 204)
+  })
+  app.get('/api/snowpack/seasons', async (c) => c.json(await storage.getSnowpackSeasons()))
+  app.put('/api/snowpack/seasons/:season', async (c) => {
+    const key = c.req.param('season')
+    if (!isSeasonKey(key)) badRequest(`invalid season: ${key}`)
+    const body = await jsonBody(c)
+    const season = snowpackBody(() => parseSnowpackSeason(body))
+    if (season.season !== key) badRequest('body season does not match the URL')
+    await storage.saveSnowpackSeason(season)
     return c.body(null, 204)
   })
 

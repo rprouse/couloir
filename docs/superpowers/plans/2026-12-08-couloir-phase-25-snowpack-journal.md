@@ -245,20 +245,22 @@ Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's 
 
 ### 25.2 Migration 7, SQL provider, in-memory provider and contract
 
-- [ ] `7.sql`, `SCHEMA_VERSION = 7`, entry in `MIGRATIONS`
-- [ ] `SqlStorageProvider`: the five methods, `INSERT_SNOWPACK_NOTE_SQL` and `snowpackNoteToRow` / `rowToSnowpackNote` (JSON columns parsed defensively: a bad value reads as `[]`)
-- [ ] `InMemoryStorageProvider`: the same five
-- [ ] `storageContract()`: save and read back, sort order (date, then created_at), replace by id, delete (including an unknown id), seasons insert and replace by season, empty lists
-- [ ] Migration test: a v6 database upgrades with its data intact
-- [ ] `npm test`
+- [x] `7.sql`, `SCHEMA_VERSION = 7`, entry in `MIGRATIONS`
+- [x] `SqlStorageProvider`: the five methods, `INSERT_SNOWPACK_NOTE_SQL` and `snowpackNoteToRow` / `rowToSnowpackNote` (JSON columns parsed defensively: a bad value reads as `[]`)
+- [x] `InMemoryStorageProvider`: the same five
+- [x] `storageContract()`: save and read back, sort order (date, then created_at), replace by id, delete (including an unknown id), seasons insert and replace by season, empty lists
+- [x] Migration test: a v6 database upgrades with its data intact
+- [x] `npm test`
+
+**As built (2026-12-08):** 25.2 and 25.3 landed together. The interface change doesn't typecheck until `HttpStorageProvider` has the methods, and the HTTP contract run needs the routes. The `StorageProvider` block and API table in ARCHITECTURE.md, and a Key Conventions line in AGENTS.md, were updated in the same commit, as AGENTS.md requires for interface changes. 25.10 covers the rest of the docs. The contract also checks that a stored note doesn't share arrays with the object it was saved from. `nodeBackend.test.ts` checks that unreadable JSON list columns read as `[]`. Seasons sort by `season`, then `user_id`.
 
 ### 25.3 HTTP provider and server routes
 
-- [ ] The routes in the table above, behind the session guard
-- [ ] `HttpStorageProvider`: the five methods
-- [ ] `server/app.test.ts`: 401 signed out, a cross-origin PUT refused, 400 for a bad body, a bad season key and an id mismatch, and a round trip
-- [ ] The HTTP contract run passes
-- [ ] `npm test`, `npm run typecheck`
+- [x] The routes in the table above, behind the session guard
+- [x] `HttpStorageProvider`: the five methods
+- [x] `server/app.test.ts`: 401 signed out, a cross-origin PUT refused, 400 for a bad body, a bad season key and an id mismatch, and a round trip
+- [x] The HTTP contract run passes
+- [x] `npm test`, `npm run typecheck`
 
 ### 25.4 Backups
 

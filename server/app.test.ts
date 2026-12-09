@@ -7,6 +7,7 @@ import {
   buildAtesArea, buildFolder, buildPhoto, buildRoute, buildTag, buildTrack, buildWaypoint,
 } from '../src/storage/contract'
 import type { StorageProvider } from '../src/storage/interface'
+import { makeNote, makeSeason } from '../src/features/snowpack/snowpackNote.fixture'
 import { SCHEMA_VERSION } from '../src/storage/migrations'
 import type { Photo } from '../src/types'
 import { createApp } from './app'
@@ -297,6 +298,73 @@ describe('folders and map visibility', () => {
   })
 })
 
+describe('snowpack journal', () => {
+  it('round-trips a note through PUT, list and DELETE', async () => {
+    const note = makeNote({ new_snow_cm: 12, problems: [{ type: 'wind_slab', aspects: ['N'], elevations: ['alp'] }] })
+    expect((await put(`/api/snowpack/notes/${note.id}`, note)).status).toBe(204)
+    expect(await (await app.request('/api/snowpack/notes')).json()).toEqual([note])
+    expect((await app.request(`/api/snowpack/notes/${note.id}`, { method: 'DELETE' })).status).toBe(204)
+    expect(await storage.getSnowpackNotes()).toEqual([])
+  })
+
+  it('stores the checked copy of a note', async () => {
+    const note = makeNote({ notes: '  Trimmed.  ', red_flags: ['cracking', 'whumpfing'] })
+    await put(`/api/snowpack/notes/${note.id}`, { ...note, extra: 'dropped' })
+    const [stored] = await storage.getSnowpackNotes()
+    expect(stored.notes).toBe('Trimmed.')
+    expect(stored.red_flags).toEqual(['whumpfing', 'cracking'])
+    expect(stored).not.toHaveProperty('extra')
+  })
+
+  it('refuses a bad note with the reason', async () => {
+    const note = makeNote({ new_snow_cm: -5 })
+    const res = await put(`/api/snowpack/notes/${note.id}`, note)
+    expect(res.status).toBe(400)
+    expect(await errorOf(res)).toBe('new_snow_cm must be between 0 and 300')
+
+    const blank = makeNote({ notes: ' ' })
+    expect((await put(`/api/snowpack/notes/${blank.id}`, blank)).status).toBe(400)
+    expect(await storage.getSnowpackNotes()).toEqual([])
+  })
+
+  it('refuses a note whose id does not match the URL, or a bad id', async () => {
+    const note = makeNote()
+    const res = await put('/api/snowpack/notes/other-id', note)
+    expect(res.status).toBe(400)
+    expect(await errorOf(res)).toBe('body id does not match the URL')
+    expect((await put('/api/snowpack/notes/bad.id', { ...note, id: 'bad.id' })).status).toBe(400)
+  })
+
+  it('round-trips season dates', async () => {
+    const season = makeSeason()
+    expect((await put('/api/snowpack/seasons/2026-27', season)).status).toBe(204)
+    expect(await (await app.request('/api/snowpack/seasons')).json()).toEqual([season])
+  })
+
+  it('refuses a bad season key, a mismatch and bad dates', async () => {
+    const season = makeSeason()
+    expect((await put('/api/snowpack/seasons/2026-28', season)).status).toBe(400)
+    const mismatch = await put('/api/snowpack/seasons/2025-26', season)
+    expect(mismatch.status).toBe(400)
+    expect(await errorOf(mismatch)).toBe('body season does not match the URL')
+    const backwards = await put('/api/snowpack/seasons/2026-27', { ...season, spring_starts: '2026-11-01' })
+    expect(backwards.status).toBe(400)
+    expect(await errorOf(backwards)).toBe('spring must start after winter')
+    expect(await storage.getSnowpackSeasons()).toEqual([])
+  })
+
+  it('refuses a cross-origin note', async () => {
+    const note = makeNote()
+    const res = await app.request(`http://couloir.lan/api/snowpack/notes/${note.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+      body: JSON.stringify(note),
+    })
+    expect(res.status).toBe(403)
+    expect(await storage.getSnowpackNotes()).toEqual([])
+  })
+})
+
 describe('bulk restore and database download', () => {
   // Server commands only (server/cli.ts): the API must never offer them.
   it('has no import or database download route', async () => {
@@ -385,6 +453,8 @@ describe('sign-in and access', () => {
       ['GET', '/api/tags'], ['PUT', '/api/entity-tags/route/r1'],
       ['GET', '/api/folders'], ['PUT', '/api/hidden/route'],
       ['GET', '/api/ates-areas'], ['PUT', '/api/ates-areas/a1'],
+      ['GET', '/api/snowpack/notes'], ['PUT', '/api/snowpack/notes/n1'], ['DELETE', '/api/snowpack/notes/n1'],
+      ['GET', '/api/snowpack/seasons'], ['PUT', '/api/snowpack/seasons/2026-27'],
       ['GET', '/api/nope'],
     ]
     for (const [method, path] of requests) {

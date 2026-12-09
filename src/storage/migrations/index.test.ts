@@ -43,4 +43,12 @@ describe('MIGRATIONS', () => {
     const sql = MIGRATIONS.find((m) => m.version === 6)?.sql ?? ''
     expect(sql).toMatch(/ALTER TABLE routes ADD COLUMN control_indices TEXT\s*;/i)
   })
+
+  it('migration 7 creates the snowpack tables, indexed by user and date', () => {
+    const sql = MIGRATIONS.find((m) => m.version === 7)?.sql ?? ''
+    expect(sql).toMatch(/CREATE TABLE snowpack_notes/i)
+    expect(sql).toMatch(/CREATE TABLE snowpack_seasons/i)
+    expect(sql).toMatch(/ON snowpack_notes\(user_id, date\)/i)
+    expect(sql).toMatch(/PRIMARY KEY \(user_id, season\)/i)
+  })
 })

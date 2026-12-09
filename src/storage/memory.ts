@@ -6,6 +6,8 @@ import type {
   Folder,
   Photo,
   Route,
+  SnowpackNote,
+  SnowpackSeason,
   Tag,
   Track,
   Waypoint,
@@ -39,6 +41,33 @@ function withFiling<T extends { folder_id: string | null; hidden: boolean }>(
   return { ...e, folder_id: folderId, hidden: e.hidden ?? false }
 }
 
+// Phase 25: copies so callers can't change stored notes through shared arrays.
+function copyNote(n: SnowpackNote): SnowpackNote {
+  return {
+    ...n,
+    problems: n.problems.map((p) => ({ ...p, aspects: [...p.aspects], elevations: [...p.elevations] })),
+    red_flags: [...n.red_flags],
+  }
+}
+
+// A season row's primary key, as in SQL: (user_id, season).
+function seasonKey(s: SnowpackSeason): string {
+  return `${s.user_id}|${s.season}`
+}
+
+// Orders by each key in turn with plain string comparison, like SQLite's
+// default BINARY collation.
+function compareByKeys<T>(keys: (item: T) => string[]): (a: T, b: T) => number {
+  return (a, b) => {
+    const ka = keys(a)
+    const kb = keys(b)
+    for (let i = 0; i < ka.length; i += 1) {
+      if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1
+    }
+    return 0
+  }
+}
+
 export class InMemoryStorageProvider implements ImportableStorage {
   private routes = new Map<string, Route>()
   private tracks = new Map<string, Track>()
@@ -49,6 +78,8 @@ export class InMemoryStorageProvider implements ImportableStorage {
   private tags = new Map<string, Tag>()
   private atesAreas = new Map<string, AtesArea>()
   private folders = new Map<string, Folder>()
+  private snowpackNotes = new Map<string, SnowpackNote>()
+  private snowpackSeasons = new Map<string, SnowpackSeason>() // seasonKey()
   private entityTags = new Set<string>() // 'route|abc|tag1' style composite keys
 
   async init(): Promise<void> {
@@ -220,6 +251,26 @@ export class InMemoryStorageProvider implements ImportableStorage {
       for (const e of map.values()) if (e.folder_id === id) e.folder_id = null
     }
     this.folders.delete(id)
+  }
+
+  // --- Snowpack journal ------------------------------------------------------
+  async getSnowpackNotes(): Promise<SnowpackNote[]> {
+    // Same order as SQL `ORDER BY date, created_at, id` (binary collation).
+    return Array.from(this.snowpackNotes.values()).sort(compareByKeys((n) => [n.date, n.created_at, n.id])).map(copyNote)
+  }
+  async saveSnowpackNote(note: SnowpackNote): Promise<void> {
+    this.snowpackNotes.set(note.id, copyNote(note))
+  }
+  async deleteSnowpackNote(id: string): Promise<void> {
+    this.snowpackNotes.delete(id)
+  }
+  async getSnowpackSeasons(): Promise<SnowpackSeason[]> {
+    return Array.from(this.snowpackSeasons.values())
+      .sort(compareByKeys((s) => [s.season, s.user_id]))
+      .map((s) => ({ ...s }))
+  }
+  async saveSnowpackSeason(season: SnowpackSeason): Promise<void> {
+    this.snowpackSeasons.set(seasonKey(season), { ...season })
   }
 
   // --- Map visibility -------------------------------------------------------

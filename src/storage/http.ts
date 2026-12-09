@@ -6,6 +6,8 @@ import type {
   Folder,
   Photo,
   Route,
+  SnowpackNote,
+  SnowpackSeason,
   Tag,
   Track,
   Waypoint,
@@ -263,6 +265,28 @@ export class HttpStorageProvider implements StorageProvider {
 
   async deleteFolder(id: string): Promise<void> {
     await this.send(`/api/folders/${segment(id)}`, { method: 'DELETE' })
+  }
+
+  // --- Snowpack journal ------------------------------------------------------
+
+  getSnowpackNotes(): Promise<SnowpackNote[]> {
+    return this.getJson('/api/snowpack/notes')
+  }
+
+  async saveSnowpackNote(note: SnowpackNote): Promise<void> {
+    await this.send(`/api/snowpack/notes/${segment(note.id)}`, jsonInit('PUT', note))
+  }
+
+  async deleteSnowpackNote(id: string): Promise<void> {
+    await this.send(`/api/snowpack/notes/${segment(id)}`, { method: 'DELETE' })
+  }
+
+  getSnowpackSeasons(): Promise<SnowpackSeason[]> {
+    return this.getJson('/api/snowpack/seasons')
+  }
+
+  async saveSnowpackSeason(season: SnowpackSeason): Promise<void> {
+    await this.send(`/api/snowpack/seasons/${segment(season.season)}`, jsonInit('PUT', season))
   }
 
   // --- Map visibility -------------------------------------------------------

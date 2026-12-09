@@ -5,7 +5,11 @@ import type {
   ExportBundle,
   Folder,
   Photo,
+  RedFlag,
   Route,
+  SnowpackNote,
+  SnowpackProblem,
+  SnowpackSeason,
   Tag,
   Track,
   Waypoint,
@@ -58,6 +62,34 @@ const INSERT_PHOTO_SQL = insertSql('photos', [
   'taken_at',
   'created_at', 'updated_at', ...FILING_COLUMNS,
 ])
+
+// Phase 25. Notes are checked by parseSnowpackNote() before they get here.
+const INSERT_SNOWPACK_NOTE_SQL = insertSql('snowpack_notes', [
+  'id', 'user_id', 'date', 'notes',
+  'new_snow_cm', 'temp_low_c', 'temp_high_c',
+  'wind_speed', 'wind_direction',
+  'problems', 'red_flags',
+  'created_at', 'updated_at',
+])
+const INSERT_SNOWPACK_SEASON_SQL = insertSql('snowpack_seasons', [
+  'season', 'user_id', 'winter_starts', 'spring_starts',
+  'created_at', 'updated_at',
+])
+
+// A JSON list column; anything unreadable reads as an empty list.
+function jsonListFromRow<T>(value: SqlValue | undefined): T[] {
+  if (typeof value !== 'string') return []
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return Array.isArray(parsed) ? (parsed as T[]) : []
+  } catch {
+    return []
+  }
+}
+
+function numberOrNull(value: SqlValue | undefined): number | null {
+  return value === null || value === undefined ? null : Number(value)
+}
 
 // The table behind each entity type. setHidden and deleteFolder pick table
 // names from here, never from caller input.
@@ -439,6 +471,30 @@ export class SqlStorageProvider implements ImportableStorage {
       })
     }
     await this.db.tx(ops)
+  }
+
+  // --- Snowpack journal ------------------------------------------------------
+
+  async getSnowpackNotes(): Promise<SnowpackNote[]> {
+    const rows = await this.db.all(`SELECT * FROM snowpack_notes ORDER BY date, created_at, id`)
+    return rows.map((r) => this.rowToSnowpackNote(r))
+  }
+
+  async saveSnowpackNote(note: SnowpackNote): Promise<void> {
+    await this.db.run(INSERT_SNOWPACK_NOTE_SQL, this.snowpackNoteToRow(note))
+  }
+
+  async deleteSnowpackNote(id: string): Promise<void> {
+    await this.db.run(`DELETE FROM snowpack_notes WHERE id = ?`, [id])
+  }
+
+  async getSnowpackSeasons(): Promise<SnowpackSeason[]> {
+    const rows = await this.db.all(`SELECT * FROM snowpack_seasons ORDER BY season, user_id`)
+    return rows.map((r) => this.rowToSnowpackSeason(r))
+  }
+
+  async saveSnowpackSeason(season: SnowpackSeason): Promise<void> {
+    await this.db.run(INSERT_SNOWPACK_SEASON_SQL, this.snowpackSeasonToRow(season))
   }
 
   // --- ATES areas ----------------------------------------------------------
@@ -836,6 +892,49 @@ export class SqlStorageProvider implements ImportableStorage {
       sort_order: Number(row.sort_order),
       created_at: row.created_at as string,
       updated_at: row.updated_at as string,
+    }
+  }
+
+  private snowpackNoteToRow(n: SnowpackNote): SqlValue[] {
+    return [
+      n.id, n.user_id, n.date, n.notes,
+      n.new_snow_cm, n.temp_low_c, n.temp_high_c,
+      n.wind_speed, n.wind_direction,
+      JSON.stringify(n.problems), JSON.stringify(n.red_flags),
+      n.created_at, n.updated_at,
+    ]
+  }
+
+  private rowToSnowpackNote(row: SqlRow): SnowpackNote {
+    return {
+      id:             row.id as string,
+      user_id:        row.user_id as string,
+      date:           row.date as string,
+      notes:          row.notes as string,
+      new_snow_cm:    numberOrNull(row.new_snow_cm),
+      temp_low_c:     numberOrNull(row.temp_low_c),
+      temp_high_c:    numberOrNull(row.temp_high_c),
+      wind_speed:     (row.wind_speed as SnowpackNote['wind_speed']) ?? null,
+      wind_direction: (row.wind_direction as SnowpackNote['wind_direction']) ?? null,
+      problems:       jsonListFromRow<SnowpackProblem>(row.problems),
+      red_flags:      jsonListFromRow<RedFlag>(row.red_flags),
+      created_at:     row.created_at as string,
+      updated_at:     row.updated_at as string,
+    }
+  }
+
+  private snowpackSeasonToRow(s: SnowpackSeason): SqlValue[] {
+    return [s.season, s.user_id, s.winter_starts, s.spring_starts, s.created_at, s.updated_at]
+  }
+
+  private rowToSnowpackSeason(row: SqlRow): SnowpackSeason {
+    return {
+      season:        row.season as string,
+      user_id:       row.user_id as string,
+      winter_starts: row.winter_starts as string,
+      spring_starts: row.spring_starts as string,
+      created_at:    row.created_at as string,
+      updated_at:    row.updated_at as string,
     }
   }
 
