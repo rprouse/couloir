@@ -5,7 +5,7 @@ import { setMap } from '../../hooks/useMap'
 import { useSettingsStore } from '../../store/settings'
 import { useUiStore } from '../../store/ui'
 import { useWeatherStationsStore } from '../../store/weatherStations'
-import type { WxStationSummary } from '../../features/weatherStations/types'
+import type { WxStation } from '../../features/weatherStations/types'
 import { WeatherStationsLayer } from './WeatherStationsLayer'
 import { ENTITY_LAYER_IDS } from './AtesLayer'
 import {
@@ -21,20 +21,25 @@ vi.mock('./wxStationIcons', async (importOriginal) => ({
   buildWxStationIcon: () => ({ data: { width: 40, height: 40 }, pixelRatio: 2 }),
 }))
 
-const station: WxStationSummary = {
-  id: '901', avcanId: '77', name: 'Test Ridge', lat: 50.5, lng: -116.25, elevationM: 2100,
-  elevationBand: 'TL', type: 'weatherStation', owner: 'Test Owner',
-  latest: { at: 0, tempC: -5.6, snow24Cm: 14, heightCm: 114 },
-}
+// The mock map's view is lng -115.3…-114.8, lat 49.3…49.7: 77 is in it, 78 isn't.
+const inView: WxStation = { id: '77', name: 'Test Ridge', lat: 49.5, lng: -115, elevationM: 2100, source: 'Test Owner' }
+const outOfView: WxStation = { id: '78', name: 'Far Away', lat: 51, lng: -117, elevationM: null, source: null }
 
 describe('WeatherStationsLayer', () => {
   let map: InstanceType<typeof __mocks__.MockMap>
-  let load: ReturnType<typeof vi.fn>
+  let loadStations: ReturnType<typeof vi.fn>
+  let loadLatest: ReturnType<typeof vi.fn>
   beforeEach(() => {
     useUiStore.setState(useUiStore.getInitialState())
     useSettingsStore.setState({ weatherStations: { enabled: true, metric: 'temp' } })
-    load = vi.fn(async () => {})
-    useWeatherStationsStore.setState({ stations: [station], loadedAt: null, load })
+    loadStations = vi.fn(async () => {})
+    loadLatest = vi.fn(async () => {})
+    useWeatherStationsStore.setState({
+      stations: [inView, outOfView],
+      latest: { 77: { at: 0, tempC: -5.6, snow24Cm: 14, heightCm: 114 } },
+      loadStations,
+      loadLatest,
+    })
     map = new __mocks__.MockMap()
     act(() => setMap(map as never))
   })
@@ -67,31 +72,46 @@ describe('WeatherStationsLayer', () => {
     expect(sourceData()[1].data.features[0].properties.image).toBe('wxs:14')
   })
 
-  it('loads the summary while on', () => {
+  it('shows a dash for a station whose readings are not loaded', () => {
     render(<WeatherStationsLayer />)
-    expect(load).toHaveBeenCalledTimes(1)
+    expect(sourceData()[1].data.features[1].properties.image).toBe('wxs:–')
+  })
+
+  it('loads the list, and readings for the stations in view at pill zoom', () => {
+    render(<WeatherStationsLayer />)
+    expect(loadStations).toHaveBeenCalledTimes(1)
+    expect(loadLatest).toHaveBeenCalledWith(['77'])
     expect(layerSpec().layout.visibility).toBe('visible')
+
+    loadLatest.mockClear()
+    map.getZoom.mockReturnValue(8)
+    act(() => map.emit('moveend'))
+    expect(loadLatest).not.toHaveBeenCalled()
+    map.getZoom.mockReturnValue(10)
+    act(() => map.emit('moveend'))
+    expect(loadLatest).toHaveBeenCalledWith(['77'])
   })
 
   it('neither shows nor loads when off', () => {
     useSettingsStore.setState({ weatherStations: { enabled: false, metric: 'temp' } })
     render(<WeatherStationsLayer />)
-    expect(load).not.toHaveBeenCalled()
+    expect(loadStations).not.toHaveBeenCalled()
+    expect(loadLatest).not.toHaveBeenCalled()
     expect(layers().map((l) => l.layout.visibility)).toEqual(['none', 'none'])
   })
 
   it('opens the station panel on click, circle or pill, except while placing', () => {
     render(<WeatherStationsLayer />)
-    act(() => map.emitLayer('click', WX_STATIONS_DOTS_LAYER_ID, { features: [{ properties: { id: '902' } }] }))
-    expect(useUiStore.getState().panel).toEqual({ mode: 'station', stationId: '902' })
-    act(() => map.emitLayer('click', WX_STATIONS_LAYER_ID, { features: [{ properties: { id: '901' } }] }))
-    expect(useUiStore.getState().panel).toEqual({ mode: 'station', stationId: '901' })
+    act(() => map.emitLayer('click', WX_STATIONS_DOTS_LAYER_ID, { features: [{ properties: { id: '78' } }] }))
+    expect(useUiStore.getState().panel).toEqual({ mode: 'station', stationId: '78' })
+    act(() => map.emitLayer('click', WX_STATIONS_LAYER_ID, { features: [{ properties: { id: '77' } }] }))
+    expect(useUiStore.getState().panel).toEqual({ mode: 'station', stationId: '77' })
 
     act(() => {
       useUiStore.getState().closePanel()
       useUiStore.getState().startWaypointPlacement()
     })
-    act(() => map.emitLayer('click', WX_STATIONS_LAYER_ID, { features: [{ properties: { id: '901' } }] }))
+    act(() => map.emitLayer('click', WX_STATIONS_LAYER_ID, { features: [{ properties: { id: '77' } }] }))
     expect(useUiStore.getState().panel).toEqual({ mode: 'idle' })
   })
 

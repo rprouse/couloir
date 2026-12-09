@@ -1,4 +1,4 @@
-import type { StationHour, WxStation } from './types'
+import type { StationHour } from './types'
 
 // Phase 26: formatting for a station's panel.
 
@@ -7,22 +7,6 @@ const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const
 export function compassPoint(degrees: number): string {
   const index = Math.round((((degrees % 360) + 360) % 360) / 45) % 8
   return COMPASS[index]
-}
-
-const BANDS: Record<string, string> = {
-  ALP: 'Alpine',
-  TL: 'Treeline',
-  BTL_HIGH: 'Below treeline (upper)',
-  BTL_LOW: 'Below treeline (lower)',
-}
-
-export function elevationBandLabel(band: string | null): string | null {
-  if (band === null) return null
-  return BANDS[band] ?? band
-}
-
-export function stationTypeLabel(type: WxStation['type']): string {
-  return type === 'snowPillow' ? 'Snow pillow' : 'Weather station'
 }
 
 export interface HourColumn {

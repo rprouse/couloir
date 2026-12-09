@@ -54,6 +54,10 @@ export class MockMap {
   hasImage = vi.fn(() => false)
   addImage = vi.fn()
   getZoom = vi.fn(() => 11)
+  // A view around getCenter(), about 0.4° across.
+  getBounds = vi.fn(() => ({
+    getWest: () => -115.3, getEast: () => -114.8, getSouth: () => 49.3, getNorth: () => 49.7,
+  }))
   easeTo = vi.fn()
   removeImage = vi.fn()
   queryTerrainElevation = vi.fn((): number | null => null)

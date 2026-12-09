@@ -4,7 +4,7 @@ A personal backcountry ski route library. Couloir is a map-first web app for bui
 
 The intended workflow: scout terrain from across the valley, pin those photos to the map with the direction you were looking, draw on GPX routes and recorded tracks, and mark the entry gates, cliff bands and rollovers that matter.
 
-Couloir is **self-hosted**. A small server, one Docker container on a home server such as Unraid, keeps everything in SQLite plus photo files, and serves the app. Sign in from any computer or phone, on your network, your tailnet or (behind HTTPS) the internet, and you see the same library. Accounts are made on the server; there's no public sign-up. Nothing leaves your server except requests your browser makes for map tiles (Maptiler) and forecasts (Open-Meteo and Avalanche Canada), and the server's own fetches of Avalanche Canada's public weather station data.
+Couloir is **self-hosted**. A small server, one Docker container on a home server such as Unraid, keeps everything in SQLite plus photo files, and serves the app. Sign in from any computer or phone, on your network, your tailnet or (behind HTTPS) the internet, and you see the same library. Accounts are made on the server; there's no public sign-up. Nothing leaves your server except requests your browser makes for map tiles (Maptiler) and forecasts and weather stations (Open-Meteo and Avalanche Canada).
 
 ## Features
 
@@ -169,7 +169,7 @@ src/
 - [`TASKS.md`](TASKS.md): the task list by phase and the post-MVP backlog
 - [`docs/superpowers/plans/`](docs/superpowers/plans/): the step-by-step implementation plan for each phase
 - [`AGENTS.md`](AGENTS.md): conventions for AI coding agents working in this repo
-- [Avalanche Canada API docs](https://avalanche.ca/api-docs): the forecast and weather endpoints Couloir's conditions and weather stations use
+- [Avalanche Canada API docs](https://avalanche.ca/api-docs): the forecast and weather station endpoints Couloir uses
 
 ## Development notes
 

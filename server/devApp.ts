@@ -4,7 +4,6 @@ import { SqlStorageProvider } from '../src/storage/sqlProvider'
 import { createApp, type AppEnv } from './app'
 import { createAuth, describeAccess, loadSecret, settingsFromEnv, type AccessSettings, type CouloirAuth } from './auth'
 import { NodeSqlBackend } from './nodeBackend'
-import { createWeatherStations, type WeatherStationSource } from './weatherStations'
 
 // Dev-server entry, loaded by devPlugin through ssrLoadModule. Editing server
 // code re-evaluates this module, so the open databases live on globalThis:
@@ -18,7 +17,6 @@ interface DevDatabase {
   auth: CouloirAuth
   access: AccessSettings
   dataDir: string
-  weather: WeatherStationSource
 }
 
 const globalStore = globalThis as typeof globalThis & {
@@ -40,18 +38,17 @@ function devDatabase(): Promise<DevDatabase> {
     })
     await auth.migrate()
     process.stdout.write(`couloir dev ${describeAccess(access)}\n`)
-    return { backend, storage, auth, access, dataDir, weather: createWeatherStations({ dataDir }) }
+    return { backend, storage, auth, access, dataDir }
   })()
   return globalStore.__couloirDevDatabase
 }
 
 export async function createDevApp(): Promise<Hono<AppEnv>> {
-  const { storage, auth, access, weather } = await devDatabase()
+  const { storage, auth, access } = await devDatabase()
   return createApp({
     storage,
     config: { maptilerKey: process.env.MAPTILER_KEY || null },
     auth: auth.appAuth,
     access,
-    weather,
   })
 }

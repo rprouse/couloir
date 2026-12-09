@@ -1,21 +1,16 @@
-// Phase 26: Avalanche Canada's weather observation stations. Public data,
-// fetched (and on the server, cached) but never stored in the library.
-
-export type WxStationType = 'weatherStation' | 'snowPillow'
+// Phase 26: Avalanche Canada's weather observation stations, from
+// weather.prod.avalanche.ca. Public data, fetched from the browser and cached
+// there, never stored in the library.
 
 export interface WxStation {
-  /** Avalanche Canada's network id (`/api/wx-stations` `id`). */
+  /** weather.prod's `stationId`, also the id of the station's page on avalanche.ca. */
   id: string
-  /** The id avalanche.ca's station page and weather.prod use, when the station has one. */
-  avcanId: string | null
   name: string
   lat: number
   lng: number
   elevationM: number | null
-  /** 'ALP', 'TL', 'BTL_HIGH', 'BTL_LOW' as Avalanche Canada sends it, or null. */
-  elevationBand: string | null
-  type: WxStationType | null
-  owner: string | null
+  /** Who runs the station (`source`), e.g. 'Parks Canada'. */
+  source: string | null
 }
 
 /** The latest readings worked out from a station's recent hours. */
@@ -25,18 +20,6 @@ export interface WxLatest {
   tempC: number | null
   snow24Cm: number | null
   heightCm: number | null
-}
-
-export interface WxStationSummary extends WxStation {
-  /** Null when the station sent no rows recently enough to trust. */
-  latest: WxLatest | null
-}
-
-/** GET /api/weather-stations */
-export interface WeatherStationsResponse {
-  /** When the server last fetched the measurements, epoch ms, or null if never. */
-  measuredAt: number | null
-  stations: WxStationSummary[]
 }
 
 /** One hour at a station. Every reading is optional: stations report different things. */

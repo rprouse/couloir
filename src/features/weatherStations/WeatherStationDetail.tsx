@@ -7,16 +7,8 @@ import { findStation, useWeatherStationsStore } from '../../store/weatherStation
 import { formatElevationM } from '../../utils/format'
 import { formatLatLng } from '../../utils/coords'
 import { avalancheCaStationUrl, summariseHours } from './parse'
-import { fetchStationHours, type StationHours } from './stationHours'
-import {
-  ageText,
-  cellText,
-  columnsWithData,
-  compassPoint,
-  elevationBandLabel,
-  newestValue,
-  stationTypeLabel,
-} from './stationView'
+import { fetchStationHours } from './weatherProd'
+import { ageText, cellText, columnsWithData, compassPoint, newestValue } from './stationView'
 import type { StationHour } from './types'
 
 // Phase 26: what Avalanche Canada's station page shows, for one station:
@@ -58,24 +50,22 @@ function round(value: number | null, digits = 0): string | null {
 type Load =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; data: StationHours }
+  | { status: 'ready'; hours: StationHour[] }
 
 export function WeatherStationDetail({ stationId }: { stationId: string }): JSX.Element {
   const station = useWeatherStationsStore((s) => findStation(s.stations, stationId))
+  const mapLatest = useWeatherStationsStore((s) => s.latest[stationId])
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [chart, setChart] = useState<ChartId>('snow')
 
-  // The station object is replaced on every summary refresh, so the effect
-  // keys on what identifies it rather than the object.
   const known = station !== undefined
-  const avcanId = station?.avcanId ?? null
   useEffect(() => {
     if (!known) return
     let cancelled = false
     setLoad({ status: 'loading' })
-    fetchStationHours({ id: stationId, avcanId })
-      .then((data) => {
-        if (!cancelled) setLoad({ status: 'ready', data })
+    fetchStationHours(stationId, 'week')
+      .then((hours) => {
+        if (!cancelled) setLoad({ status: 'ready', hours })
       })
       .catch((err: unknown) => {
         if (!cancelled) setLoad({ status: 'error', message: err instanceof Error ? err.message : String(err) })
@@ -83,7 +73,7 @@ export function WeatherStationDetail({ stationId }: { stationId: string }): JSX.
     return () => {
       cancelled = true
     }
-  }, [stationId, avcanId, known])
+  }, [stationId, known])
 
   if (!station) {
     return (
@@ -94,11 +84,10 @@ export function WeatherStationDetail({ stationId }: { stationId: string }): JSX.
     )
   }
 
-  const pageUrl = avalancheCaStationUrl(station.avcanId)
+  const pageUrl = avalancheCaStationUrl(station.id)
   const details = [
     station.elevationM !== null ? formatElevationM(station.elevationM) : null,
-    elevationBandLabel(station.elevationBand),
-    stationTypeLabel(station.type),
+    station.source,
   ].filter(Boolean).join(' · ')
 
   return (
@@ -106,10 +95,7 @@ export function WeatherStationDetail({ stationId }: { stationId: string }): JSX.
       <div>
         <h2 className={styles.title}>{station.name}</h2>
         <p className={styles.dim}>{details}</p>
-        <p className={styles.dim}>
-          {formatLatLng(station.lat, station.lng)}
-          {station.owner ? ` · ${station.owner}` : ''}
-        </p>
+        <p className={styles.dim}>{formatLatLng(station.lat, station.lng)}</p>
       </div>
 
       {load.status === 'loading' && <p className={styles.dim}>Loading measurements…</p>}
@@ -118,8 +104,8 @@ export function WeatherStationDetail({ stationId }: { stationId: string }): JSX.
       )}
       {load.status === 'ready' && (
         <StationReadings
-          hours={load.data.hours}
-          fallbackSnow24={station.latest?.snow24Cm ?? null}
+          hours={load.hours}
+          fallbackSnow24={mapLatest?.snow24Cm ?? null}
           chart={chart}
           onChart={setChart}
         />
@@ -130,7 +116,7 @@ export function WeatherStationDetail({ stationId }: { stationId: string }): JSX.
         <a href="https://avalanche.ca/weather" target="_blank" rel="noopener noreferrer">
           Avalanche Canada
         </a>
-        {station.owner ? ` · ${station.owner}` : ''}. Avalanche Canada makes no guarantee regarding the
+        {station.source ? ` · ${station.source}` : ''}. Avalanche Canada makes no guarantee regarding the
         completeness or accuracy of this data.
         {pageUrl && (
           <>

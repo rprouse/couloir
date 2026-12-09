@@ -2,8 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { WeatherStationDetail } from './WeatherStationDetail'
 import { useWeatherStationsStore } from '../../store/weatherStations'
-import { resetStationHoursCache } from './stationHours'
-import type { WxStationSummary } from './types'
+import { resetStationHoursCache } from './weatherProd'
+import type { WxStation } from './types'
 
 // recharts' ResponsiveContainer uses ResizeObserver which jsdom doesn't provide.
 window.ResizeObserver = class ResizeObserver {
@@ -12,11 +12,7 @@ window.ResizeObserver = class ResizeObserver {
   disconnect() { /* no-op */ }
 }
 
-const station: WxStationSummary = {
-  id: '901', avcanId: '77', name: 'Test Ridge', lat: 50.5, lng: -116.25, elevationM: 2100,
-  elevationBand: 'TL', type: 'weatherStation', owner: 'Test Owner',
-  latest: { at: 0, tempC: -5.6, snow24Cm: 14, heightCm: 114 },
-}
+const station: WxStation = { id: '77', name: 'Test Ridge', lat: 50.5, lng: -116.25, elevationM: 2100, source: 'Test Owner' }
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status })
@@ -50,10 +46,10 @@ describe('WeatherStationDetail', () => {
   it("shows the station, its latest readings, a chart choice and the hourly table", async () => {
     const fetchMock = vi.fn(async (_url: string) => json(measurements()))
     vi.stubGlobal('fetch', fetchMock)
-    render(<WeatherStationDetail stationId="901" />)
+    render(<WeatherStationDetail stationId="77" />)
 
     expect(screen.getByRole('heading', { name: 'Test Ridge' })).toBeInTheDocument()
-    expect(screen.getByText('2100 m · Treeline · Weather station', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('2100 m · Test Owner', { exact: false })).toBeInTheDocument()
     expect(screen.getByText('Loading measurements…')).toBeInTheDocument()
 
     expect(await screen.findByText('-5.6 °C (-6.0 to -3.5)')).toBeInTheDocument()
@@ -77,13 +73,13 @@ describe('WeatherStationDetail', () => {
 
   it('says when the measurements are unavailable', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({}, 502)))
-    render(<WeatherStationDetail stationId="901" />)
-    expect(await screen.findByText('Measurements unavailable: the server answered 502')).toBeInTheDocument()
+    render(<WeatherStationDetail stationId="77" />)
+    expect(await screen.findByText('Measurements unavailable: Avalanche Canada returned 502')).toBeInTheDocument()
   })
 
   it('handles a station that is not loaded', () => {
     useWeatherStationsStore.setState({ stations: [] })
-    render(<WeatherStationDetail stationId="901" />)
+    render(<WeatherStationDetail stationId="77" />)
     expect(screen.getByText(/isn't loaded/)).toBeInTheDocument()
   })
 })

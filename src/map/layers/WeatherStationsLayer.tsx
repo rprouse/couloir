@@ -4,7 +4,7 @@ import type { GeoJSONSource } from 'maplibre-gl'
 import { useMap } from '../../hooks/useMap'
 import { useSettingsStore } from '../../store/settings'
 import { useUiStore } from '../../store/ui'
-import { WEATHER_STATIONS_REFRESH_MS, useWeatherStationsStore } from '../../store/weatherStations'
+import { useWeatherStationsStore } from '../../store/weatherStations'
 import { addMissingImageHandler } from '../missingImages'
 import {
   WX_STATIONS_ATTRIBUTION,
@@ -16,34 +16,49 @@ import {
   WX_STATIONS_SOURCE_ID,
 } from './layerStyles'
 import { buildWxStationIcon, parseWxStationImageId, WX_STATION_FILL, WX_STATION_INK } from './wxStationIcons'
-import { buildWxStationsGeoJson } from './wxStationsLayerData'
+import { buildWxStationsGeoJson, stationsInView } from './wxStationsLayerData'
 
-// How often the summary's age is checked while stations are on.
+// How often readings in view are checked for age (each is refetched after 30 minutes).
 const TICK_MS = 60 * 1000
+// Readings are fetched for at most this many stations in view, nearest the centre first.
+const MAX_IN_VIEW = 60
 
 // Phase 26: Avalanche Canada's weather stations, drawn as avalanche.ca does:
 // nothing zoomed right out, small circles from zoom 6, and from zoom 9 pills
-// labelled with the last 24 h of snow or the air temperature (Settings). Loads the
-// summary while switched on and refreshes it every 15 minutes; a click opens
-// the station's panel.
+// labelled with the last 24 h of snow or the air temperature (Settings).
+// The station list loads once the layer is on; readings are fetched only for
+// the stations in view at pill zoom, one request each. A click opens the
+// station's panel.
 export function WeatherStationsLayer(): null {
   const map = useMap()
   const enabled = useSettingsStore((s) => s.weatherStations.enabled)
   const metric = useSettingsStore((s) => s.weatherStations.metric)
   const stations = useWeatherStationsStore((s) => s.stations)
-  const data = useMemo(() => buildWxStationsGeoJson(stations, metric), [stations, metric])
+  const latest = useWeatherStationsStore((s) => s.latest)
+  const data = useMemo(() => buildWxStationsGeoJson(stations, latest, metric), [stations, latest, metric])
 
-  // Keep the summary fresh while the layer is on. Off means no fetching.
+  // Off means no fetching at all.
   useEffect(() => {
-    if (!enabled) return
+    if (enabled) void useWeatherStationsStore.getState().loadStations()
+  }, [enabled])
+
+  // Readings for the stations in view, once zoomed in far enough to show them.
+  useEffect(() => {
+    if (!map || !enabled || stations.length === 0) return
     const refresh = () => {
-      const { loadedAt, load } = useWeatherStationsStore.getState()
-      if (loadedAt === null || Date.now() - loadedAt >= WEATHER_STATIONS_REFRESH_MS) void load()
+      if (map.getZoom() < WX_STATIONS_LABELS_MINZOOM) return
+      const b = map.getBounds()
+      const view = { west: b.getWest(), east: b.getEast(), south: b.getSouth(), north: b.getNorth() }
+      void useWeatherStationsStore.getState().loadLatest(stationsInView(stations, view, MAX_IN_VIEW))
     }
     refresh()
+    map.on('moveend', refresh)
     const timer = setInterval(refresh, TICK_MS)
-    return () => clearInterval(timer)
-  }, [enabled])
+    return () => {
+      map.off('moveend', refresh)
+      clearInterval(timer)
+    }
+  }, [map, enabled, stations])
 
   useEffect(() => {
     if (!map) return
@@ -60,7 +75,11 @@ export function WeatherStationsLayer(): null {
       const settings = useSettingsStore.getState().weatherStations
       map.addSource(WX_STATIONS_SOURCE_ID, {
         type: 'geojson',
-        data: buildWxStationsGeoJson(useWeatherStationsStore.getState().stations, settings.metric) as never,
+        data: buildWxStationsGeoJson(
+          useWeatherStationsStore.getState().stations,
+          useWeatherStationsStore.getState().latest,
+          settings.metric,
+        ) as never,
         attribution: WX_STATIONS_ATTRIBUTION,
       })
       const visibility = settings.enabled ? 'visible' : 'none'

@@ -1,64 +1,81 @@
 import { create } from 'zustand'
-import type { WeatherStationsResponse, WxStationSummary } from '../features/weatherStations/types'
+import { summariseHours } from '../features/weatherStations/parse'
+import { fetchStationHours, fetchStations, STATION_HOURS_TTL_MS } from '../features/weatherStations/weatherProd'
+import type { WxLatest, WxStation } from '../features/weatherStations/types'
 import { debug } from '../utils/debug'
 
-// Phase 26: Avalanche Canada's weather stations with their latest readings,
-// from the server's summary (GET /api/weather-stations). Public data, held in
-// memory only: not part of the library, so not in loadLibrary/resetLibrary.
+// Phase 26: Avalanche Canada's weather stations and the latest readings of the
+// ones that have been in view, from weather.prod.avalanche.ca. Public data,
+// held in memory (the list also in localStorage): not part of the library, so
+// not in loadLibrary/resetLibrary.
 
 export type WeatherStationsStatus = 'idle' | 'loading' | 'ready' | 'error'
 
-/** How long a loaded summary is used before WeatherStationsSync asks again. */
-export const WEATHER_STATIONS_REFRESH_MS = 15 * 60 * 1000
+/** Station readings fetched at once; the rest wait their turn. */
+const LATEST_CONCURRENCY = 6
 
 interface WeatherStationsState {
-  stations: WxStationSummary[]
-  /** When the server last fetched measurements (epoch ms), or null. */
-  measuredAt: number | null
-  /** When this browser last loaded the summary (epoch ms), or null. */
-  loadedAt: number | null
+  stations: WxStation[]
   status: WeatherStationsStatus
   error: string | null
-  /** Loads the summary; a call while one is in flight shares it. */
-  load: (fetchFn?: typeof fetch) => Promise<void>
+  /** Station id → its latest readings (null: it sent none). Only stations that have been in view. */
+  latest: Record<string, WxLatest | null>
+  /** Station id → when its readings were last fetched or failed (epoch ms). */
+  latestAt: Record<string, number>
+  /** Loads the station list once; a call while it's loading or loaded does nothing. */
+  loadStations: (fetchFn?: typeof fetch) => Promise<void>
+  /** Fetches the latest readings of these stations, skipping ones fetched in the last 30 minutes. */
+  loadLatest: (ids: string[], fetchFn?: typeof fetch, now?: number) => Promise<void>
 }
 
-let inFlight: Promise<void> | null = null
+let stationsLoad: Promise<void> | null = null
+const latestInFlight = new Set<string>()
 
-function isResponse(body: unknown): body is WeatherStationsResponse {
-  if (typeof body !== 'object' || body === null) return false
-  const { stations, measuredAt } = body as Record<string, unknown>
-  return Array.isArray(stations) && (measuredAt === null || typeof measuredAt === 'number')
-}
-
-export const useWeatherStationsStore = create<WeatherStationsState>((set) => ({
+export const useWeatherStationsStore = create<WeatherStationsState>((set, get) => ({
   stations: [],
-  measuredAt: null,
-  loadedAt: null,
   status: 'idle',
   error: null,
-  load: (fetchFn = (input, init) => fetch(input, init)) => {
-    inFlight ??= (async () => {
+  latest: {},
+  latestAt: {},
+  loadStations: (fetchFn) => {
+    if (get().status === 'ready') return Promise.resolve()
+    stationsLoad ??= (async () => {
       set({ status: 'loading', error: null })
       try {
-        const res = await fetchFn('/api/weather-stations')
-        if (!res.ok) throw new Error(`the server answered ${res.status}`)
-        const body: unknown = await res.json()
-        if (!isResponse(body)) throw new Error('the server sent something unexpected')
-        set({ stations: body.stations, measuredAt: body.measuredAt, loadedAt: Date.now(), status: 'ready' })
+        set({ stations: await fetchStations(fetchFn), status: 'ready' })
       } catch (err) {
         debug('could not load weather stations', err)
-        // Keep any stations already on the map; the next tick tries again.
-        set({ status: 'error', error: err instanceof Error ? err.message : String(err), loadedAt: Date.now() })
+        set({ status: 'error', error: err instanceof Error ? err.message : String(err) })
       } finally {
-        inFlight = null
+        stationsLoad = null
       }
     })()
-    return inFlight
+    return stationsLoad
+  },
+  loadLatest: async (ids, fetchFn, now = Date.now()) => {
+    const { latestAt } = get()
+    const queue = ids.filter((id) => {
+      const at = latestAt[id]
+      return !latestInFlight.has(id) && (at === undefined || now - at >= STATION_HOURS_TTL_MS)
+    })
+    for (const id of queue) latestInFlight.add(id)
+    const worker = async () => {
+      for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+        let latest: WxLatest | null = null
+        try {
+          latest = summariseHours(await fetchStationHours(id, 'day', fetchFn, now), now)
+        } catch (err) {
+          debug('could not load weather station readings', id, err)
+        }
+        latestInFlight.delete(id)
+        set((s) => ({ latest: { ...s.latest, [id]: latest }, latestAt: { ...s.latestAt, [id]: now } }))
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(LATEST_CONCURRENCY, queue.length) }, worker))
   },
 }))
 
 /** The station with this id, if loaded. */
-export function findStation(stations: WxStationSummary[], id: string): WxStationSummary | undefined {
+export function findStation(stations: WxStation[], id: string): WxStation | undefined {
   return stations.find((s) => s.id === id)
 }
