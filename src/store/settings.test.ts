@@ -122,6 +122,6 @@ describe('settings store — weather stations', () => {
     localStorage.setItem('couloir_weather_stations', JSON.stringify({ enabled: 'yes', metric: 'wind' }))
     vi.resetModules()
     fresh = await import('./settings')
-    expect(fresh.useSettingsStore.getState().weatherStations).toEqual({ enabled: true, metric: 'temp' })
+    expect(fresh.useSettingsStore.getState().weatherStations).toEqual({ enabled: true, metric: 'snow24' })
   })
 })

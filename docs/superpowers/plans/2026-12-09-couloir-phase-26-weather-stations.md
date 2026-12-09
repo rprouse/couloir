@@ -1,6 +1,6 @@
 # Phase 26 — Weather Stations
 
-**Goal:** Show Avalanche Canada's weather observation stations on the map once you're zoomed in past a whole region. Each station is a small grey circle with a black border and a black number: the current air temperature or the last 24 hours of snowfall, whichever Settings asks for. Clicking a station opens a panel with what Avalanche Canada's station page shows (e.g. https://avalanche.ca/weather/stations/130): the station's details, the latest readings, charts and an hourly table.
+**Goal:** Show Avalanche Canada's weather observation stations on the map as avalanche.ca does: nothing when zoomed right out, small grey circles over a wider area, and grey pills with a black number when zoomed in: the last 24 hours of snowfall (the default) or the current air temperature, whichever Settings asks for. Clicking a station opens a panel with what Avalanche Canada's station page shows (e.g. https://avalanche.ca/weather/stations/130): the station's details, the latest readings, charts and an hourly table.
 
 API docs: https://avalanche.ca/api-docs (linked from AGENTS.md and README.md).
 
@@ -25,8 +25,8 @@ The station page's id (130) is `avcanStationId`, not `id` (Morrissey High is `id
    - `snow24Cm` is `max(0, latest snowHeight − snowHeight 24 h earlier)`, taking the row nearest 24 h before the latest (within ±2 h), if the latest is no more than 3 h old. Settlement means this undercounts in a long storm; that's the usual HN24-from-HS caveat, and the panel says "from snow height".
    - Stations with no rows at all are left off the map (dead stations). A station that reports but lacks the chosen value shows "–".
    - Labels are whole numbers (`-5`, `12`).
-4. **Map layer.** It draws only from zoom 8 up (`minzoom`), so a whole-region view stays clean. Markers are canvas images drawn on demand through `addMissingImageHandler()`, id `wxs:<label>`: a grey (`#c8c8c8`) disc, a black border and the number in black. This follows the waypoint icons and doesn't depend on the basemap's glyphs, since no Couloir layer draws text. The source carries the Avalanche Canada credit. The layer joins the entity layers, so `MapClickPopup` stands aside when a station is clicked.
-5. **Settings** (`useSettingsStore`, localStorage `couloir_weather_stations`): `weatherStations: { enabled: boolean, metric: 'temp' | 'snow24' }`. The default is enabled, showing temperature. The settings panel gets a **Weather stations** section: a "Show on the map" checkbox and a Temperature / 24 h snow choice. Off means no fetch at all.
+4. **Map layer** (revised after the first review, to match avalanche.ca). There are three zoom bands from one source. Below zoom 6, nothing shows. From zoom 6 to 9, a circle layer draws small grey circles with a black border. From zoom 9, a symbol layer draws pills: canvas images drawn on demand through `addMissingImageHandler()`, id `wxs:<label>`, a grey round-ended rectangle (never narrower than 28 px, so even `0` is a pill) with a black border and the number in black. This follows the waypoint icons and doesn't depend on the basemap's glyphs. The source carries the Avalanche Canada credit. Both layers join the entity layers, so `MapClickPopup` stands aside when a station is clicked, and either opens the station.
+5. **Settings** (`useSettingsStore`, localStorage `couloir_weather_stations`): `weatherStations: { enabled: boolean, metric: 'temp' | 'snow24' }`. The default is enabled, showing 24 h snow (changed from temperature after the first review). The settings panel gets a **Weather stations** section: a "Show on the map" checkbox and a 24 h snow / Temperature choice. Off means no fetch at all.
 6. **Freshness in the browser.** While enabled, the list loads on sign-in or when switched on, then every 15 min. It's cheap: the server answers from its cache.
 7. **The panel.**
    - `PanelState` gains `{ mode: 'station'; stationId: string }`, so a station and an entity never fight over the right-hand panel, and opening one closes the other.
@@ -74,7 +74,7 @@ The station page's id (130) is `avcanStationId`, not `id` (Morrissey High is `id
 - [x] AGENTS.md (convention bullet + API docs link), README.md (API docs link), ARCHITECTURE.md (server proxy, cache), SPEC.md, DATA-MODEL.md (types, settings key), TASKS.md.
 
 ### 26.7 Browser QA (user)
-- [ ] The stations appear at zoom 8+ and not when zoomed out; the numbers are right against avalanche.ca.
+- [ ] Nothing below zoom 6, circles from 6, pills from 9; the numbers are right against avalanche.ca.
 - [ ] Switching between temperature and 24 h snow in Settings, and the off switch.
 - [ ] The panel for an Avalanche Canada station (e.g. Morrissey High) and for a non-AC station.
 - [ ] Mobile layout of the panel.

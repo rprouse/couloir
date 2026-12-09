@@ -559,10 +559,10 @@ export interface StationHour {
   windKmh, windDirDeg, gustKmh, humidityPct, sweMm: number | null
 }
 
-export type StationMetric = 'temp' | 'snow24'   // the map label; localStorage couloir_weather_stations
+export type StationMetric = 'temp' | 'snow24'   // the map label (default snow24); localStorage couloir_weather_stations
 ```
 
-Constants: `WX_STATIONS_MINZOOM = 8` (`layerStyles.ts`); `LATEST_MAX_AGE_MS` = 3 h (`parse.ts`); server caches `STATIONS_TTL_MS` = 30 days, `MEASUREMENTS_TTL_MS` = 1 h, `MEASUREMENTS_STALE_MS` = 6 h (`server/weatherStations.ts`); `STATION_HOURS_TTL_MS` = 30 min (`stationHours.ts`); `WEATHER_STATIONS_REFRESH_MS` = 15 min (`store/weatherStations.ts`).
+Constants: `WX_STATIONS_DOTS_MINZOOM = 6`, `WX_STATIONS_LABELS_MINZOOM = 9` (`layerStyles.ts`); `LATEST_MAX_AGE_MS` = 3 h (`parse.ts`); server caches `STATIONS_TTL_MS` = 30 days, `MEASUREMENTS_TTL_MS` = 1 h, `MEASUREMENTS_STALE_MS` = 6 h (`server/weatherStations.ts`); `STATION_HOURS_TTL_MS` = 30 min (`stationHours.ts`); `WEATHER_STATIONS_REFRESH_MS` = 15 min (`store/weatherStations.ts`).
 
 ---
 

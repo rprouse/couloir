@@ -177,23 +177,23 @@ export function SettingsPanel() {
             <input
               type="radio"
               name="weather-station-metric"
-              checked={weatherStations.metric === 'temp'}
-              onChange={() => setWeatherStations({ metric: 'temp' })}
-            />
-            <span>Air temperature (°C)</span>
-          </label>
-          <label className={styles.checkbox}>
-            <input
-              type="radio"
-              name="weather-station-metric"
               checked={weatherStations.metric === 'snow24'}
               onChange={() => setWeatherStations({ metric: 'snow24' })}
             />
             <span>Snowfall in the last 24 hours (cm)</span>
           </label>
+          <label className={styles.checkbox}>
+            <input
+              type="radio"
+              name="weather-station-metric"
+              checked={weatherStations.metric === 'temp'}
+              onChange={() => setWeatherStations({ metric: 'temp' })}
+            />
+            <span>Air temperature (°C)</span>
+          </label>
         </fieldset>
         <span className={styles.subtle}>
-          Avalanche Canada&apos;s observation stations, shown once you zoom in past a whole region.
+          Avalanche Canada&apos;s observation stations: circles over a wide area, labelled once you zoom in.
         </span>
       </section>
 

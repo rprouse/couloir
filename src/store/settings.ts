@@ -13,7 +13,7 @@ export interface WeatherStationSettings {
   metric: StationMetric
 }
 
-export const DEFAULT_WEATHER_STATION_SETTINGS: WeatherStationSettings = { enabled: true, metric: 'temp' }
+export const DEFAULT_WEATHER_STATION_SETTINGS: WeatherStationSettings = { enabled: true, metric: 'snow24' }
 
 export type MaptilerKeySource = 'local' | 'server'
 
