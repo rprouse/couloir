@@ -309,12 +309,23 @@ Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's 
 
 ### 25.7 Season view: frame, summary and notes list
 
-- [ ] `SeasonView` overlay: header with season navigation, Add note, Season dates…, ✕. ESC closes it (unless a dialog is open).
-- [ ] Summary tiles from `seasonStats`
-- [ ] Notes list grouped by phase, expanding rows, Edit and Delete, scrolled to the latest note on open, empty state
-- [ ] `SeasonDatesDialog`: two dates, range and order checks, Reset to defaults
-- [ ] Tests: grouping by phase with default and changed dates, moving between seasons, empty season, expand, edit opens the dialog, changing the season dates regroups the list
-- [ ] `npm test`
+- [x] `SeasonView` overlay: header with season navigation, Add note, Season dates…, ✕. ESC closes it (unless a dialog is open).
+- [x] Summary tiles from `seasonStats`
+- [x] Notes list grouped by phase, expanding rows, Edit and Delete, scrolled to the latest note on open, empty state
+- [x] `SeasonDatesDialog`: two dates, range and order checks, Reset to defaults
+- [x] Tests: grouping by phase with default and changed dates, moving between seasons, empty season, expand, edit opens the dialog, changing the season dates regroups the list
+- [x] `npm test`
+
+**As built (2026-12-08):**
+- `SeasonView` is mounted in `App.tsx` (z-index 110) just before `SnowpackNoteDialog`, and renders nothing until `viewOpen`. It's a `role="dialog"` named "Snowpack journal 2026–27". Focus starts on its ✕.
+- **Season navigation:** ‹ goes to older seasons and › to newer ones, among the seasons with notes plus the current one. The season shown is always included, so a past season stays reachable after its last note is deleted.
+- **Add note in a past season** starts the dialog on that season's last note day (or the start of winter, if it has none), so the new note lands in the season being viewed. In the current season it starts on today.
+- **Phases:** each heading shows its date range, note count and new-snow total. A phase without notes says "No notes." rather than disappearing, so all three are always visible.
+- **Rows:** a collapsed row shows the weekday and date, the chips (new snow in blue, red flags in amber, temperature and wind dimmed), and the start of the notes text. Expanded, it shows the full notes (line breaks kept), an `AspectRose` per problem with `problemText` under it, and Edit and Delete (inline "Delete this note?" confirm).
+- **Season dates dialog:** shares the note dialog's CSS. **Reset to defaults** fills in the default dates without saving. Errors use the check's wording ("Spring must start after winter").
+- **ESC:** each dialog (note, season dates) captures ESC on `document` and stops it there. The view's own listener is registered first, so it skips ESC while either dialog is open.
+- New helpers in `season.ts`: `phaseRanges(season, phases)` and `formatDay(date, { weekday?, year? })` (viewer's locale).
+- The chart (25.8) goes between the tiles and the first phase.
 
 ### 25.8 Season view: chart and problem ribbon
 

@@ -123,6 +123,30 @@ export function seasonsWithNotes(notes: readonly SnowpackNote[], today: string =
   return [...seasons].sort().reverse()
 }
 
+/** Each phase's first and last day in a season. */
+export function phaseRanges(
+  season: string,
+  phases: SeasonPhaseDates,
+): Record<SeasonPhase, { start: string; end: string }> {
+  const { start, end } = seasonRange(season)
+  return {
+    fall: { start, end: addDays(phases.winter_starts, -1) },
+    winter: { start: phases.winter_starts, end: addDays(phases.spring_starts, -1) },
+    spring: { start: phases.spring_starts, end },
+  }
+}
+
+/** A date for display in the viewer's locale, e.g. 'Sat, Dec 14' or 'Dec 14'. */
+export function formatDay(date: string, options: { weekday?: boolean; year?: boolean } = {}): string {
+  const d = new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)))
+  return d.toLocaleDateString(undefined, {
+    weekday: options.weekday ? 'short' : undefined,
+    month: 'short',
+    day: 'numeric',
+    year: options.year ? 'numeric' : undefined,
+  })
+}
+
 /** '2026-27' → '2026–27', for display. */
 export function seasonLabel(season: string): string {
   return season.replace('-', '–')

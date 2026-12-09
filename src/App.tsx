@@ -16,6 +16,7 @@ import { DetailPanel } from './panels/DetailPanel/DetailPanel'
 import { PlacementBanner } from './panels/PlacementBanner/PlacementBanner'
 import { AboutDialog } from './panels/About/AboutDialog'
 import { SnowpackNoteDialog } from './features/snowpack/SnowpackNoteDialog'
+import { SeasonView } from './features/snowpack/SeasonView'
 import { MOBILE_QUERY, useMediaQuery } from './hooks/useMediaQuery'
 import { useUiStore } from './store/ui'
 import { useMunterStore } from './store/munter'
@@ -104,6 +105,7 @@ export default function App() {
       </div>
       <DuplicatePrompt onReady={setPromptHandle} />
       <AboutDialog />
+      <SeasonView />
       <SnowpackNoteDialog />
     </div>
   )

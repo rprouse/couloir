@@ -3,11 +3,13 @@ import {
   compareNotes,
   daysBetween,
   defaultSeason,
+  formatDay,
   isDateKey,
   isSeasonKey,
   notesInSeason,
   phaseDatesFor,
   phaseOf,
+  phaseRanges,
   seasonLabel,
   seasonOf,
   seasonRange,
@@ -124,6 +126,20 @@ describe('notes by season', () => {
     const notes = [makeNote({ date: '2024-12-01' }), makeNote({ date: '2025-02-01' }), makeNote({ date: '2023-01-01' })]
     expect(seasonsWithNotes(notes, '2026-12-08')).toEqual(['2026-27', '2024-25', '2022-23'])
     expect(seasonsWithNotes([], '2026-12-08')).toEqual(['2026-27'])
+  })
+
+  it('gives each phase its first and last day', () => {
+    expect(phaseRanges('2026-27', defaultSeason('2026-27'))).toEqual({
+      fall: { start: '2026-08-01', end: '2026-12-14' },
+      winter: { start: '2026-12-15', end: '2027-03-20' },
+      spring: { start: '2027-03-21', end: '2027-07-31' },
+    })
+  })
+
+  it('formats a day for display', () => {
+    expect(formatDay('2026-12-14')).toBe('Dec 14')
+    expect(formatDay('2026-12-14', { weekday: true })).toBe('Mon, Dec 14')
+    expect(formatDay('2027-01-02', { year: true })).toBe('Jan 2, 2027')
   })
 
   it('labels a season with an en dash', () => {
