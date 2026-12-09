@@ -33,14 +33,14 @@
 - [x] Route view shows the kind; route edit and the drawn-route save form save it.
 
 ### 27.3 Kind on the map
-- [ ] `kind` in the routes source; runs solid and wider (`routes-run-line`), others dashed.
+- [x] `kind` in the routes source; runs solid and wider (`routes-run-line`), others dashed.
 
 ### 27.4 Direction arrows and reverse
-- [ ] SDF arrow image; arrow layers on routes and tracks from zoom 13.
+- [x] SDF arrow image; arrow layers on routes and tracks from zoom 13.
 - [ ] `reverseRoute()` with tests; **Reverse direction** button in the route view.
 
 ### 27.5 Run names
-- [ ] Label layer for runs, skipped without glyphs.
+- [x] Label layer for runs, skipped without glyphs.
 
 ### 27.6 Docs
 - [ ] DATA-MODEL.md (type, column, migration 8, colours), ARCHITECTURE.md (layers), SPEC.md, AGENTS.md convention bullet, TASKS.md.

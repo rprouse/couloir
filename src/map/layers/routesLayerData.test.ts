@@ -36,9 +36,9 @@ describe('buildRoutesGeoJson', () => {
     expect(fc.features.map((f) => f.properties.id)).toEqual(['a', 'b'])
   })
 
-  it('exposes id and color as feature properties for click + paint', () => {
-    const fc = buildRoutesGeoJson([baseRoute({ id: 'a', color: '#ff0000' })])
-    expect(fc.features[0].properties).toEqual({ id: 'a', color: '#ff0000' })
+  it('exposes id, color, kind and name as feature properties for click, paint and labels', () => {
+    const fc = buildRoutesGeoJson([baseRoute({ id: 'a', color: '#ff0000', kind: 'run', name: 'Corner Pocket' })])
+    expect(fc.features[0].properties).toEqual({ id: 'a', color: '#ff0000', kind: 'run', name: 'Corner Pocket' })
   })
 
   it('produces an empty collection for no routes', () => {
