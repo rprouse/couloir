@@ -71,6 +71,23 @@ describe('WeatherStationDetail', () => {
     expect(screen.getByText(/makes no guarantee/)).toBeInTheDocument()
   })
 
+  it("leaves out a sensor that stopped days ago, and dates Latest from the newest reading", async () => {
+    const latest = Math.floor(Date.now() / HOUR) * HOUR - 2 * HOUR
+    const rows = [
+      // A trailing hour with no readings at all (the station went quiet).
+      { measurementDateTime: new Date(latest + HOUR).toISOString() },
+      { measurementDateTime: new Date(latest).toISOString(), snowHeight: 120 },
+      // The temperature sensor's last reading, four days back.
+      { measurementDateTime: new Date(latest - 96 * HOUR).toISOString(), snowHeight: 100, airTempAvg: -2 },
+    ]
+    vi.stubGlobal('fetch', vi.fn(async () => json(rows)))
+    render(<WeatherStationDetail stationId="77" />)
+
+    expect(await screen.findByText('120 cm')).toBeInTheDocument()
+    expect(screen.queryByText(/^Air temperature$/)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Latest · 2 h ago' })).toBeInTheDocument()
+  })
+
   it('says when the measurements are unavailable', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({}, 502)))
     render(<WeatherStationDetail stationId="77" />)

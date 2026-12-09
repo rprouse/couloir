@@ -6,7 +6,7 @@ import { Metric } from '../../panels/DetailPanel/Metric'
 import { findStation, useWeatherStationsStore } from '../../store/weatherStations'
 import { formatElevationM } from '../../utils/format'
 import { formatLatLng } from '../../utils/coords'
-import { avalancheCaStationUrl, summariseHours } from './parse'
+import { avalancheCaStationUrl, LATEST_MAX_AGE_MS, summariseHours } from './parse'
 import { fetchStationHours } from './weatherProd'
 import { ageText, cellText, columnsWithData, compassPoint, newestValue } from './stationView'
 import type { StationHour } from './types'
@@ -146,17 +146,21 @@ function StationReadings({
   const columns = useMemo(() => columnsWithData(hours), [hours])
   const newestFirst = useMemo(() => [...hours].reverse(), [hours])
 
-  if (hours.length === 0 || columns.length === 0) {
+  const summary = summariseHours(hours, now)
+  if (!summary || columns.length === 0) {
     return <p className={styles.dim}>No recent measurements from this station.</p>
   }
 
-  const summary = summariseHours(hours, now)
-  const temp = newestValue(hours, 'tempC')
-  const height = newestValue(hours, 'heightCm')
-  const wind = newestValue(hours, 'windKmh')
-  const humidity = newestValue(hours, 'humidityPct')
-  const latestAt = hours[hours.length - 1].time
-  const snow24 = summary?.snow24Cm ?? fallbackSnow24
+  // "Latest" is the newest hour with any reading (not a trailing empty one),
+  // and each value shown under it is from within LATEST_MAX_AGE_MS of that
+  // hour: a sensor that stopped days ago drops out rather than pass as current.
+  const latestAt = summary.at
+  const notBefore = latestAt - LATEST_MAX_AGE_MS
+  const temp = newestValue(hours, 'tempC', notBefore)
+  const height = newestValue(hours, 'heightCm', notBefore)
+  const wind = newestValue(hours, 'windKmh', notBefore)
+  const humidity = newestValue(hours, 'humidityPct', notBefore)
+  const snow24 = summary.snow24Cm ?? fallbackSnow24
 
   const metrics: { label: string; value: string }[] = []
   if (temp?.tempC != null) {
