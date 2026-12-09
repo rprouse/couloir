@@ -47,9 +47,9 @@ The station page's id (130) is `avcanStationId`, not `id` (Morrissey High is `id
 ## Tasks
 
 ### 26.1 Parsers and summary (pure) — `src/features/weatherStations/`
-- [ ] `types.ts`: `WxStation`, `WxStationSummary` (station + `latest: { at, tempC, snow24Cm, heightCm } | null`), `StationHour`, `WeatherStationsResponse`.
-- [ ] `parse.ts`: `parseWxStations()`, `parseWxMeasurementsDump()`, `parseStationMeasurements()` (weather.prod, array or `{ measurements }`), `summariseHours()` (decision 3), `stationLabel()`, `avalancheCaStationUrl()`.
-- [ ] Synthetic fixtures and tests.
+- [x] `types.ts`: `WxStation`, `WxStationSummary` (station + `latest: { at, tempC, snow24Cm, heightCm } | null`), `StationHour`, `WeatherStationsResponse`.
+- [x] `parse.ts`: `parseWxStations()`, `parseWxMeasurementsDump()`, `parseStationMeasurements()` (weather.prod, array or `{ measurements }`), `summariseHours()` (decision 3), `stationLabel()`, `avalancheCaStationUrl()`.
+- [x] Synthetic fixtures and tests.
 
 ### 26.2 Server service and routes
 - [ ] `server/weatherStations.ts`: `createWeatherStations({ dataDir, fetchFn, now })` with the disk cache for stations, the hourly in-memory dump, single-flight refreshes and stale-on-error.
