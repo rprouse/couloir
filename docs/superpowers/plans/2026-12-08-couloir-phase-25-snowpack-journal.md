@@ -292,11 +292,20 @@ Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's 
 
 ### 25.6 Add note dialog
 
-- [ ] `AspectRosePicker` (in `src/features/snowpack/`, exporting the rose geometry (`sectorPoints`, `point`, radii) from `AvalancheProblemView.tsx` and reusing it rather than copying it) + tests: tapping a sector, band buttons, All, `aria-pressed`
-- [ ] `SnowpackNoteDialog` with create and edit modes, the sections in the design, Ctrl/⌘+Enter, ESC with the discard prompt, Delete with confirm
-- [ ] CSS Module, dark theme tokens, full-screen sheet under `MOBILE_QUERY`
-- [ ] Tests: saves a note with only date and notes, saves a full note, Save disabled while notes are blank, field errors, wind direction disabled when calm, problem types used once, edit prefill, delete, discard prompt
-- [ ] `npm test`
+- [x] `AspectRosePicker` (in `src/features/snowpack/`, exporting the rose geometry (`sectorPoints`, `point`, radii) from `AvalancheProblemView.tsx` and reusing it rather than copying it) + tests: tapping a sector, band buttons, All, `aria-pressed`
+- [x] `SnowpackNoteDialog` with create and edit modes, the sections in the design, Ctrl/⌘+Enter, ESC with the discard prompt, Delete with confirm
+- [x] CSS Module, dark theme tokens, full-screen sheet under `MOBILE_QUERY`
+- [x] Tests: saves a note with only date and notes, saves a full note, Save disabled while notes are blank, field errors, wind direction disabled when calm, problem types used once, edit prefill, delete, discard prompt
+- [x] `npm test`
+
+**As built (2026-12-08):**
+- The rose geometry moved to its own module, `src/features/conditions/roseGeometry.ts`, rather than being exported from `AvalancheProblemView.tsx`. `AspectRose` draws from it unchanged. It adds `roseWedgePoints(aspect)`, a whole-aspect wedge across all three rings, which is the picker's tap target.
+- **Picker:** tapping a wedge toggles that aspect, in all bands. The wedges are SVG `role="button"` elements with `aria-pressed`, Enter and Space. "All aspects" and the three band buttons are HTML buttons beside the rose. While only aspects or only bands are chosen, the rose shows that half dimmed, so a tap always shows something.
+- **Problem type:** chosen once, when the problem is added. **+ Add problem** shows the type chips (used ones disabled), and changing a type means Remove and add again. This keeps each card to its name, the rose and Remove, instead of eight chips per card.
+- **Form state** lives in `noteDraft.ts`: numbers stay as typed text until save, a typographic minus and a decimal comma are accepted, and `draftError()` turns a `SnowpackNoteError` into the dialog's wording (e.g. "New snow must be between 0 and 300") under the field it's about. Problem errors go to that problem's card.
+- Number inputs are `type="number"` so phones offer a minus sign. Saving with Calm drops the direction. A failed save shows "Couldn't save the note: …" and keeps the form.
+- **Closing:** ESC, ✕, Cancel and the backdrop close at once if nothing changed, or show "Discard this note?" in the footer. Delete uses the same footer confirm. ESC is captured on `document` and stopped, so the season view (25.7) must ignore ESC while `editor` isn't null: its own capture listener is registered first.
+- The dialog is mounted in `App.tsx` (z-index 120, above the season view's planned 110) and renders nothing while `editor` is null. Editing a note that no longer exists says so.
 
 ### 25.7 Season view: frame, summary and notes list
 
