@@ -240,6 +240,65 @@ export interface AtesArea {
 }
 
 // ============================================================================
+// Snowpack journal (Phase 25): dated notes on the snowpack in the home area,
+// and each season's fall/winter/spring dates. Constants and helpers live in
+// src/features/snowpack/.
+// ============================================================================
+
+// Avalanche forecast elevation bands: alpine, treeline, below treeline.
+export type ElevationBand = 'alp' | 'tln' | 'btl'
+
+export type WindSpeed = 'calm' | 'light' | 'moderate' | 'strong'
+
+export type CompassPoint = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW'
+
+// Avalanche Canada's problem types.
+export type SnowpackProblemType =
+  | 'storm_slab'
+  | 'wind_slab'
+  | 'persistent_slab'
+  | 'deep_persistent_slab'
+  | 'loose_dry'
+  | 'loose_wet'
+  | 'wet_slab'
+  | 'cornice'
+
+export type RedFlag = 'whumpfing' | 'cracking' | 'recent_avalanches'
+
+export interface SnowpackProblem {
+  type: SnowpackProblemType
+  aspects: CompassPoint[]        // clockwise from N, no duplicates
+  elevations: ElevationBand[]    // alp, tln, btl order
+}
+
+export interface SnowpackNote {
+  id: string                     // uuid (newId())
+  user_id: string                // 'local' until there are multiple users
+  date: string                   // local date 'YYYY-MM-DD'
+  notes: string                  // never blank
+  new_snow_cm: number | null
+  temp_low_c: number | null
+  temp_high_c: number | null
+  wind_speed: WindSpeed | null
+  wind_direction: CompassPoint | null
+  problems: SnowpackProblem[]    // at most one per type
+  red_flags: RedFlag[]           // RED_FLAGS order
+  created_at: string
+  updated_at: string
+}
+
+// A season's phase dates, stored only when changed from the defaults. Keyed by
+// (user_id, season), not a UUID: there is one per season.
+export interface SnowpackSeason {
+  season: string                 // '2026-27' (Aug 1 2026 to Jul 31 2027)
+  user_id: string
+  winter_starts: string          // 'YYYY-MM-DD'
+  spring_starts: string          // 'YYYY-MM-DD'
+  created_at: string
+  updated_at: string
+}
+
+// ============================================================================
 // Backup bundle — written as `metadata.json` inside the ZIP archive (Phase 6).
 // The Phase 2 storage layer returns this in-memory shape from `exportAll()`.
 // ============================================================================

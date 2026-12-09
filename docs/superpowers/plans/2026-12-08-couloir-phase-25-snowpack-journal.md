@@ -228,12 +228,20 @@ Mobile: the tiles wrap two to a row, the chart is 180 px tall, and the ribbon's 
 
 ### 25.1 Types, constants and pure helpers
 
-- [ ] Move `ElevationBand` to `src/types` (re-exported from `avalancheForecast.ts`) and add the snowpack types above
-- [ ] `src/features/snowpack/snowpackConstants.ts`
-- [ ] `season.ts` + tests: season edges (Jul 31 / Aug 1), Dec 31 → Jan 1, phase edges on the winter and spring dates, an override, `seasonsWithNotes` including the current season with no notes
-- [ ] `validate.ts` + tests: a minimal note, a full note, every rejection in Decision 8, order normalising, trimming, unknown keys dropped
-- [ ] `summary.ts` + tests: chips with empty fields left out, aspect runs (`N–E`, wrapping `NW–NE`, `all aspects`), `seasonStats` with several notes on one day, `problemSpans` broken by a missing type and by a gap of more than 7 days
-- [ ] `npm test`, `npm run typecheck`
+- [x] Move `ElevationBand` to `src/types` (re-exported from `avalancheForecast.ts`) and add the snowpack types above
+- [x] `src/features/snowpack/snowpackConstants.ts`
+- [x] `season.ts` + tests: season edges (Jul 31 / Aug 1), Dec 31 → Jan 1, phase edges on the winter and spring dates, an override, `seasonsWithNotes` including the current season with no notes
+- [x] `validate.ts` + tests: a minimal note, a full note, every rejection in Decision 8, order normalising, trimming, unknown keys dropped
+- [x] `summary.ts` + tests: chips with empty fields left out, aspect runs (`N–E`, wrapping `NW–NE`, `all aspects`), `seasonStats` with several notes on one day, `problemSpans` broken by a missing type and by a gap of more than 7 days
+- [x] `npm test`, `npm run typecheck`
+
+**As built (2026-12-08):**
+- `phaseOf(date, phases)` takes the phase dates, not a season name. `phaseDatesFor(season, stored)` gives the stored row's dates or the defaults (the store's `useSeasonPhases` wraps it in 25.5).
+- Also in `season.ts`: `isDateKey`, `isSeasonKey`, `addDays`, `daysBetween` (UTC, so daylight saving never shifts a day), `compareNotes`, `notesInSeason`, `seasonLabel` (`2026–27`).
+- `parseSnowpackNote` also limits notes to 20,000 characters (`NOTES_MAX_LENGTH`), and drops the wind direction when the speed is Calm instead of rejecting it. A direction without a speed is kept. `parseSnowpackSeason` throws the same `SnowpackNoteError`.
+- `noteChips` returns `{ kind, text }` so the list can style each kind. Red flags use a short word each (`whumpfing`, `cracking`, `avalanches`). `0 cm` new snow is shown, since "no new snow" is an observation.
+- `summary.ts` also exports `dailyNewSnow` (for the chart), `aspectRuns`, `elevationText`, `problemText` and `formatNumber`.
+- Test notes come from `snowpackNote.fixture.ts` (`makeNote`, `makeSeason`).
 
 ### 25.2 Migration 7, SQL provider, in-memory provider and contract
 

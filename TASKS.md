@@ -230,7 +230,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 
 ### Phase 25 — Snowpack Journal  ·  Plan: [`2026-12-08-couloir-phase-25-snowpack-journal.md`](docs/superpowers/plans/2026-12-08-couloir-phase-25-snowpack-journal.md)
 
-- [ ] 25.1 Types, constants and pure helpers (seasons, validation, summaries)
+- [x] 25.1 Types, constants and pure helpers (seasons, validation, summaries)
 - [ ] 25.2 Migration 7, SQL provider, in-memory provider and contract
 - [ ] 25.3 HTTP provider and server routes
 - [ ] 25.4 Backups (bundle v4)
