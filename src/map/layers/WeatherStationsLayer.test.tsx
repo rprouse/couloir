@@ -37,6 +37,7 @@ describe('WeatherStationsLayer', () => {
     useWeatherStationsStore.setState({
       stations: [inView, outOfView],
       latest: { 77: { at: 0, tempC: -5.6, snow24Cm: 14, heightCm: 114 } },
+      status: 'ready',
       loadStations,
       loadLatest,
     })
@@ -90,6 +91,23 @@ describe('WeatherStationsLayer', () => {
     map.getZoom.mockReturnValue(11)
     act(() => map.emit('moveend'))
     expect(loadLatest).toHaveBeenCalledWith(['77'])
+  })
+
+  it('tries the station list again every minute after it fails', () => {
+    vi.useFakeTimers()
+    try {
+      useWeatherStationsStore.setState({ status: 'error' })
+      render(<WeatherStationsLayer />)
+      expect(loadStations).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(60_000))
+      expect(loadStations).toHaveBeenCalledTimes(1)
+      act(() => useWeatherStationsStore.setState({ status: 'ready' }))
+      loadStations.mockClear()
+      act(() => vi.advanceTimersByTime(120_000))
+      expect(loadStations).toHaveBeenCalledTimes(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('neither shows nor loads when off', () => {
