@@ -13,6 +13,7 @@ const minimalRoute: Route = {
   color: '#E05C2A',
   ates: null,
   technical_difficulty: null,
+  kind: 'other',
   control_indices: null,
   distance_m: 0,
   elevation_gain_m: 0,

@@ -8,6 +8,7 @@ import { useFoldersStore } from '../../store/folders'
 import { hiddenFolderIds, selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { buildTracksGeoJson } from './tracksLayerData'
 import {
+  TRACKS_ARROWS_LAYER_ID,
   TRACKS_HIT_LAYER_ID,
   TRACKS_LINE_LAYER_ID,
   TRACKS_SOURCE_ID,
@@ -15,6 +16,9 @@ import {
   TRACK_LINE_WIDTH,
 } from './layerStyles'
 import { lineHitWidth, pointEntityAt } from './lineHit'
+import { ensureLineArrowImage, lineArrowLayer } from './lineArrowIcon'
+
+const TRACKS_LAYER_IDS = [TRACKS_LINE_LAYER_ID, TRACKS_ARROWS_LAYER_ID, TRACKS_HIT_LAYER_ID] as const
 
 export function TracksLayer(): null {
   const map = useMap()
@@ -58,6 +62,9 @@ export function TracksLayer(): null {
         },
         layout: { 'line-cap': 'round', 'line-join': 'round', visibility },
       })
+      // A recording's arrows show the way it was skied.
+      ensureLineArrowImage(map)
+      map.addLayer(lineArrowLayer(TRACKS_ARROWS_LAYER_ID, TRACKS_SOURCE_ID, visibility) as never)
       // Invisible and wider than the drawn line: this layer takes the clicks.
       map.addLayer({
         id: TRACKS_HIT_LAYER_ID,
@@ -129,8 +136,9 @@ export function TracksLayer(): null {
     if (!map) return
     if (!map.getLayer(TRACKS_LINE_LAYER_ID)) return
     const value = visible ? 'visible' : 'none'
-    map.setLayoutProperty(TRACKS_LINE_LAYER_ID, 'visibility', value)
-    map.setLayoutProperty(TRACKS_HIT_LAYER_ID, 'visibility', value)
+    for (const id of TRACKS_LAYER_IDS) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', value)
+    }
   }, [map, visible])
 
   return null

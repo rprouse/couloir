@@ -252,6 +252,16 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 26.6 Docs
 - [x] 26.7 Browser QA (user)
 
+### Phase 27 — Route Kinds, Direction Arrows and Run Names  ·  Plan: [`2026-12-09-couloir-phase-27-route-kinds.md`](docs/superpowers/plans/2026-12-09-couloir-phase-27-route-kinds.md)
+
+- [x] 27.1 Type, migration and storage
+- [x] 27.2 Kind in the panel
+- [x] 27.3 Kind on the map
+- [x] 27.4 Direction arrows and reverse
+- [x] 27.5 Run names
+- [x] 27.6 Docs
+- [ ] 27.7 Browser QA (user)
+
 ---
 
 ## Phase 1 - Project Shell

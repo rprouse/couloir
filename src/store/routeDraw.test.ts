@@ -42,6 +42,7 @@ const FIELDS: NewRouteFields = {
   color: '#123456',
   ates: 'simple',
   technical_difficulty: null,
+  kind: 'other',
   folder_id: null,
   tags: [],
 }
@@ -53,7 +54,7 @@ function importedRoute(): Route {
     id: 'imp', user_id: 'local', name: 'Imported', description: '',
     geojson: { type: 'LineString', coordinates },
     source_hash: 'abc123', source_filename: 'x.gpx', color: '#000000',
-    ates: null, technical_difficulty: null, control_indices: null,
+    ates: null, technical_difficulty: null, kind: 'other', control_indices: null,
     distance_m: 0, elevation_gain_m: 0, elevation_loss_m: 0,
     folder_id: null, hidden: false, tags: [],
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',

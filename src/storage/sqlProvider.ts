@@ -14,7 +14,7 @@ import type {
   Track,
   Waypoint,
 } from '../types'
-import { APP_VERSION, BUNDLE_VERSION } from '../types'
+import { APP_VERSION, BUNDLE_VERSION, validRouteKind } from '../types'
 import { isWaypointIcon } from '../icons/waypointIcons'
 import { validControlIndices } from '../utils/controlIndices'
 import type { ImportableStorage } from './interface'
@@ -39,7 +39,7 @@ const INSERT_ROUTE_SQL = insertSql('routes', [
   'ates', 'technical_difficulty',
   'distance_m', 'elevation_gain_m', 'elevation_loss_m',
   'created_at', 'updated_at', ...FILING_COLUMNS,
-  'control_indices',
+  'control_indices', 'kind',
 ])
 const INSERT_TRACK_SQL = insertSql('tracks', [
   'id', 'user_id', 'name', 'description', 'geojson',
@@ -772,6 +772,8 @@ export class SqlStorageProvider implements ImportableStorage {
       ...filingToRow(r),
       // A route from an older backup has no control_indices: store NULL.
       controlIndicesToRow(r),
+      // ...and no kind: store 'other'.
+      validRouteKind(r.kind),
     ]
   }
 
@@ -789,6 +791,7 @@ export class SqlStorageProvider implements ImportableStorage {
       control_indices:      controlIndicesFromRow(row.control_indices, geojson.coordinates.length),
       ates:                 (row.ates as Route['ates']) ?? null,
       technical_difficulty: (row.technical_difficulty as Route['technical_difficulty']) ?? null,
+      kind:                 validRouteKind(row.kind),
       distance_m:           Number(row.distance_m),
       elevation_gain_m:     Number(row.elevation_gain_m),
       elevation_loss_m:     Number(row.elevation_loss_m),

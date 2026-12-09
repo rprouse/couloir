@@ -11,6 +11,10 @@ export type ATES = 'simple' | 'challenging' | 'complex' | 'extreme'
 
 export type TechnicalDifficulty = 'easy' | 'moderate' | 'hard' | 'expert'
 
+// Phase 27: what part of a day a route is. Every route has one; 'other' is
+// the default and what every route from before Phase 27 reads as.
+export type RouteKind = 'access' | 'run' | 'tour' | 'other'
+
 export type WaypointCategory =
   | 'entry_gate'
   | 'cliff_band'
@@ -60,6 +64,9 @@ export interface Route {
   color: string
   ates: ATES | null
   technical_difficulty: TechnicalDifficulty | null
+  // Phase 27: Access, Run, Tour or Other. Never invalid: validRouteKind()
+  // reads anything else as 'other'.
+  kind: RouteKind
   distance_m: number
   elevation_gain_m: number
   elevation_loss_m: number
@@ -359,6 +366,32 @@ export const DEFAULTS = {
   track: { color: '#E05C2A' },
 } as const
 
+// Phase 27: route kinds, in the order the kind picker lists them, and each
+// kind's default colour. Other keeps the route default, so routes from before
+// Phase 27 look the same. Choosing a kind sets the route's colour to its kind
+// colour; the colour can still be changed afterwards.
+export const ROUTE_KINDS: readonly RouteKind[] = ['access', 'run', 'tour', 'other']
+
+export const ROUTE_KIND_LABELS: Record<RouteKind, string> = {
+  access: 'Access',
+  run:    'Run',
+  tour:   'Tour',
+  other:  'Other',
+}
+
+export const ROUTE_KIND_COLORS: Record<RouteKind, string> = {
+  access: '#1892A5',  // teal
+  run:    '#EC4899',  // pink
+  tour:   '#684CBD',  // violet
+  other:  DEFAULTS.route.color,
+}
+
+export function validRouteKind(value: unknown): RouteKind {
+  return typeof value === 'string' && (ROUTE_KINDS as readonly string[]).includes(value)
+    ? (value as RouteKind)
+    : 'other'
+}
+
 // Default colours offered for new tags, cycled in order.
 export const TAG_PALETTE = [
   '#E05C2A', '#2A7BE0', '#22C55E', '#F59E0B',
@@ -431,7 +464,7 @@ export const MAP_DEFAULTS = {
 
 // Semantic versioning, bumped with every change (AGENTS.md). Must match
 // package.json's version; src/types/version.test.ts checks it.
-export const APP_VERSION = '1.0.6'
+export const APP_VERSION = '1.3.2'
 
 // Backup ZIP format (src/features/backup). Bump BUNDLE_VERSION only for
 // breaking changes to metadata.json; readers reject newer versions.

@@ -27,7 +27,7 @@ const route: Route = {
   id: 'r1', user_id: 'local', name: 'Polar Peak', description: '',
   geojson: { type: 'LineString', coordinates: [[LNG, lat(0), 1500], [LNG, lat(500), 1800]] },
   source_hash: 'h', source_filename: 'polar.gpx', color: '#E05C2A',
-  ates: null, technical_difficulty: null, control_indices: null,
+  ates: null, technical_difficulty: null, kind: 'other', control_indices: null,
   distance_m: 500, elevation_gain_m: 300, elevation_loss_m: 0,
   folder_id: null, hidden: false, tags: [],
   created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',

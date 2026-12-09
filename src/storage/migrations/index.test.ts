@@ -51,4 +51,9 @@ describe('MIGRATIONS', () => {
     expect(sql).toMatch(/ON snowpack_notes\(user_id, date\)/i)
     expect(sql).toMatch(/PRIMARY KEY \(user_id, season\)/i)
   })
+
+  it('migration 8 adds the route kind column, defaulting to other', () => {
+    const sql = MIGRATIONS.find((m) => m.version === 8)?.sql ?? ''
+    expect(sql).toMatch(/ALTER TABLE routes ADD COLUMN kind TEXT NOT NULL DEFAULT 'other'\s*;/i)
+  })
 })

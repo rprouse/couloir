@@ -12,7 +12,7 @@ import { useFoldersStore } from '../../store/folders'
 import { buildFolder } from '../../storage/contract'
 import { InMemoryStorageProvider } from '../../storage/memory'
 import { setStorage, clearStorage, getStorage } from '../../storage/provider'
-import { DEFAULTS, type Route } from '../../types'
+import { DEFAULTS, ROUTE_KIND_COLORS, type Route } from '../../types'
 
 // recharts' ResponsiveContainer uses ResizeObserver which jsdom doesn't provide.
 window.ResizeObserver = class ResizeObserver {
@@ -38,6 +38,7 @@ const baseRoute: Route = {
   color: '#E05C2A',
   ates: 'complex',
   technical_difficulty: 'hard',
+  kind: 'other',
   control_indices: null,
   distance_m: 4321,
   elevation_gain_m: 800,
@@ -125,6 +126,47 @@ describe('RouteDetail', () => {
     const after = useRoutesStore.getState().routes[0]
     expect(after.name).toBe('Polar Peak West')
     expect(useUiStore.getState().panel.mode).toBe('view')
+  })
+
+  it('Reverse direction flips the line and swaps gain and loss', async () => {
+    render(<RouteDetail routeId="r1" mode="view" />)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Reverse direction' }))
+    await waitFor(() => expect(useRoutesStore.getState().routes[0].elevation_loss_m).toBe(800))
+    const after = useRoutesStore.getState().routes[0]
+    expect(after.id).toBe('r1')
+    expect(after.elevation_gain_m).toBe(0)
+    expect(after.geojson.coordinates).toEqual([...baseRoute.geojson.coordinates].reverse())
+  })
+
+  it('view mode shows the kind', () => {
+    useRoutesStore.setState({ routes: [{ ...baseRoute, kind: 'run' }] })
+    render(<RouteDetail routeId="r1" mode="view" />)
+    expect(screen.getByText('Run')).toBeInTheDocument()
+  })
+
+  it('choosing a kind sets the colour to the kind colour, and Save stores both', async () => {
+    const user = userEvent.setup()
+    render(<RouteDetail routeId="r1" mode="edit" />)
+    await user.selectOptions(screen.getByLabelText('Kind'), 'run')
+    expect(screen.getByDisplayValue(ROUTE_KIND_COLORS.run.toLowerCase())).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Save$/ }))
+    const after = useRoutesStore.getState().routes[0]
+    expect(after.kind).toBe('run')
+    expect(after.color).toBe(ROUTE_KIND_COLORS.run)
+  })
+
+  it('the colour can still be changed after choosing a kind', async () => {
+    const user = userEvent.setup()
+    render(<RouteDetail routeId="r1" mode="edit" />)
+    await user.selectOptions(screen.getByLabelText('Kind'), 'access')
+    const hex = screen.getByDisplayValue(ROUTE_KIND_COLORS.access)
+    await user.clear(hex)
+    await user.type(hex, '#123456')
+    await user.click(screen.getByRole('button', { name: /^Save$/ }))
+    const after = useRoutesStore.getState().routes[0]
+    expect(after.kind).toBe('access')
+    expect(after.color).toBe('#123456')
   })
 
   it('edit form rejects empty name', async () => {

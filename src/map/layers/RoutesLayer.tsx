@@ -10,16 +10,42 @@ import type { Route } from '../../types'
 import { hiddenFolderIds, selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { buildRoutesGeoJson } from './routesLayerData'
 import {
+  ROUTES_ARROWS_LAYER_ID,
   ROUTES_GLOW_LAYER_ID,
   ROUTES_HIT_LAYER_ID,
+  ROUTES_LABELS_LAYER_ID,
   ROUTES_LINE_LAYER_ID,
+  ROUTES_RUN_LINE_LAYER_ID,
   ROUTES_SOURCE_ID,
   ROUTE_LINE_DASH,
   ROUTE_LINE_GLOW_OPACITY,
   ROUTE_LINE_GLOW_WIDTH,
   ROUTE_LINE_WIDTH,
+  RUN_LABEL_COLOR,
+  RUN_LABEL_FONT,
+  RUN_LABEL_HALO_COLOR,
+  RUN_LABEL_SIZE,
+  RUN_LABELS_MINZOOM,
+  RUN_LINE_WIDTH,
 } from './layerStyles'
 import { lineHitWidth, pointEntityAt } from './lineHit'
+import { ensureLineArrowImage, lineArrowLayer } from './lineArrowIcon'
+
+// Phase 27: runs are solid; Access, Tour and Other keep the dashed line.
+const IS_RUN = ['==', ['get', 'kind'], 'run']
+const NOT_RUN = ['!=', ['get', 'kind'], 'run']
+
+// Every routes layer, so the Layers switch shows and hides them together.
+// The labels layer is absent on a style without glyphs; setLayoutProperty
+// skips layers that aren't there.
+export const ROUTES_LAYER_IDS = [
+  ROUTES_GLOW_LAYER_ID,
+  ROUTES_LINE_LAYER_ID,
+  ROUTES_RUN_LINE_LAYER_ID,
+  ROUTES_ARROWS_LAYER_ID,
+  ROUTES_LABELS_LAYER_ID,
+  ROUTES_HIT_LAYER_ID,
+] as const
 
 const editingRouteId = (s: { session: DrawSession | null }): string | null =>
   s.session?.kind === 'edit' ? s.session.routeId : null
@@ -82,6 +108,7 @@ export function RoutesLayer(): null {
         id: ROUTES_LINE_LAYER_ID,
         type: 'line',
         source: ROUTES_SOURCE_ID,
+        filter: NOT_RUN as never,
         paint: {
           'line-color': ['get', 'color'],
           'line-width': ROUTE_LINE_WIDTH,
@@ -89,6 +116,44 @@ export function RoutesLayer(): null {
         },
         layout: { 'line-cap': 'round', 'line-join': 'round', visibility },
       })
+      map.addLayer({
+        id: ROUTES_RUN_LINE_LAYER_ID,
+        type: 'line',
+        source: ROUTES_SOURCE_ID,
+        filter: IS_RUN as never,
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': RUN_LINE_WIDTH,
+        },
+        layout: { 'line-cap': 'round', 'line-join': 'round', visibility },
+      })
+      ensureLineArrowImage(map)
+      map.addLayer(lineArrowLayer(ROUTES_ARROWS_LAYER_ID, ROUTES_SOURCE_ID, visibility) as never)
+      // Run names follow the line, beside it rather than over the arrows.
+      // Text needs the style's glyphs: without them the layer is left out.
+      if (map.getStyle()?.glyphs) {
+        map.addLayer({
+          id: ROUTES_LABELS_LAYER_ID,
+          type: 'symbol',
+          source: ROUTES_SOURCE_ID,
+          filter: IS_RUN as never,
+          minzoom: RUN_LABELS_MINZOOM,
+          layout: {
+            visibility,
+            'symbol-placement': 'line',
+            'text-field': ['get', 'name'],
+            'text-font': RUN_LABEL_FONT,
+            'text-size': RUN_LABEL_SIZE,
+            'text-offset': [0, -1],
+            'text-max-angle': 30,
+          },
+          paint: {
+            'text-color': RUN_LABEL_COLOR,
+            'text-halo-color': RUN_LABEL_HALO_COLOR,
+            'text-halo-width': 1.5,
+          },
+        })
+      }
       // Invisible and wider than the drawn line: this layer takes the clicks.
       map.addLayer({
         id: ROUTES_HIT_LAYER_ID,
@@ -160,9 +225,9 @@ export function RoutesLayer(): null {
     if (!map) return
     if (!map.getLayer(ROUTES_LINE_LAYER_ID)) return
     const value = visible ? 'visible' : 'none'
-    map.setLayoutProperty(ROUTES_LINE_LAYER_ID, 'visibility', value)
-    map.setLayoutProperty(ROUTES_GLOW_LAYER_ID, 'visibility', value)
-    map.setLayoutProperty(ROUTES_HIT_LAYER_ID, 'visibility', value)
+    for (const id of ROUTES_LAYER_IDS) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', value)
+    }
   }, [map, visible])
 
   return null

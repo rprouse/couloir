@@ -12,7 +12,7 @@ import type {
   Track,
   Waypoint,
 } from '../types'
-import { APP_VERSION, BUNDLE_VERSION } from '../types'
+import { APP_VERSION, BUNDLE_VERSION, validRouteKind } from '../types'
 import type { ImportableStorage } from './interface'
 import { validControlIndices } from '../utils/controlIndices'
 
@@ -27,10 +27,15 @@ import { validControlIndices } from '../utils/controlIndices'
 // Bundles from before migration 5 have no folder_id / hidden keys; they import
 // Unfiled and visible, matching SqlStorageProvider. A folder_id naming no known
 // folder also imports Unfiled.
-// Same rule as SqlStorageProvider: control_indices that don't fit the line (or
-// are missing, as in older backups) are stored as null.
+// Same rules as SqlStorageProvider: control_indices that don't fit the line (or
+// are missing, as in older backups) are stored as null, and a missing or
+// unknown kind as 'other'.
 function withControlIndices(route: Route): Route {
-  return { ...route, control_indices: validControlIndices(route.control_indices, route.geojson.coordinates.length) }
+  return {
+    ...route,
+    control_indices: validControlIndices(route.control_indices, route.geojson.coordinates.length),
+    kind: validRouteKind(route.kind),
+  }
 }
 
 function withFiling<T extends { folder_id: string | null; hidden: boolean }>(

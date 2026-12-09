@@ -13,14 +13,40 @@ export const ROUTE_LINE_GLOW_OPACITY = 0.25
 export const TRACK_LINE_WIDTH = 2
 export const TRACK_LINE_DASH: [number, number] = [0, 2]
 
+// Phase 27: runs are drawn solid and a little wider than the dashed Access,
+// Tour and Other routes.
+export const RUN_LINE_WIDTH = 2.5
+
 export const ROUTES_SOURCE_ID = 'routes-source'
 export const ROUTES_GLOW_LAYER_ID = 'routes-glow'
 export const ROUTES_LINE_LAYER_ID = 'routes-line'
+export const ROUTES_RUN_LINE_LAYER_ID = 'routes-run-line'
+export const ROUTES_ARROWS_LAYER_ID = 'routes-arrows'
+export const ROUTES_LABELS_LAYER_ID = 'routes-labels'
 export const ROUTES_HIT_LAYER_ID = 'routes-hit'
 
 export const TRACKS_SOURCE_ID = 'tracks-source'
 export const TRACKS_LINE_LAYER_ID = 'tracks-line'
+export const TRACKS_ARROWS_LAYER_ID = 'tracks-arrows'
 export const TRACKS_HIT_LAYER_ID = 'tracks-hit'
+
+// Phase 27: arrows along routes and tracks, pointing the way the coordinates
+// run, from LINE_ARROWS_MINZOOM. One white arrowhead image registered as SDF,
+// so each symbol is tinted with its line's colour.
+export const LINE_ARROW_ICON = 'line-arrow'
+export const LINE_ARROW_PX = 14
+export const LINE_ARROW_PIXEL_RATIO = 2
+export const LINE_ARROWS_MINZOOM = 13
+export const LINE_ARROW_SPACING = 120
+export const LINE_ARROW_HALO_COLOR = '#111827'
+
+// Phase 27: run names along the line, from RUN_LABELS_MINZOOM. Text needs the
+// basemap style's glyphs; every MapTiler style serves this font.
+export const RUN_LABELS_MINZOOM = 13
+export const RUN_LABEL_FONT = ['Noto Sans Bold']
+export const RUN_LABEL_SIZE = 12
+export const RUN_LABEL_COLOR = '#FFFFFF'
+export const RUN_LABEL_HALO_COLOR = '#111827'
 
 // Routes and tracks draw 2px wide, too thin to tap. Each also gets an
 // invisible, wider line that takes the clicks: wide for a finger, narrower
@@ -184,8 +210,12 @@ export const COULOIR_OVERLAY_LAYER_IDS: readonly string[] = [
   ...WX_STATIONS_LAYER_IDS,
   ROUTES_GLOW_LAYER_ID,
   ROUTES_LINE_LAYER_ID,
+  ROUTES_RUN_LINE_LAYER_ID,
+  ROUTES_ARROWS_LAYER_ID,
+  ROUTES_LABELS_LAYER_ID,
   ROUTES_HIT_LAYER_ID,
   TRACKS_LINE_LAYER_ID,
+  TRACKS_ARROWS_LAYER_ID,
   TRACKS_HIT_LAYER_ID,
   MUNTER_LINE_LAYER_ID,
   MUNTER_HIGHLIGHT_LAYER_ID,

@@ -45,6 +45,7 @@ export function trackToRoute(track: Track): Route {
     color: DEFAULTS.route.color,
     ates: null,
     technical_difficulty: null,
+    kind: 'other',
     control_indices: null,
     distance_m: track.distance_m,
     elevation_gain_m: track.elevation_gain_m,
