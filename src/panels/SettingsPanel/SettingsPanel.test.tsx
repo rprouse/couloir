@@ -4,12 +4,28 @@ import { SettingsPanel } from './SettingsPanel'
 import { useSettingsStore } from '../../store/settings'
 import { useUiStore } from '../../store/ui'
 import { useMunterStore } from '../../store/munter'
+import { useAuthStore } from '../../store/auth'
 
 describe('SettingsPanel', () => {
   beforeEach(() => {
     localStorage.clear()
     useSettingsStore.setState({ maptilerKey: null, maptilerKeySource: null, serverMaptilerKey: null })
     useUiStore.setState(useUiStore.getInitialState())
+    useAuthStore.setState({ user: null })
+  })
+
+  it('lists the sections in order, with no About section', () => {
+    useAuthStore.setState({ user: { id: 'u1', username: 'rob', name: 'Rob' } })
+    render(<SettingsPanel />)
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Account', 'Map defaults', 'Weather stations', 'Time calculator', 'Elevation bands', 'Tags', 'ATES areas', 'Maptiler', 'Backup',
+    ])
+  })
+
+  it('sets the ATES zone opacity under Map defaults', () => {
+    render(<SettingsPanel />)
+    fireEvent.change(screen.getByRole('slider', { name: 'ATES opacity' }), { target: { value: '0.7' } })
+    expect(useUiStore.getState().atesOpacity).toBe(0.7)
   })
 
   it('turns weather stations on and off and picks their label', async () => {

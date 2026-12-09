@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import styles from './SettingsPanel.module.css'
 import { useMap } from '../../hooks/useMap'
 import { useAtesAreasStore } from '../../store/atesAreas'
-import { OVERLAY_OPACITY_MAX, OVERLAY_OPACITY_MIN, useUiStore } from '../../store/ui'
 import { ATES_CLASS_LABELS, ATES_CLASSES, type AtesArea } from '../../types'
 import { runAtesImport } from '../../features/ates/runAtesImport'
 import { atesAreaBounds, atesZoneCounts } from '../../map/layers/atesLayerData'
@@ -12,12 +11,11 @@ import { debug } from '../../utils/debug'
 export const TRIP_PLANNER_URL = 'https://avalanche.ca/planning/trip-planner'
 const FIT_PADDING_PX = 40
 
-// Imported Avalanche Canada ATES areas: import, list, zoom to and delete, plus
-// the fill opacity. The on/off switch lives on the map (TerrainControl).
+// Imported Avalanche Canada ATES areas: import, list, zoom to and delete. The
+// on/off switch lives on the map (TerrainControl); the fill opacity is under
+// Map defaults.
 export function AtesAreasSection() {
   const areas = useAtesAreasStore((s) => s.areas)
-  const atesOpacity = useUiStore((s) => s.atesOpacity)
-  const setAtesOpacity = useUiStore((s) => s.setAtesOpacity)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -58,20 +56,6 @@ export function AtesAreasSection() {
           {areas.map((area) => <AtesAreaRow key={area.id} area={area} />)}
         </ul>
       )}
-
-      <label className={styles.field}>
-        <span>ATES zone opacity</span>
-        <input
-          type="range"
-          aria-label="ATES opacity"
-          min={OVERLAY_OPACITY_MIN}
-          max={OVERLAY_OPACITY_MAX}
-          step={0.05}
-          value={atesOpacity}
-          onChange={(e) => setAtesOpacity(Number(e.target.value))}
-        />
-        <span className={styles.subtle}>{Math.round(atesOpacity * 100)}%</span>
-      </label>
 
       <p className={styles.subtle}>
         Download an area&apos;s KMZ from the{' '}

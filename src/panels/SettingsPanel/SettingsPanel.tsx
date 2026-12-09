@@ -2,7 +2,6 @@ import { useState } from 'react'
 import styles from './SettingsPanel.module.css'
 import { useSettingsStore } from '../../store/settings'
 import { OVERLAY_OPACITY_MAX, OVERLAY_OPACITY_MIN, useUiStore } from '../../store/ui'
-import { APP_VERSION } from '../../types'
 import { TagManager } from './TagManager'
 import { BackupSection } from './BackupSection'
 import { AccountSection } from './AccountSection'
@@ -22,6 +21,8 @@ export function SettingsPanel() {
   const setTerrainExaggeration = useUiStore((s) => s.setTerrainExaggeration)
   const overlayOpacity = useUiStore((s) => s.overlayOpacity)
   const setOverlayOpacity = useUiStore((s) => s.setOverlayOpacity)
+  const atesOpacity = useUiStore((s) => s.atesOpacity)
+  const setAtesOpacity = useUiStore((s) => s.setAtesOpacity)
   const navigationAidEnabled = useUiStore((s) => s.navigationAidEnabled)
   const setNavigationAidEnabled = useUiStore((s) => s.setNavigationAidEnabled)
   const munterThreshold = useMunterStore((s) => s.thresholdM)
@@ -67,61 +68,7 @@ export function SettingsPanel() {
     <div className={styles.panel}>
       <h2 className={styles.heading}>Settings</h2>
 
-      <section className={styles.section}>
-        <h3>Maptiler</h3>
-        {!isEditing && maptilerKey !== null ? (
-          <>
-            <div className={styles.row}>
-              <span className={styles.subtle}>
-                {maptilerKeySource === 'server' ? 'Key from server' : 'Key set'} ({maptilerKey.slice(0, 4)}…)
-              </span>
-              <button type="button" onClick={startEdit}>Replace</button>
-              {maptilerKeySource === 'local' && hasServerKey && (
-                // Clearing this browser's key falls back to the server's.
-                <button type="button" onClick={() => setMaptilerKey(null)}>Use server key</button>
-              )}
-            </div>
-            <a
-              className={styles.subtle}
-              href={MAPTILER_KEYS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Manage keys at maptiler.com →
-            </a>
-          </>
-        ) : (
-          <div className={styles.column}>
-            <label className={styles.field}>
-              <span>Maptiler API key</span>
-              <input
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                value={draft}
-                // Strip whitespace at input time so a paste from a
-                // line-wrapped terminal can't slip embedded newlines into
-                // the stored key.
-                onChange={(e) => setDraft(e.target.value.replace(/\s/g, ''))}
-              />
-            </label>
-            <div className={styles.row}>
-              <button type="button" onClick={save}>Save key</button>
-              {maptilerKey !== null && (
-                <button type="button" onClick={cancelEdit}>Cancel</button>
-              )}
-            </div>
-            <a
-              className={styles.subtle}
-              href={MAPTILER_KEYS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Get a free Maptiler key →
-            </a>
-          </div>
-        )}
-      </section>
+      <AccountSection />
 
       <section className={styles.section}>
         <h3>Map defaults</h3>
@@ -150,6 +97,19 @@ export function SettingsPanel() {
             onChange={(e) => setOverlayOpacity(Number(e.target.value))}
           />
           <span className={styles.subtle}>{Math.round(overlayOpacity * 100)}%</span>
+        </label>
+        <label className={styles.field}>
+          <span>ATES zone opacity</span>
+          <input
+            type="range"
+            aria-label="ATES opacity"
+            min={OVERLAY_OPACITY_MIN}
+            max={OVERLAY_OPACITY_MAX}
+            step={0.05}
+            value={atesOpacity}
+            onChange={(e) => setAtesOpacity(Number(e.target.value))}
+          />
+          <span className={styles.subtle}>{Math.round(atesOpacity * 100)}%</span>
         </label>
         <label className={styles.checkbox}>
           <input
@@ -265,13 +225,69 @@ export function SettingsPanel() {
       </section>
 
       <section className={styles.section}>
+        <h3>Tags</h3>
+        <TagManager />
+      </section>
+
+      <section className={styles.section}>
         <h3>ATES areas</h3>
         <AtesAreasSection />
       </section>
 
       <section className={styles.section}>
-        <h3>Tags</h3>
-        <TagManager />
+        <h3>Maptiler</h3>
+        {!isEditing && maptilerKey !== null ? (
+          <>
+            <div className={styles.row}>
+              <span className={styles.subtle}>
+                {maptilerKeySource === 'server' ? 'Key from server' : 'Key set'} ({maptilerKey.slice(0, 4)}…)
+              </span>
+              <button type="button" onClick={startEdit}>Replace</button>
+              {maptilerKeySource === 'local' && hasServerKey && (
+                // Clearing this browser's key falls back to the server's.
+                <button type="button" onClick={() => setMaptilerKey(null)}>Use server key</button>
+              )}
+            </div>
+            <a
+              className={styles.subtle}
+              href={MAPTILER_KEYS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Manage keys at maptiler.com →
+            </a>
+          </>
+        ) : (
+          <div className={styles.column}>
+            <label className={styles.field}>
+              <span>Maptiler API key</span>
+              <input
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                value={draft}
+                // Strip whitespace at input time so a paste from a
+                // line-wrapped terminal can't slip embedded newlines into
+                // the stored key.
+                onChange={(e) => setDraft(e.target.value.replace(/\s/g, ''))}
+              />
+            </label>
+            <div className={styles.row}>
+              <button type="button" onClick={save}>Save key</button>
+              {maptilerKey !== null && (
+                <button type="button" onClick={cancelEdit}>Cancel</button>
+              )}
+            </div>
+            <a
+              className={styles.subtle}
+              href={MAPTILER_KEYS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Get a free Maptiler key →
+            </a>
+          </div>
+        )}
       </section>
 
       <section className={styles.section}>
@@ -281,13 +297,6 @@ export function SettingsPanel() {
           Your library is stored on your Couloir server, which keeps daily snapshots.
           Export a backup to keep a copy somewhere else.
         </p>
-      </section>
-
-      <AccountSection />
-
-      <section className={styles.section}>
-        <h3>About</h3>
-        <p className={styles.subtle}>Couloir {APP_VERSION}</p>
       </section>
     </div>
   )
