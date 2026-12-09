@@ -6,11 +6,18 @@ import { useSnowpackStore } from '../store/snowpack'
 import { ReactNode } from 'react'
 import { MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery'
 
-const TABS: ReadonlyArray<{ id: SidebarTab; label: string; icon: string }> = [
-  { id: 'layers',   label: 'Layers',   icon: '☰' },
-  { id: 'search',   label: 'Search',   icon: '⌕' },
-  { id: 'settings', label: 'Settings', icon: '⚙' },
+interface TabSpec {
+  id: SidebarTab
+  label: string
+  icon: string
+}
+
+// Layers and Search head the list; Settings sits at the foot, above About.
+const TOP_TABS: ReadonlyArray<TabSpec> = [
+  { id: 'layers', label: 'Layers', icon: '☰' },
+  { id: 'search', label: 'Search', icon: '⌕' },
 ]
+const SETTINGS_TAB: TabSpec = { id: 'settings', label: 'Settings', icon: '⚙' }
 
 interface SidebarProps {
   panels: Partial<Record<SidebarTab, ReactNode>>
@@ -41,6 +48,19 @@ export function Sidebar({ panels }: SidebarProps) {
     if (sidebarCollapsed) setSidebarCollapsed(false)
   }
 
+  const tabButton = (tab: TabSpec) => (
+    <button
+      key={tab.id}
+      type="button"
+      className={styles.tabButton}
+      aria-pressed={activeTab === tab.id}
+      onClick={() => onTab(tab.id)}
+    >
+      <span aria-hidden="true" className={styles.tabIcon}>{tab.icon}</span>
+      <span className={styles.tabLabel}>{tab.label}</span>
+    </button>
+  )
+
   return (
     <aside
       aria-label="Sidebar"
@@ -55,18 +75,7 @@ export function Sidebar({ panels }: SidebarProps) {
         <h1 className={styles.brandTitle}>Couloir</h1>
       </header>
       <nav className={styles.tabs} aria-label="Sidebar tabs">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={styles.tabButton}
-            aria-pressed={activeTab === tab.id}
-            onClick={() => onTab(tab.id)}
-          >
-            <span aria-hidden="true" className={styles.tabIcon}>{tab.icon}</span>
-            <span className={styles.tabLabel}>{tab.label}</span>
-          </button>
-        ))}
+        {TOP_TABS.map(tabButton)}
         {/* Not a tab: opens the time calculator over the map, on manual legs. */}
         <button
           type="button"
@@ -97,6 +106,7 @@ export function Sidebar({ panels }: SidebarProps) {
           <span aria-hidden="true" className={styles.tabIcon}>❄</span>
           <span className={styles.tabLabel}>Snow</span>
         </button>
+        {tabButton(SETTINGS_TAB)}
         {/* Not a tab: opens the About dialog over the map. */}
         <button type="button" className={styles.tabButton} onClick={() => setAboutOpen(true)}>
           <span aria-hidden="true" className={styles.tabIcon}>ⓘ</span>
