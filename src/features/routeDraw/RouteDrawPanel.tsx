@@ -167,6 +167,7 @@ function NewRouteDetails({ onBack }: { onBack: () => void }): JSX.Element {
       color,
       ates: ates === '' ? null : ates,
       technical_difficulty: tech === '' ? null : tech,
+      kind: 'other',
       folder_id: folderId,
       tags,
     })

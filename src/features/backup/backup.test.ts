@@ -12,7 +12,7 @@ const ts = '2026-02-14T12:00:00.000Z'
 const route: Route = {
   id: 'r1', user_id: 'local', name: 'Lone Tree', description: '',
   geojson: { type: 'LineString', coordinates: [[-116, 49.5, 1500], [-116.01, 49.51, 1600]] },
-  source_hash: 'h', source_filename: null, color: '#E05C2A', ates: null, technical_difficulty: null, control_indices: null,
+  source_hash: 'h', source_filename: null, color: '#E05C2A', ates: null, technical_difficulty: null, kind: 'other', control_indices: null,
   distance_m: 1, elevation_gain_m: 100, elevation_loss_m: 0, tags: ['t1'], created_at: ts, updated_at: ts,
   folder_id: null, hidden: false,
 }

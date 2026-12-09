@@ -22,11 +22,11 @@
 ## Tasks
 
 ### 27.1 Type, migration and storage
-- [ ] `RouteKind`, `ROUTE_KINDS`, `ROUTE_KIND_LABELS`, `ROUTE_KIND_COLORS`, `validRouteKind()`; `kind` on `Route`.
-- [ ] Migration `8.sql`, `SCHEMA_VERSION = 8`.
-- [ ] `SqlStorageProvider`: `kind` in `INSERT_ROUTE_SQL`, `routeToRow`, `rowToRoute`. `InMemoryStorageProvider` normalises it.
-- [ ] Contract: round-trips each kind, reads a bad kind as `'other'`, imports an older bundle's route as `'other'`.
-- [ ] Every place that builds a `Route` (GPX import, drawn routes, track → route, dev console, test builders).
+- [x] `RouteKind`, `ROUTE_KINDS`, `ROUTE_KIND_LABELS`, `ROUTE_KIND_COLORS`, `validRouteKind()`; `kind` on `Route`.
+- [x] Migration `8.sql`, `SCHEMA_VERSION = 8`.
+- [x] `SqlStorageProvider`: `kind` in `INSERT_ROUTE_SQL`, `routeToRow`, `rowToRoute`. `InMemoryStorageProvider` normalises it.
+- [x] Contract: round-trips each kind, reads a bad kind as `'other'`, imports an older bundle's route as `'other'`.
+- [x] Every place that builds a `Route` (GPX import, drawn routes, track → route, dev console, test builders).
 
 ### 27.2 Kind in the panel
 - [ ] `RouteAttributeFields` gets a Kind select; choosing one sets the colour to the kind's colour.

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { ATES, Route, TechnicalDifficulty } from '../types'
+import type { ATES, Route, RouteKind, TechnicalDifficulty } from '../types'
 import { useRoutesStore } from './routes'
 import { useUiStore } from './ui'
 import { useMunterStore } from './munter'
@@ -41,6 +41,7 @@ export interface NewRouteFields {
   color: string
   ates: ATES | null
   technical_difficulty: TechnicalDifficulty | null
+  kind: RouteKind
   folder_id: string | null
   tags: string[]
 }
@@ -295,6 +296,7 @@ export const useRouteDrawStore = create<RouteDrawState>((set, get) => {
           color: fields.color,
           ates: fields.ates,
           technical_difficulty: fields.technical_difficulty,
+          kind: fields.kind,
           folder_id: fields.folder_id,
           hidden: false,
           tags: fields.tags,

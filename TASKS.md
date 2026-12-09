@@ -254,7 +254,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 
 ### Phase 27 — Route Kinds, Direction Arrows and Run Names  ·  Plan: [`2026-12-09-couloir-phase-27-route-kinds.md`](docs/superpowers/plans/2026-12-09-couloir-phase-27-route-kinds.md)
 
-- [ ] 27.1 Type, migration and storage
+- [x] 27.1 Type, migration and storage
 - [ ] 27.2 Kind in the panel
 - [ ] 27.3 Kind on the map
 - [ ] 27.4 Direction arrows and reverse

@@ -1,6 +1,6 @@
 import type { ImportableStorage, StorageProvider } from './interface'
 import type { AtesArea, Folder, Photo, Route, Tag, Track, Waypoint } from '../types'
-import { BUNDLE_VERSION } from '../types'
+import { BUNDLE_VERSION, ROUTE_KINDS } from '../types'
 import { makeNote, makeSeason } from '../features/snowpack/snowpackNote.fixture'
 
 // Behaviour every StorageProvider must share, run against each implementation
@@ -48,6 +48,7 @@ export function buildRoute(overrides: Partial<Route> = {}): Route {
     ates: 'simple',
     technical_difficulty: 'moderate',
     control_indices: null,
+    kind: 'other',
     distance_m: 100,
     elevation_gain_m: 20,
     elevation_loss_m: 0,
@@ -268,6 +269,18 @@ export function storageContract(name: string, options: StorageContractOptions): 
       it('reads control_indices that do not fit the line as null', async () => {
         await storage.saveRoute(buildRoute({ control_indices: [0, 5] }))
         expect((await storage.getRoute('route-1'))?.control_indices).toBeNull()
+      })
+
+      it('round-trips each route kind', async () => {
+        for (const kind of ROUTE_KINDS) {
+          await storage.saveRoute(buildRoute({ kind }))
+          expect((await storage.getRoute('route-1'))?.kind).toBe(kind)
+        }
+      })
+
+      it('stores an unknown route kind as other', async () => {
+        await storage.saveRoute(buildRoute({ kind: 'descent' as unknown as Route['kind'] }))
+        expect((await storage.getRoute('route-1'))?.kind).toBe('other')
       })
 
       it('looks up by source_hash', async () => {
@@ -974,6 +987,15 @@ export function importContract(name: string, options: ImportContractOptions): vo
         const fresh = await open()
         await fresh.importAll({ ...bundle, routes }, new Map(), new Map())
         expect((await fresh.getRoute('route-1'))?.control_indices).toBeNull()
+      })
+
+      it('imports a route without a kind (older bundle) as other', async () => {
+        await storage.saveRoute(buildRoute({ kind: 'run' }))
+        const { bundle } = await storage.exportAll()
+        const routes = bundle.routes.map(({ kind: _k, ...r }) => r) as unknown as Route[]
+        const fresh = await open()
+        await fresh.importAll({ ...bundle, routes }, new Map(), new Map())
+        expect((await fresh.getRoute('route-1'))?.kind).toBe('other')
       })
 
       it('round-trips ATES areas through export+import', async () => {

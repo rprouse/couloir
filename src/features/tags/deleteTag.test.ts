@@ -27,7 +27,7 @@ describe('deleteTag', () => {
     const route = await useRoutesStore.getState().add({
       user_id: 'local', name: 'R', description: '',
       geojson: { type: 'LineString', coordinates: [[-116, 49.5, 1500], [-116.01, 49.51, 1600]] },
-      source_hash: 'h', source_filename: null, color: '#E05C2A', ates: null, technical_difficulty: null, control_indices: null,
+      source_hash: 'h', source_filename: null, color: '#E05C2A', ates: null, technical_difficulty: null, kind: 'other', control_indices: null,
       distance_m: 0, elevation_gain_m: 0, elevation_loss_m: 0, tags: [tag.id], folder_id: null, hidden: false,
     })
 

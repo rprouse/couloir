@@ -172,6 +172,7 @@ function toRouteInput(parsed: ParsedGpx, hash: string, folderId: string | null):
     color: DEFAULTS.route.color,
     ates: null,
     technical_difficulty: null,
+    kind: 'other',
     control_indices: null,
     distance_m: parsed.distance_m,
     elevation_gain_m: parsed.elevation_gain_m,

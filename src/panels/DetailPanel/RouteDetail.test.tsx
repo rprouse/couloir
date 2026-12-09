@@ -38,6 +38,7 @@ const baseRoute: Route = {
   color: '#E05C2A',
   ates: 'complex',
   technical_difficulty: 'hard',
+  kind: 'other',
   control_indices: null,
   distance_m: 4321,
   elevation_gain_m: 800,

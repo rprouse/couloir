@@ -31,6 +31,7 @@ const route: Route = {
   color: '#123456',
   ates: 'complex',
   technical_difficulty: 'hard',
+  kind: 'other',
   control_indices: null,
 }
 
@@ -59,7 +60,7 @@ describe('routeToTrack / trackToRoute', () => {
     const r = trackToRoute(track)
     expect(r).toMatchObject({
       id: 't1', name: 'Line', geojson: track.geojson, created_at: track.created_at,
-      color: DEFAULTS.route.color, ates: null, technical_difficulty: null,
+      color: DEFAULTS.route.color, ates: null, technical_difficulty: null, kind: 'other',
     })
     expect(r).not.toHaveProperty('duration_s')
     expect(r).not.toHaveProperty('recorded_at')
