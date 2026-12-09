@@ -129,11 +129,15 @@ export const ATES_LAYER_IDS = [
 ] as const
 export const ATES_ATTRIBUTION = 'ATES ratings © Avalanche Canada'
 
-// Phase 26: Avalanche Canada's weather stations. Hidden below MINZOOM so a
-// whole-region view stays clear.
+// Phase 26: Avalanche Canada's weather stations, as avalanche.ca draws them:
+// nothing when zoomed right out, small circles over a wider area (DOTS_MINZOOM),
+// and pills with the number once zoomed in (LABELS_MINZOOM).
 export const WX_STATIONS_SOURCE_ID = 'wx-stations-source'
+export const WX_STATIONS_DOTS_LAYER_ID = 'wx-stations-dots'
 export const WX_STATIONS_LAYER_ID = 'wx-stations-symbols'
-export const WX_STATIONS_MINZOOM = 8
+export const WX_STATIONS_DOTS_MINZOOM = 6
+export const WX_STATIONS_LABELS_MINZOOM = 9
+export const WX_STATIONS_LAYER_IDS = [WX_STATIONS_DOTS_LAYER_ID, WX_STATIONS_LAYER_ID] as const
 export const WX_STATIONS_ATTRIBUTION = 'Weather stations © Avalanche Canada'
 
 // Fixed colour per class (the conventional ATES green/blue/black), not the
@@ -177,7 +181,7 @@ export const ATES_POI_ICONS: Record<AtesPoiType, WaypointIcon> = {
 // overlays are inserted beneath all of these.
 export const COULOIR_OVERLAY_LAYER_IDS: readonly string[] = [
   ...ATES_LAYER_IDS,
-  WX_STATIONS_LAYER_ID,
+  ...WX_STATIONS_LAYER_IDS,
   ROUTES_GLOW_LAYER_ID,
   ROUTES_LINE_LAYER_ID,
   ROUTES_HIT_LAYER_ID,

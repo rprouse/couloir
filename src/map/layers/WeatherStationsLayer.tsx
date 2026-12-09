@@ -8,18 +8,22 @@ import { WEATHER_STATIONS_REFRESH_MS, useWeatherStationsStore } from '../../stor
 import { addMissingImageHandler } from '../missingImages'
 import {
   WX_STATIONS_ATTRIBUTION,
+  WX_STATIONS_DOTS_LAYER_ID,
+  WX_STATIONS_DOTS_MINZOOM,
+  WX_STATIONS_LABELS_MINZOOM,
   WX_STATIONS_LAYER_ID,
-  WX_STATIONS_MINZOOM,
+  WX_STATIONS_LAYER_IDS,
   WX_STATIONS_SOURCE_ID,
 } from './layerStyles'
-import { buildWxStationIcon, parseWxStationImageId } from './wxStationIcons'
+import { buildWxStationIcon, parseWxStationImageId, WX_STATION_FILL, WX_STATION_INK } from './wxStationIcons'
 import { buildWxStationsGeoJson } from './wxStationsLayerData'
 
 // How often the summary's age is checked while stations are on.
 const TICK_MS = 60 * 1000
 
-// Phase 26: Avalanche Canada's weather stations, from zoom 8 up, labelled
-// with the air temperature or the last 24 h of snow (Settings). Loads the
+// Phase 26: Avalanche Canada's weather stations, drawn as avalanche.ca does:
+// nothing zoomed right out, small circles from zoom 6, and from zoom 9 pills
+// labelled with the last 24 h of snow or the air temperature (Settings). Loads the
 // summary while switched on and refreshes it every 15 minutes; a click opens
 // the station's panel.
 export function WeatherStationsLayer(): null {
@@ -59,18 +63,33 @@ export function WeatherStationsLayer(): null {
         data: buildWxStationsGeoJson(useWeatherStationsStore.getState().stations, settings.metric) as never,
         attribution: WX_STATIONS_ATTRIBUTION,
       })
+      const visibility = settings.enabled ? 'visible' : 'none'
+      map.addLayer({
+        id: WX_STATIONS_DOTS_LAYER_ID,
+        type: 'circle',
+        source: WX_STATIONS_SOURCE_ID,
+        minzoom: WX_STATIONS_DOTS_MINZOOM,
+        maxzoom: WX_STATIONS_LABELS_MINZOOM,
+        layout: { visibility },
+        paint: {
+          'circle-radius': 4,
+          'circle-color': WX_STATION_FILL,
+          'circle-stroke-color': WX_STATION_INK,
+          'circle-stroke-width': 1.25,
+        },
+      })
       map.addLayer({
         id: WX_STATIONS_LAYER_ID,
         type: 'symbol',
         source: WX_STATIONS_SOURCE_ID,
-        minzoom: WX_STATIONS_MINZOOM,
+        minzoom: WX_STATIONS_LABELS_MINZOOM,
         layout: {
           'icon-image': ['get', 'image'],
           // Crowded stations give way to each other rather than piling up;
           // the ones with a number win.
           'icon-allow-overlap': false,
           'symbol-sort-key': ['get', 'sortKey'],
-          visibility: settings.enabled ? 'visible' : 'none',
+          visibility,
         },
       })
     }
@@ -89,16 +108,20 @@ export function WeatherStationsLayer(): null {
     const onLeave = () => {
       if (useUiStore.getState().placement.mode === 'idle') map.getCanvas().style.cursor = ''
     }
-    map.on('click', WX_STATIONS_LAYER_ID, onClick)
-    map.on('mouseenter', WX_STATIONS_LAYER_ID, onEnter)
-    map.on('mouseleave', WX_STATIONS_LAYER_ID, onLeave)
+    for (const layer of WX_STATIONS_LAYER_IDS) {
+      map.on('click', layer, onClick)
+      map.on('mouseenter', layer, onEnter)
+      map.on('mouseleave', layer, onLeave)
+    }
 
     return () => {
       removeImageHandler()
       map.off('style.load', install)
-      map.off('click', WX_STATIONS_LAYER_ID, onClick)
-      map.off('mouseenter', WX_STATIONS_LAYER_ID, onEnter)
-      map.off('mouseleave', WX_STATIONS_LAYER_ID, onLeave)
+      for (const layer of WX_STATIONS_LAYER_IDS) {
+        map.off('click', layer, onClick)
+        map.off('mouseenter', layer, onEnter)
+        map.off('mouseleave', layer, onLeave)
+      }
     }
   }, [map])
 
@@ -110,8 +133,10 @@ export function WeatherStationsLayer(): null {
   }, [map, data])
 
   useEffect(() => {
-    if (!map || !map.getLayer(WX_STATIONS_LAYER_ID)) return
-    map.setLayoutProperty(WX_STATIONS_LAYER_ID, 'visibility', enabled ? 'visible' : 'none')
+    if (!map) return
+    for (const layer of WX_STATIONS_LAYER_IDS) {
+      if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', enabled ? 'visible' : 'none')
+    }
   }, [map, enabled])
 
   return null

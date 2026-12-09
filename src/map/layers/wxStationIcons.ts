@@ -1,22 +1,27 @@
 import { makeEmptyImageData } from './wpIcons'
 
-// Phase 26: a weather station marker, a small grey disc with a black border
-// and the number in black, drawn on demand per label ('wxs:-6', 'wxs:12',
-// 'wxs:–'). Drawn rather than set as text so it needs no basemap glyphs.
+// Phase 26: a zoomed-in weather station marker, a grey pill (a round-ended
+// rectangle) with a black border and the number in black, drawn on demand per
+// label ('wxs:-6', 'wxs:12', 'wxs:–'). Drawn rather than set as text so it
+// needs no basemap glyphs.
 
 const PREFIX = 'wxs:'
 // A dash, or a whole number of up to three digits.
 const LABEL = /^(–|-?\d{1,3})$/
 
 export const WX_ICON_PIXEL_RATIO = 2
-/** CSS px. Long labels ('-12') widen the disc into a pill. */
-const HEIGHT_PX = 20
-const PADDING_PX = 4
+/** CSS px. Never narrower than MIN_WIDTH_PX, so even '0' is a pill, not a disc. */
+const HEIGHT_PX = 18
+const MIN_WIDTH_PX = 28
+const PADDING_PX = 6
 const BORDER_PX = 1.5
 const FONT_PX = 11
 
-const FILL = '#c8c8c8'
-const INK = '#000000'
+// Shared with the zoomed-out circles (WeatherStationsLayer).
+export const WX_STATION_FILL = '#c8c8c8'
+export const WX_STATION_INK = '#000000'
+const FILL = WX_STATION_FILL
+const INK = WX_STATION_INK
 
 export function wxStationImageId(label: string): string {
   return `${PREFIX}${label}`
@@ -40,7 +45,7 @@ export function buildWxStationIcon(label: string): { data: ImageData; pixelRatio
   const font = `700 ${FONT_PX * pixelRatio}px system-ui, -apple-system, 'Segoe UI', sans-serif`
   probe.font = font
   const textWidth = probe.measureText(label).width
-  const width = Math.max(height, Math.ceil(textWidth + 2 * PADDING_PX * pixelRatio))
+  const width = Math.max(MIN_WIDTH_PX * pixelRatio, Math.ceil(textWidth + 2 * PADDING_PX * pixelRatio))
   canvas.width = width
   canvas.height = height
   // Resizing a canvas resets its state, so get a fresh context.

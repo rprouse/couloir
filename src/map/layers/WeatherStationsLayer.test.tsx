@@ -8,7 +8,12 @@ import { useWeatherStationsStore } from '../../store/weatherStations'
 import type { WxStationSummary } from '../../features/weatherStations/types'
 import { WeatherStationsLayer } from './WeatherStationsLayer'
 import { ENTITY_LAYER_IDS } from './AtesLayer'
-import { WX_STATIONS_ATTRIBUTION, WX_STATIONS_LAYER_ID, WX_STATIONS_MINZOOM, WX_STATIONS_SOURCE_ID } from './layerStyles'
+import {
+  WX_STATIONS_ATTRIBUTION,
+  WX_STATIONS_DOTS_LAYER_ID,
+  WX_STATIONS_LAYER_ID,
+  WX_STATIONS_SOURCE_ID,
+} from './layerStyles'
 
 // jsdom has no 2D canvas; the drawing falls back to a blank image.
 vi.mock('./wxStationIcons', async (importOriginal) => ({
@@ -35,13 +40,21 @@ describe('WeatherStationsLayer', () => {
   })
   afterEach(() => act(() => setMap(null)))
 
-  const layerSpec = () => map.addLayer.mock.calls[0][0] as { id: string; minzoom: number; layout: Record<string, unknown> }
+  type LayerSpec = { id: string; type: string; minzoom: number; maxzoom?: number; layout: Record<string, unknown> }
+  const layers = () => map.addLayer.mock.calls.map((c) => c[0] as LayerSpec)
+  const layerSpec = (id = WX_STATIONS_LAYER_ID) => layers().find((l) => l.id === id)!
   const sourceData = () => (map.addSource.mock.calls[0] as [string, { data: { features: { properties: { image: string } }[] }; attribution: string }])
 
-  it('adds the stations from zoom 8 up, with the Avalanche Canada credit', () => {
+  it('draws nothing zoomed right out, circles from zoom 6 and labelled pills from zoom 9', () => {
     render(<WeatherStationsLayer />)
-    expect(layerSpec()).toMatchObject({ id: WX_STATIONS_LAYER_ID, minzoom: WX_STATIONS_MINZOOM })
-    expect(WX_STATIONS_MINZOOM).toBe(8)
+    expect(layers().map((l) => l.id)).toEqual([WX_STATIONS_DOTS_LAYER_ID, WX_STATIONS_LAYER_ID])
+    expect(layerSpec(WX_STATIONS_DOTS_LAYER_ID)).toMatchObject({ type: 'circle', minzoom: 6, maxzoom: 9 })
+    expect(layerSpec()).toMatchObject({ type: 'symbol', minzoom: 9 })
+    expect(layerSpec().layout['icon-image']).toEqual(['get', 'image'])
+  })
+
+  it('labels the stations from the Avalanche Canada-credited source', () => {
+    render(<WeatherStationsLayer />)
     const [id, source] = sourceData()
     expect(id).toBe(WX_STATIONS_SOURCE_ID)
     expect(source.attribution).toBe(WX_STATIONS_ATTRIBUTION)
@@ -64,11 +77,13 @@ describe('WeatherStationsLayer', () => {
     useSettingsStore.setState({ weatherStations: { enabled: false, metric: 'temp' } })
     render(<WeatherStationsLayer />)
     expect(load).not.toHaveBeenCalled()
-    expect(layerSpec().layout.visibility).toBe('none')
+    expect(layers().map((l) => l.layout.visibility)).toEqual(['none', 'none'])
   })
 
-  it('opens the station panel on click, except while placing', () => {
+  it('opens the station panel on click, circle or pill, except while placing', () => {
     render(<WeatherStationsLayer />)
+    act(() => map.emitLayer('click', WX_STATIONS_DOTS_LAYER_ID, { features: [{ properties: { id: '902' } }] }))
+    expect(useUiStore.getState().panel).toEqual({ mode: 'station', stationId: '902' })
     act(() => map.emitLayer('click', WX_STATIONS_LAYER_ID, { features: [{ properties: { id: '901' } }] }))
     expect(useUiStore.getState().panel).toEqual({ mode: 'station', stationId: '901' })
 
@@ -90,6 +105,6 @@ describe('WeatherStationsLayer', () => {
   })
 
   it('counts as an entity layer, so the terrain popup stands aside', () => {
-    expect(ENTITY_LAYER_IDS).toContain(WX_STATIONS_LAYER_ID)
+    expect(ENTITY_LAYER_IDS).toEqual(expect.arrayContaining([WX_STATIONS_DOTS_LAYER_ID, WX_STATIONS_LAYER_ID]))
   })
 })
