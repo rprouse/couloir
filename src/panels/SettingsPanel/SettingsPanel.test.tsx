@@ -5,6 +5,7 @@ import { useSettingsStore } from '../../store/settings'
 import { useUiStore } from '../../store/ui'
 import { useMunterStore } from '../../store/munter'
 import { useAuthStore } from '../../store/auth'
+import { useMapRebuildStore } from '../../store/mapRebuild'
 
 describe('SettingsPanel', () => {
   beforeEach(() => {
@@ -171,5 +172,13 @@ describe('SettingsPanel', () => {
   it('has no database download link: that is a server command', () => {
     render(<SettingsPanel />)
     expect(screen.queryByRole('link', { name: /download the database/i })).not.toBeInTheDocument()
+  })
+
+  it('asks for the map to be rebuilt from Redraw map', async () => {
+    const user = userEvent.setup()
+    const before = useMapRebuildStore.getState().requests
+    render(<SettingsPanel />)
+    await user.click(screen.getByRole('button', { name: 'Redraw map' }))
+    expect(useMapRebuildStore.getState().requests).toBe(before + 1)
   })
 })
