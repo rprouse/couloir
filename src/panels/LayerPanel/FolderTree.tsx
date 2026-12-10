@@ -21,7 +21,7 @@ import { FolderNameInput } from './FolderNameInput'
 
 const ZOOM_PADDING_PX = 60
 
-// The Layers tab's library: folders (then Unfiled) with their items, each
+// The Layers tab's library: folders A–Z (then Unfiled) with their items, each
 // with a map switch. See docs/superpowers/plans/…-phase-15-folders-and-visibility.md.
 export function FolderTree(): JSX.Element {
   const folders = useFoldersStore((s) => s.folders)
@@ -77,8 +77,6 @@ export function FolderTree(): JSX.Element {
       showOnly: () => onFolder('show only this folder', (f) => store.showOnly(f)),
       showAll: () => run('show the items', () => showAllInFolder(id)),
       hideAll: () => run('hide the items', () => hideAllInFolder(id)),
-      moveUp: () => onFolder('move the folder', (f) => store.move(f, -1)),
-      moveDown: () => onFolder('move the folder', (f) => store.move(f, 1)),
       remove: () => onFolder('delete the folder', (f) => store.remove(f)),
       openItem: (item) => flyToAndOpen(item.type, item.id),
       toggleItem: (item) => run('switch the item', () => setItemHidden(item, !item.hidden)),
@@ -138,14 +136,12 @@ export function FolderTree(): JSX.Element {
       )}
 
       <ul className={styles.groups}>
-        {folders.map((folder, index) => (
+        {folders.map((folder) => (
           <FolderGroup
             key={folder.id}
             folder={folder}
             items={groups.get(folder.id) ?? []}
             expanded={expandedFolders.includes(folder.id)}
-            isFirst={index === 0}
-            isLast={index === folders.length - 1}
             offMapReason={reasonFor}
             dragging={dragging}
             actions={actionsFor(folder)}
@@ -157,8 +153,6 @@ export function FolderTree(): JSX.Element {
             folder={null}
             items={unfiled}
             expanded={expandedFolders.includes(UNFILED_KEY)}
-            isFirst
-            isLast
             offMapReason={reasonFor}
             dragging={dragging}
             actions={actionsFor(null)}
