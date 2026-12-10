@@ -600,6 +600,20 @@ export function storageContract(name: string, options: StorageContractOptions): 
         expect((await storage.getPhoto('photo-1'))?.folder_id).toBe('folder-1')
       })
 
+      it('keeps items filed when their folder is saved again (rename, switch, reorder)', async () => {
+        await storage.saveFolder(buildFolder())
+        await storage.saveRoute(buildRoute({ folder_id: 'folder-1' }))
+        await storage.saveTrack(buildTrack({ folder_id: 'folder-1' }))
+        await storage.saveWaypoint(buildWaypoint({ folder_id: 'folder-1' }))
+        await storage.savePhoto(buildPhoto({ folder_id: 'folder-1' }), new Blob(['a']), new Blob(['b']))
+        await storage.saveFolder(buildFolder({ name: 'Renamed', visible: false, sort_order: 3 }))
+        expect((await storage.getFolders()).map((f) => f.name)).toEqual(['Renamed'])
+        expect((await storage.getRoute('route-1'))?.folder_id).toBe('folder-1')
+        expect((await storage.getTrack('track-1'))?.folder_id).toBe('folder-1')
+        expect((await storage.getWaypoint('wp-1'))?.folder_id).toBe('folder-1')
+        expect((await storage.getPhoto('photo-1'))?.folder_id).toBe('folder-1')
+      })
+
       it('moves a photo between folders through updatePhotoMetadata', async () => {
         await storage.saveFolder(buildFolder({ id: 'f1' }))
         await storage.saveFolder(buildFolder({ id: 'f2', name: 'Other' }))
@@ -791,6 +805,13 @@ export function storageContract(name: string, options: StorageContractOptions): 
         expect(all[0].name).toBe('New')
       })
 
+      it('keeps a tag on its items when the tag is saved again', async () => {
+        await storage.saveTag(buildTag({ name: 'Old' }))
+        await storage.saveRoute(buildRoute({ tags: ['tag-1'] }))
+        await storage.saveTag(buildTag({ name: 'New', color: '#123456' }))
+        expect((await storage.getRoute('route-1'))?.tags).toEqual(['tag-1'])
+      })
+
       it('deletes a tag and removes its junction rows', async () => {
         await storage.saveTag(buildTag())
         await storage.saveRoute(buildRoute({ tags: ['tag-1'] }))
@@ -958,6 +979,20 @@ export function importContract(name: string, options: ImportContractOptions): vo
         const exported = await storage.exportAll()
         const bundle = { ...exported.bundle, folders: [], routes: [buildRoute({ folder_id: 'folder-1' })] }
         await storage.importAll(bundle, exported.photos, exported.thumbs)
+        expect((await storage.getRoute('route-1'))?.folder_id).toBe('folder-1')
+      })
+
+      it('keeps stored items filed when importAll replaces their folder', async () => {
+        await storage.saveFolder(buildFolder({ updated_at: '2026-06-01T00:00:00.000Z' }))
+        await storage.saveRoute(buildRoute({ folder_id: 'folder-1' }))
+        const exported = await storage.exportAll()
+        const bundle = {
+          ...exported.bundle,
+          folders: [buildFolder({ name: 'Newer', updated_at: '2026-07-01T00:00:00.000Z' })],
+          routes: [],
+        }
+        await storage.importAll(bundle, exported.photos, exported.thumbs)
+        expect((await storage.getFolders())[0].name).toBe('Newer')
         expect((await storage.getRoute('route-1'))?.folder_id).toBe('folder-1')
       })
 
