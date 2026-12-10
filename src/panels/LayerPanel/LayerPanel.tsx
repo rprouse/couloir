@@ -1,7 +1,6 @@
 import styles from './LayerPanel.module.css'
 import { useUiStore, type LayerKey } from '../../store/ui'
-import { ImportButton } from '../../features/import/ImportButton'
-import { AddPhotoButton } from '../../features/photos/AddPhotoButton'
+import { AddMenu } from './AddMenu'
 import type { DuplicateDecision, DuplicatePromptArgs } from '../../features/import/gpxImport'
 import { useRoutesStore } from '../../store/routes'
 import { useTracksStore } from '../../store/tracks'
@@ -10,7 +9,6 @@ import { usePhotosStore } from '../../store/photos'
 import { selectShown, useHiddenFolderIds } from '../../features/folders/visibility'
 import { TagFilterMenu } from './TagFilterMenu'
 import { FolderTree } from './FolderTree'
-import { FolderSelect } from '../../components/FolderSelect/FolderSelect'
 import { DEFAULTS } from '../../types'
 
 interface RowDef {
@@ -27,10 +25,10 @@ const ROWS: ReadonlyArray<RowDef> = [
 ]
 
 const EMPTY_HINTS: Record<LayerKey, string> = {
-  routes: 'Import a GPX route to get started.',
-  tracks: 'Import a recorded GPX track.',
-  waypoints: 'Use Add Waypoint, then click the map.',
-  photos: 'Use Add Photo to pin a recon photo.',
+  routes: 'Use Add to library to import a GPX route.',
+  tracks: 'Use Add to library to import a recorded GPX track.',
+  waypoints: 'Use Add to library to place a waypoint on the map.',
+  photos: 'Use Add to library to pin a recon photo.',
 }
 
 interface Props {
@@ -40,9 +38,6 @@ interface Props {
 export function LayerPanel({ promptDuplicate }: Props) {
   const visibility = useUiStore((s) => s.layerVisibility)
   const toggleLayer = useUiStore((s) => s.toggleLayer)
-  const startWaypointPlacement = useUiStore((s) => s.startWaypointPlacement)
-  const importFolderId = useUiStore((s) => s.importFolderId)
-  const setImportFolderId = useUiStore((s) => s.setImportFolderId)
   const routes    = useRoutesStore((s) => s.routes)
   const tracks    = useTracksStore((s) => s.tracks)
   const waypoints = useWaypointsStore((s) => s.waypoints)
@@ -75,17 +70,7 @@ export function LayerPanel({ promptDuplicate }: Props) {
   return (
     <div className={styles.panel}>
       <h2 className={styles.heading}>Layers</h2>
-      <div className={styles.actions}>
-        <ImportButton promptDuplicate={promptDuplicate} />
-        <button type="button" onClick={startWaypointPlacement}>
-          Add Waypoint
-        </button>
-        <AddPhotoButton />
-      </div>
-      <div className={styles.importFolder}>
-        <label htmlFor="import-folder">New items go to</label>
-        <FolderSelect id="import-folder" value={importFolderId} onChange={setImportFolderId} label="New items go to" />
-      </div>
+      <AddMenu promptDuplicate={promptDuplicate} />
       <ul className={styles.rows}>
         {ROWS.map((row) => {
           const inputId = `layer-toggle-${row.key}`

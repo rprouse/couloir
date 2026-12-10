@@ -54,38 +54,3 @@
   color: var(--color-text-dim);
   font-size: 12px;
 }
-
-.actions {
-  display: flex;
-  gap: var(--space-sm);
-}
-
-.actions button {
-  background: var(--color-bg-2);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-sm) var(--space-md);
-  cursor: pointer;
-  font: inherit;
-}
-
-.actions button:hover {
-  background: var(--color-bg-1);
-}
-
-.importFolder {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  font-size: 13px;
-  color: var(--color-text-dim);
-}
-
-.importFolder label {
-  white-space: nowrap;
-}
-
-.importFolder > :last-child {
-  flex: 1;
-}

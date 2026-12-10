@@ -75,6 +75,7 @@ describe('LayerPanel', () => {
     const user = userEvent.setup()
     useFoldersStore.setState({ folders: [buildFolder({ id: 'f1', name: 'Island Lake' })] })
     render(<LayerPanel promptDuplicate={stubPrompt} />)
+    await user.click(screen.getByRole('button', { name: 'Add to library' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'New items go to' }), 'Island Lake')
     expect(useUiStore.getState().importFolderId).toBe('f1')
     expect(localStorage.getItem('couloir_import_folder')).toBe('f1')
@@ -82,8 +83,10 @@ describe('LayerPanel', () => {
     useFoldersStore.setState({ folders: [] })
   })
 
-  it('renders an Add Photo button', () => {
+  it('offers Add Photo in the Add to library menu', async () => {
+    const user = userEvent.setup()
     render(<LayerPanel promptDuplicate={stubPrompt} />)
+    await user.click(screen.getByRole('button', { name: 'Add to library' }))
     expect(screen.getByRole('button', { name: /add photo/i })).toBeInTheDocument()
   })
 
@@ -141,11 +144,11 @@ describe('LayerPanel', () => {
     expect(routesRow?.querySelector('[data-count]')).toHaveAttribute('data-count', '1')
   })
 
-  it('dispatches startWaypointPlacement when the Add Waypoint button is clicked', () => {
+  it('dispatches startWaypointPlacement when Add Waypoint is chosen', async () => {
+    const user = userEvent.setup()
     render(<LayerPanel promptDuplicate={stubPrompt} />)
-    act(() => {
-      screen.getByRole('button', { name: /add waypoint/i }).click()
-    })
+    await user.click(screen.getByRole('button', { name: 'Add to library' }))
+    await user.click(screen.getByRole('button', { name: /add waypoint/i }))
     expect(useUiStore.getState().placement.mode).toBe('waypoint')
   })
 
@@ -242,14 +245,14 @@ describe('LayerPanel', () => {
       useWaypointsStore.setState({ waypoints: [] })
     })
     render(<LayerPanel promptDuplicate={stubPrompt} />)
-    expect(screen.getByText('Import a GPX route to get started.')).toBeInTheDocument()
-    expect(screen.getByText('Use Add Waypoint, then click the map.')).toBeInTheDocument()
+    expect(screen.getByText('Use Add to library to import a GPX route.')).toBeInTheDocument()
+    expect(screen.getByText('Use Add to library to place a waypoint on the map.')).toBeInTheDocument()
   })
 
   it('hides the hint once the layer has data', () => {
     act(() => useRoutesStore.setState({ routes: [fakeRoute('r1')] }))
     render(<LayerPanel promptDuplicate={stubPrompt} />)
-    expect(screen.queryByText('Import a GPX route to get started.')).toBeNull()
+    expect(screen.queryByText('Use Add to library to import a GPX route.')).toBeNull()
   })
 
   it('keeps filters independent per layer', () => {

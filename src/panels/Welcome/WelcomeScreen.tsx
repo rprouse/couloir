@@ -57,7 +57,7 @@ export function WelcomeScreen(): JSX.Element {
           <li className={styles.step}>
             <strong>Import your first GPX</strong>
             <span className={styles.subtle}>
-              Once the map loads, use Import GPX in the Layers panel, or drop a .gpx file onto the map.
+              Once the map loads, use Add to library in the Layers panel, or drop a .gpx file onto the map.
             </span>
           </li>
         </ol>

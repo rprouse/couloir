@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { sha256Hex } from '../../utils/hash'
 import { parseGpx } from '../../utils/gpx'
 import { useRoutesStore } from '../../store/routes'
@@ -10,18 +10,27 @@ import { showImportSummaryToast } from './importToast'
 
 interface Props {
   promptDuplicate: (args: DuplicatePromptArgs) => Promise<DuplicateDecision>
+  className?: string
+  // Button content; defaults to the plain "Import GPX" label.
+  children?: ReactNode
+  // Called once the file picker has been asked to open, e.g. to close a menu.
+  onPick?: () => void
 }
 
-export function ImportButton({ promptDuplicate }: Props): JSX.Element {
+export function ImportButton({ promptDuplicate, className, children, onPick }: Props): JSX.Element {
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   return (
     <>
       <button
         type="button"
-        onClick={() => inputRef.current?.click()}
+        className={className}
+        onClick={() => {
+          inputRef.current?.click()
+          onPick?.()
+        }}
       >
-        Import GPX
+        {children ?? 'Import GPX'}
       </button>
       <input
         ref={inputRef}

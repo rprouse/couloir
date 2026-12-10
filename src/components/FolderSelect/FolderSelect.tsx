@@ -12,11 +12,13 @@ interface Props {
   // Accessible name, e.g. "Folder" or "New items go to".
   label: string
   id?: string
+  // Extra class for the select, e.g. a compact pill.
+  className?: string
 }
 
 // Unfiled, the folders, and "New folder…", which asks for a name inline,
 // creates the folder and selects it.
-export function FolderSelect({ value, onChange, label, id }: Props): JSX.Element {
+export function FolderSelect({ value, onChange, label, id, className }: Props): JSX.Element {
   const folders = useFoldersStore((s) => s.folders)
   const [naming, setNaming] = useState(false)
   const [name, setName] = useState('')
@@ -78,7 +80,7 @@ export function FolderSelect({ value, onChange, label, id }: Props): JSX.Element
   return (
     <select
       id={id}
-      className={styles.select}
+      className={className ? `${styles.select} ${className}` : styles.select}
       aria-label={label}
       value={selected}
       onChange={(e) => {
