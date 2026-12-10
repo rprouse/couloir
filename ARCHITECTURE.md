@@ -674,6 +674,8 @@ Re-encoded JPEGs have all EXIF stripped before storage — both for privacy (no 
 
 MapLibre GL JS 6 is ESM-only with no default export: import it as `import * as maplibregl from 'maplibre-gl'` (or named imports). `main.tsx` calls `setWorkerUrl()` with the worker URL from Vite's `?worker&url` import before any map is created. The map needs WebGL 2; without it the `Map` constructor throws `GPUInitializationError` and `MapView` shows a banner instead of a blank map. Use only MapLibre's public API: there is no `map.transform` in 6.x, and `queryTerrainElevation()` returns the exaggerated altitude above sea level (`queryElevation()` in `src/map/terrain.ts` divides the exaggeration out).
 
+The GPU can scramble MapLibre's textures (tiles drawn as stretched icons or glyphs, maplibre-gl-js#2811), most likely under memory pressure with 3D terrain on. `MapView` recovers by building a new map in place: `requestMapRebuild()` (`src/store/mapRebuild.ts`) bumps a counter, and `MapView` removes the map and creates another with the old camera, basemap and key; `installDem` and the layer components reinstall on it through `style.load` and `useMap()`. Settings → **Redraw map** asks for it, and so does a WebGL context loss: on `webglcontextrestored`, or `CONTEXT_RESTORE_WAIT_MS` after `webglcontextlost` if the context never comes back. Both events log a `console.warn`, so a scrambled map can be traced to a context loss.
+
 Each data type is a self-contained MapLibre layer component that subscribes to its Zustand slice. Layers add their own sources and layers to the map on mount and remove them on unmount.
 
 ```

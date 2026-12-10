@@ -9,6 +9,7 @@ import { AtesAreasSection } from './AtesAreasSection'
 import { useMunterStore } from '../../store/munter'
 import { SPLIT_THRESHOLD_MAX_M, SPLIT_THRESHOLD_MIN_M } from '../../features/munter/munter'
 import { TREELINE_MAX_M } from '../../features/aspectSummary/aspectSummary'
+import { requestMapRebuild } from '../../store/mapRebuild'
 
 const MAPTILER_KEYS_URL = 'https://cloud.maptiler.com/account/keys/'
 
@@ -119,6 +120,15 @@ export function SettingsPanel() {
           />
           <span>Show centre crosshair and position readout</span>
         </label>
+        <div className={styles.column}>
+          <div className={styles.row}>
+            <button type="button" onClick={requestMapRebuild}>Redraw map</button>
+          </div>
+          <span className={styles.subtle}>
+            If the map draws scrambled tiles (stretched icons or letters), this rebuilds it in
+            place without reloading the page.
+          </span>
+        </div>
       </section>
 
       <section className={styles.section}>

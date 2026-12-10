@@ -63,6 +63,7 @@ export class MockMap {
   queryTerrainElevation = vi.fn((): number | null => null)
   getCenter = vi.fn(() => ({ lng: -115.063, lat: 49.504 }))
   getBearing = vi.fn(() => 0)
+  getPitch = vi.fn(() => 45)
   // MapLibre 6: one resolver per map for images the style lacks. Tests call
   // resolveMissingImage(id) to play MapLibre asking for one.
   missingImageResolver: ((id: string) => void | Promise<void>) | null = null

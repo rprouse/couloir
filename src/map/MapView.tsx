@@ -30,6 +30,7 @@ import { PhotoPositionMarker } from './placement/PhotoPositionMarker'
 import { MAP_DEFAULTS } from '../types'
 import { WelcomeScreen } from '../panels/Welcome/WelcomeScreen'
 import { debug } from '../utils/debug'
+import { CONTEXT_RESTORE_WAIT_MS, requestMapRebuild, useMapRebuildStore } from '../store/mapRebuild'
 
 export function MapView() {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -47,15 +48,28 @@ export function MapView() {
   // The map couldn't be created at all (no WebGL 2); nothing else will work.
   const [mapError, setMapError] = useState<string | null>(null)
   const [tileBannerVisible, setTileBannerVisible] = useState(false)
+  const rebuildRequests = useMapRebuildStore((s) => s.requests)
+  // The rebuild request the current map was built for; a newer one rebuilds.
+  const builtForRequest = useRef(rebuildRequests)
+  // Pending rebuild after a WebGL context loss MapLibre hasn't restored.
+  const contextLossTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Map lifecycle driven by maptilerKey + activeBasemap:
+  // Map lifecycle driven by maptilerKey + activeBasemap + rebuild requests:
   //   - null key: tear down any existing map.
   //   - key set, no map: create the map with the current basemap.
+  //   - rebuild requested, map exists: remove it and create a new one with
+  //     the same camera (clears scrambled GPU textures, maplibre-gl-js#2811).
   //   - key OR basemap changed, map exists: rebind the style on the existing map.
-  // The DEM source and terrain re-attach via installDem on style.load.
+  // The DEM source and terrain re-attach via installDem on style.load; the
+  // layer components reinstall on the new map through useMap().
   // The map is destroyed on full unmount via the bottom effect.
   useEffect(() => {
+    const clearContextLossTimer = () => {
+      if (contextLossTimer.current !== null) clearTimeout(contextLossTimer.current)
+      contextLossTimer.current = null
+    }
     if (!maptilerKey) {
+      clearContextLossTimer()
       if (mapRef.current) {
         mapRef.current.remove()
         mapRef.current = null
@@ -66,25 +80,38 @@ export function MapView() {
     }
     if (!containerRef.current) return
 
+    let camera: Pick<maplibregl.MapOptions, 'center' | 'zoom' | 'pitch' | 'bearing'> = {
+      center: MAP_DEFAULTS.center,
+      zoom: MAP_DEFAULTS.zoom,
+      pitch: MAP_DEFAULTS.pitch,
+      bearing: MAP_DEFAULTS.bearing,
+    }
     if (mapRef.current) {
-      // Key or basemap changed; clear error UI and reset the rolling-window
-      // monitor before rebinding the style.
+      // Clear error UI and reset the rolling-window monitor either way.
       setStyleError(null)
       setTileBannerVisible(false)
       monitorRef.current?.reset()
-      mapRef.current.setStyle(styleUrl(activeBasemap, maptilerKey))
-      return
+      if (builtForRequest.current === rebuildRequests) {
+        // Key or basemap changed: rebind the style on the existing map.
+        mapRef.current.setStyle(styleUrl(activeBasemap, maptilerKey))
+        return
+      }
+      const old = mapRef.current
+      camera = { center: old.getCenter(), zoom: old.getZoom(), pitch: old.getPitch(), bearing: old.getBearing() }
+      debug('rebuilding the map')
+      clearContextLossTimer()
+      old.remove()
+      mapRef.current = null
+      setMap(null)
     }
+    builtForRequest.current = rebuildRequests
 
     let map: maplibregl.Map
     try {
       map = new maplibregl.Map({
         container: containerRef.current,
         style: styleUrl(activeBasemap, maptilerKey),
-        center: MAP_DEFAULTS.center,
-        zoom: MAP_DEFAULTS.zoom,
-        pitch: MAP_DEFAULTS.pitch,
-        bearing: MAP_DEFAULTS.bearing,
+        ...camera,
         // Added below as a compact control in the bottom left.
         attributionControl: false,
       })
@@ -156,7 +183,26 @@ export function MapView() {
       monitor.recordError()
     }
     map.on('error', handleError)
-  }, [maptilerKey, setActiveTab, activeBasemap])
+
+    // The browser can take the GPU away (memory pressure, a driver reset).
+    // MapLibre rebuilds its style when the context comes back, but textures
+    // can still come back scrambled, so build a fresh map once it's restored,
+    // or after a wait if it never is. The warnings are deliberate: they are
+    // how a scrambled map can be traced back to a context loss.
+    map.on('webglcontextlost', () => {
+      console.warn('[couloir] The map lost its WebGL context; it will be rebuilt.')
+      clearContextLossTimer()
+      contextLossTimer.current = setTimeout(() => {
+        contextLossTimer.current = null
+        requestMapRebuild()
+      }, CONTEXT_RESTORE_WAIT_MS)
+    })
+    map.on('webglcontextrestored', () => {
+      console.warn('[couloir] The map got its WebGL context back; rebuilding it.')
+      clearContextLossTimer()
+      requestMapRebuild()
+    })
+  }, [maptilerKey, setActiveTab, activeBasemap, rebuildRequests])
 
   // React to terrain state changes (toggle + exaggeration slider).
   // Skips when the DEM source isn't installed yet — handled by installDem on
@@ -188,6 +234,8 @@ export function MapView() {
   // Destroy the map only on full component unmount.
   useEffect(() => {
     return () => {
+      if (contextLossTimer.current !== null) clearTimeout(contextLossTimer.current)
+      contextLossTimer.current = null
       if (mapRef.current) {
         mapRef.current.remove()
         mapRef.current = null

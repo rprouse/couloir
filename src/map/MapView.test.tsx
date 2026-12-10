@@ -4,6 +4,8 @@ import * as maplibre from 'maplibre-gl'
 import { MapView } from './MapView'
 import { useSettingsStore } from '../store/settings'
 import { useUiStore } from '../store/ui'
+import { CONTEXT_RESTORE_WAIT_MS, requestMapRebuild } from '../store/mapRebuild'
+import { getMap } from '../hooks/useMap'
 
 const MapMock = maplibre.Map as unknown as ReturnType<typeof vi.fn>
 
@@ -206,5 +208,97 @@ describe('MapView', () => {
     )
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  describe('rebuilding the map', () => {
+    type TestMap = {
+      emit: (e: string, p?: unknown) => void
+      remove: ReturnType<typeof vi.fn>
+      setStyle: ReturnType<typeof vi.fn>
+      getCenter: ReturnType<typeof vi.fn>
+      getZoom: ReturnType<typeof vi.fn>
+      getPitch: ReturnType<typeof vi.fn>
+      getBearing: ReturnType<typeof vi.fn>
+    }
+    let warn: ReturnType<typeof vi.spyOn>
+
+    beforeEach(() => {
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    })
+    afterEach(() => {
+      warn.mockRestore()
+      vi.useRealTimers()
+    })
+
+    it('replaces the map with a new one at the same camera on request', () => {
+      useSettingsStore.setState({ maptilerKey: 'KEY' })
+      useUiStore.getState().setBasemap('satellite')
+      render(<MapView />)
+      const old = MapMock.mock.results[0].value as TestMap
+      old.getCenter.mockReturnValue({ lng: -116.2, lat: 50.1 })
+      old.getZoom.mockReturnValue(14.5)
+      old.getPitch.mockReturnValue(60)
+      old.getBearing.mockReturnValue(-30)
+
+      act(() => requestMapRebuild())
+
+      expect(old.remove).toHaveBeenCalledTimes(1)
+      expect(old.setStyle).not.toHaveBeenCalled()
+      expect(MapMock).toHaveBeenCalledTimes(2)
+      const args = MapMock.mock.calls[1][0]
+      expect(args.style).toBe('https://api.maptiler.com/maps/satellite/style.json?key=KEY')
+      expect(args).toMatchObject({ center: { lng: -116.2, lat: 50.1 }, zoom: 14.5, pitch: 60, bearing: -30 })
+      expect(getMap()).toBe(MapMock.mock.results[1].value)
+    })
+
+    it('still rebinds the style, not the map, on a basemap change after a rebuild', () => {
+      useSettingsStore.setState({ maptilerKey: 'KEY' })
+      render(<MapView />)
+      act(() => requestMapRebuild())
+      act(() => useUiStore.getState().setBasemap('satellite'))
+
+      expect(MapMock).toHaveBeenCalledTimes(2)
+      const current = MapMock.mock.results[1].value as TestMap
+      expect(current.setStyle).toHaveBeenCalledWith('https://api.maptiler.com/maps/satellite/style.json?key=KEY')
+    })
+
+    it('rebuilds the map once a lost WebGL context is restored', () => {
+      useSettingsStore.setState({ maptilerKey: 'KEY' })
+      render(<MapView />)
+      const old = MapMock.mock.results[0].value as TestMap
+
+      act(() => old.emit('webglcontextlost'))
+      expect(MapMock).toHaveBeenCalledTimes(1)
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/lost its WebGL context/))
+
+      act(() => old.emit('webglcontextrestored'))
+      expect(old.remove).toHaveBeenCalledTimes(1)
+      expect(MapMock).toHaveBeenCalledTimes(2)
+    })
+
+    it('rebuilds the map anyway when a lost context is never restored', () => {
+      vi.useFakeTimers()
+      useSettingsStore.setState({ maptilerKey: 'KEY' })
+      render(<MapView />)
+      const old = MapMock.mock.results[0].value as TestMap
+
+      act(() => old.emit('webglcontextlost'))
+      act(() => vi.advanceTimersByTime(CONTEXT_RESTORE_WAIT_MS - 1))
+      expect(MapMock).toHaveBeenCalledTimes(1)
+      act(() => vi.advanceTimersByTime(1))
+      expect(MapMock).toHaveBeenCalledTimes(2)
+    })
+
+    it('rebuilds only once when the context is restored before the wait runs out', () => {
+      vi.useFakeTimers()
+      useSettingsStore.setState({ maptilerKey: 'KEY' })
+      render(<MapView />)
+      const old = MapMock.mock.results[0].value as TestMap
+
+      act(() => old.emit('webglcontextlost'))
+      act(() => old.emit('webglcontextrestored'))
+      act(() => vi.advanceTimersByTime(CONTEXT_RESTORE_WAIT_MS * 2))
+      expect(MapMock).toHaveBeenCalledTimes(2)
+    })
   })
 })
