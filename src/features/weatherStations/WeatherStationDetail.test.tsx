@@ -74,6 +74,13 @@ describe('WeatherStationDetail', () => {
   })
 
   it("leaves out a sensor that stopped days ago, and dates Latest from the newest reading", async () => {
+    // Pin the clock just past the hour: with the real one, the newest reading
+    // is 2-3 h old and reads "3 h ago" in the second half of every hour.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-01-15T12:10:00Z'))
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const latest = Math.floor(Date.now() / HOUR) * HOUR - 2 * HOUR
     const rows = [
       // A trailing hour with no readings at all (the station went quiet).

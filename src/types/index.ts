@@ -464,7 +464,7 @@ export const MAP_DEFAULTS = {
 
 // Semantic versioning, bumped with every change (AGENTS.md). Must match
 // package.json's version; src/types/version.test.ts checks it.
-export const APP_VERSION = '1.4.0'
+export const APP_VERSION = '1.4.1'
 
 // Backup ZIP format (src/features/backup). Bump BUNDLE_VERSION only for
 // breaking changes to metadata.json; readers reject newer versions.
