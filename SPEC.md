@@ -61,7 +61,7 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 - **Show all** and **Hide all** inside a folder switch every item in it on or off (all four types). Show all also turns the folder on; Hide all leaves the folder on, so you can switch everything off and then pick a few. They appear in the folder's menu, and inside the folder whenever some of its items are hidden.
 - The Layers tab lists folders in alphabetical order, then Unfiled, with shown-of-total counts. Each folder's menu: Rename, Zoom to folder, Show only this folder, Show all items, Hide all items, Delete. Deleting a folder moves its items to Unfiled.
 - Move an item to another folder (or Unfiled) by dragging it onto the folder in the Layers tab, with the Move button on its row (other folders, Unfiled, or a new folder; this is the way on a phone), or with the Folder picker in its detail panel, which saves straight away without Edit.
-- New items (GPX imports, waypoints, photos) go into the "New items go to" folder chosen in the Layers tab (remembered per browser). Every detail panel shows the folder and can change it, including creating a new folder inline.
+- New items (GPX imports, waypoints, photos) go into the "New items go to" folder chosen in the Layers tab's **Add to library** menu (remembered per browser). Every detail panel shows the folder and can change it, including creating a new folder inline.
 - Folder and item switches are stored in the library, so every device shows the same map. Folders are included in the ZIP backup.
 
 - Routes - rendered as colored polylines with direction indicators

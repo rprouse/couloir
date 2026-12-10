@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { importPhotoFile, type PhotoImportOutcome } from './photoImport'
 import { readPhotoExif } from '../../utils/exif'
 import { encodePhoto } from '../../utils/image'
@@ -10,12 +10,27 @@ import { showToast } from '../import/importToast'
 // position against terrain, without losing context if already zoomed in.
 const PHOTO_FLY_ZOOM = 14
 
-export function AddPhotoButton(): JSX.Element {
+interface Props {
+  className?: string
+  // Button content; defaults to the plain "Add Photo" label.
+  children?: ReactNode
+  // Called once the file picker has been asked to open, e.g. to close a menu.
+  onPick?: () => void
+}
+
+export function AddPhotoButton({ className, children, onPick }: Props = {}): JSX.Element {
   const inputRef = useRef<HTMLInputElement | null>(null)
   return (
     <>
-      <button type="button" onClick={() => inputRef.current?.click()}>
-        Add Photo
+      <button
+        type="button"
+        className={className}
+        onClick={() => {
+          inputRef.current?.click()
+          onPick?.()
+        }}
+      >
+        {children ?? 'Add Photo'}
       </button>
       <input
         ref={inputRef}
