@@ -260,7 +260,7 @@ Implementation plans for each phase are written just-in-time and live in `docs/s
 - [x] 27.4 Direction arrows and reverse
 - [x] 27.5 Run names
 - [x] 27.6 Docs
-- [ ] 27.7 Browser QA (user)
+- [x] 27.7 Browser QA (user)
 
 ---
 

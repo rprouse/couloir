@@ -46,8 +46,8 @@
 - [x] DATA-MODEL.md (type, column, migration 8, colours), ARCHITECTURE.md (layers), SPEC.md, AGENTS.md convention bullet, TASKS.md.
 
 ### 27.7 Browser QA (user)
-- [ ] Existing routes read as Other and look unchanged.
-- [ ] Picking a kind recolours the route; runs are solid.
-- [ ] Arrows from zoom 13 on routes and tracks, tinted to the line, pointing the right way; Reverse direction flips them.
-- [ ] Run names follow the line on each basemap (satellite, hybrid, outdoor, winter).
-- [ ] Backup and restore keep the kind.
+- [x] Existing routes read as Other and look unchanged.
+- [x] Picking a kind recolours the route; runs are solid.
+- [x] Arrows from zoom 13 on routes and tracks, tinted to the line, pointing the right way; Reverse direction flips them.
+- [x] Run names follow the line on each basemap (satellite, hybrid, outdoor, winter).
+- [x] Backup and restore keep the kind.

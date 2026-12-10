@@ -30,6 +30,19 @@ import type { SqlBackend, SqlOp, SqlRow, SqlValue } from './sqlBackend'
 const insertSql = (table: string, columns: readonly string[]): string =>
   `INSERT OR REPLACE INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`
 
+// Upsert for a table other rows point at with a foreign key. Never INSERT OR
+// REPLACE there: REPLACE deletes the old row first, which fires ON DELETE SET
+// NULL / CASCADE and unfiles every item in a folder or strips a tag from every
+// item. This updates the row in place instead.
+const upsertSql = (table: string, columns: readonly string[]): string =>
+  `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})
+   ON CONFLICT(id) DO UPDATE SET ${columns.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ')}`
+
+const UPSERT_FOLDER_SQL = upsertSql('folders', [
+  'id', 'user_id', 'name', 'visible', 'sort_order', 'created_at', 'updated_at',
+])
+const UPSERT_TAG_SQL = upsertSql('tags', ['id', 'name', 'color', 'created_at'])
+
 // Phase 15 filing columns, appended to every entity table.
 const FILING_COLUMNS = ['folder_id', 'hidden'] as const
 
@@ -407,7 +420,7 @@ export class SqlStorageProvider implements ImportableStorage {
 
   async saveTag(tag: Tag): Promise<void> {
     await this.db.run(
-      `INSERT OR REPLACE INTO tags (id, name, color, created_at) VALUES (?, ?, ?, ?)`,
+      UPSERT_TAG_SQL,
       [tag.id, tag.name, tag.color, tag.created_at],
     )
   }
@@ -437,9 +450,7 @@ export class SqlStorageProvider implements ImportableStorage {
 
   async saveFolder(folder: Folder): Promise<void> {
     await this.db.run(
-      `INSERT OR REPLACE INTO folders (
-         id, user_id, name, visible, sort_order, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      UPSERT_FOLDER_SQL,
       this.folderToRow(folder),
     )
   }
@@ -649,9 +660,7 @@ export class SqlStorageProvider implements ImportableStorage {
       const existingTs = currentFolders.get(f.id)
       if (existingTs !== undefined && f.updated_at <= existingTs) continue
       ops.push({
-        sql: `INSERT OR REPLACE INTO folders (
-                id, user_id, name, visible, sort_order, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        sql: UPSERT_FOLDER_SQL,
         params: this.folderToRow(f),
       })
     }
