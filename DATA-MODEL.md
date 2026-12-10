@@ -34,7 +34,7 @@ export interface Folder {
   user_id: string      // 'local' until Phase 24 (private libraries); accounts are in auth.db
   name: string
   visible: boolean     // the folder's map switch
-  sort_order: number   // ascending; ties sort by name (ignoring case), then id
+  sort_order: number   // storage order only; the app lists folders by name (sortFolders())
   created_at: string
   updated_at: string
 }

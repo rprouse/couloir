@@ -17,8 +17,6 @@ export interface FolderGroupActions {
   showOnly: () => void
   showAll: () => void
   hideAll: () => void
-  moveUp: () => void
-  moveDown: () => void
   remove: () => void
   openItem: (item: LibraryItem) => void
   toggleItem: (item: LibraryItem) => void
@@ -29,19 +27,17 @@ export interface FolderGroupActions {
 }
 
 interface Props {
-  /** null for the Unfiled group, which has no switch and can't be renamed, moved or deleted. */
+  /** null for the Unfiled group, which has no switch and can't be renamed or deleted. */
   folder: Folder | null
   items: LibraryItem[]
   expanded: boolean
-  isFirst: boolean
-  isLast: boolean
   offMapReason: (item: LibraryItem) => OffMapReason | null
   /** The item being dragged in the tree, if any. */
   dragging: LibraryItem | null
   actions: FolderGroupActions
 }
 
-export function FolderGroup({ folder, items, expanded, isFirst, isLast, offMapReason, dragging, actions }: Props): JSX.Element {
+export function FolderGroup({ folder, items, expanded, offMapReason, dragging, actions }: Props): JSX.Element {
   const [renaming, setRenaming] = useState(false)
   const [dropHover, setDropHover] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -151,8 +147,6 @@ export function FolderGroup({ folder, items, expanded, isFirst, isLast, offMapRe
             </button>
             {folder && (
               <>
-                <button type="button" role="menuitem" onClick={menuAction(actions.moveUp)} disabled={isFirst}>Move up</button>
-                <button type="button" role="menuitem" onClick={menuAction(actions.moveDown)} disabled={isLast}>Move down</button>
                 <button
                   type="button" role="menuitem" className={styles.danger}
                   onClick={menuAction(() => setConfirmingDelete(true))}

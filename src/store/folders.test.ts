@@ -27,11 +27,13 @@ describe('folders store', () => {
     vi.useRealTimers()
   })
 
-  it('loads folders from storage in storage order', async () => {
-    await getStorage().saveFolder(buildFolder({ id: 'b', name: 'B', sort_order: 1 }))
-    await getStorage().saveFolder(buildFolder({ id: 'a', name: 'A', sort_order: 0 }))
+  it('loads folders in alphabetical order, whatever their sort_order', async () => {
+    await getStorage().saveFolder(buildFolder({ id: 'a', name: 'b ridge', sort_order: 0 }))
+    await getStorage().saveFolder(buildFolder({ id: 'b', name: 'Area 10', sort_order: 1 }))
+    await getStorage().saveFolder(buildFolder({ id: 'c', name: 'Area 9', sort_order: 2 }))
+    await getStorage().saveFolder(buildFolder({ id: 'd', name: 'Écoles', sort_order: 3 }))
     await useFoldersStore.getState().load()
-    expect(names()).toEqual(['A', 'B'])
+    expect(names()).toEqual(['Area 9', 'Area 10', 'b ridge', 'Écoles'])
   })
 
   it('records a load failure in error', async () => {
@@ -45,8 +47,15 @@ describe('folders store', () => {
     const second = await useFoldersStore.getState().create('Corbin')
     expect(first).toMatchObject({ name: 'Island Lake', visible: true, sort_order: 0 })
     expect(second.sort_order).toBe(1)
-    expect(names()).toEqual(['Island Lake', 'Corbin'])
+    expect(names()).toEqual(['Corbin', 'Island Lake'])
     expect((await getStorage().getFolders()).map((f) => f.id)).toEqual([first.id, second.id])
+  })
+
+  it('re-sorts a renamed folder by its new name', async () => {
+    const a = await useFoldersStore.getState().create('Alpha')
+    await useFoldersStore.getState().create('Bravo')
+    await useFoldersStore.getState().rename(a.id, 'Charlie')
+    expect(names()).toEqual(['Bravo', 'Charlie'])
   })
 
   it('renames and switches a folder, bumping updated_at', async () => {
@@ -85,28 +94,6 @@ describe('folders store', () => {
     await useFoldersStore.getState().setVisible(a.id, false)
     await useFoldersStore.getState().showAllFolders()
     expect(useFoldersStore.getState().folders.every((f) => f.visible)).toBe(true)
-  })
-
-  it('moves a folder up and down, and ignores moves past either end', async () => {
-    await useFoldersStore.getState().create('A')
-    const b = await useFoldersStore.getState().create('B')
-    await useFoldersStore.getState().create('C')
-    await useFoldersStore.getState().move(b.id, -1)
-    expect(names()).toEqual(['B', 'A', 'C'])
-    await useFoldersStore.getState().move(b.id, -1)
-    expect(names()).toEqual(['B', 'A', 'C'])
-    await useFoldersStore.getState().move(b.id, 1)
-    await useFoldersStore.getState().move(b.id, 1)
-    expect(names()).toEqual(['A', 'C', 'B'])
-    expect((await getStorage().getFolders()).map((f) => f.name)).toEqual(['A', 'C', 'B'])
-  })
-
-  it('moves folders whose sort_order is tied', async () => {
-    await getStorage().saveFolder(buildFolder({ id: 'a', name: 'A', sort_order: 0 }))
-    await getStorage().saveFolder(buildFolder({ id: 'b', name: 'B', sort_order: 0 }))
-    await useFoldersStore.getState().load()
-    await useFoldersStore.getState().move('b', -1)
-    expect(names()).toEqual(['B', 'A'])
   })
 
   it('remove deletes the folder and makes its items Unfiled in every entity store', async () => {

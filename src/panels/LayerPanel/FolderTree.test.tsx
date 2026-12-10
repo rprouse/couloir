@@ -61,9 +61,10 @@ describe('FolderTree', () => {
     expect(screen.getByText(/create a folder/i)).toBeInTheDocument()
   })
 
-  it('lists folders in order, then Unfiled, with shown-of-total counts', async () => {
+  it('lists folders alphabetically, then Unfiled, with shown-of-total counts', async () => {
     await seed({
-      folders: [lizard, islandLake],
+      // sort_order says Lizard Range first; the tree goes by name.
+      folders: [{ ...lizard, sort_order: 0 }, { ...islandLake, sort_order: 1 }],
       routes: [
         buildRoute({ id: 'r1', folder_id: 'f1' }),
         buildRoute({ id: 'r2', folder_id: 'f1', hidden: true }),

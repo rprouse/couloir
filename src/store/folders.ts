@@ -9,8 +9,9 @@ import { useWaypointsStore } from './waypoints'
 import { usePhotosStore } from './photos'
 import { useUiStore } from './ui'
 
-// Phase 15 folders: one level of named groups (usually an area). Kept sorted
-// the way storage lists them: sort_order, then name ignoring case, then id.
+// Phase 15 folders: one level of named groups (usually an area). Kept in
+// alphabetical order (ignoring case and accents, numbers in numeric order).
+// sort_order is still stored but no longer decides the order.
 
 interface FoldersState {
   folders: Folder[]
@@ -18,7 +19,7 @@ interface FoldersState {
   error: string | null
 
   load: () => Promise<void>
-  /** New folder at the end of the list. */
+  /** New folder, placed by name. */
   create: (name: string) => Promise<Folder>
   rename: (id: string, name: string) => Promise<void>
   /** The folder's own map switch. */
@@ -27,8 +28,6 @@ interface FoldersState {
   showOnly: (id: string) => Promise<void>
   /** Turn every folder on. */
   showAllFolders: () => Promise<void>
-  /** Swap with the neighbouring folder (-1 = up, 1 = down). No-op at either end. */
-  move: (id: string, direction: -1 | 1) => Promise<void>
   /** Delete the folder; its items become Unfiled in storage and in the entity stores. */
   remove: (id: string) => Promise<void>
 }
@@ -43,10 +42,12 @@ export function resolveImportFolderId(): string | null {
   return id !== null && useFoldersStore.getState().folders.some((f) => f.id === id) ? id : null
 }
 
+const FOLDER_NAME_ORDER = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
+
 export function sortFolders(folders: readonly Folder[]): Folder[] {
   return [...folders].sort((a, b) =>
-    a.sort_order - b.sort_order ||
-    a.name.toLowerCase().localeCompare(b.name.toLowerCase()) ||
+    FOLDER_NAME_ORDER.compare(a.name, b.name) ||
+    a.name.localeCompare(b.name) ||
     a.id.localeCompare(b.id))
 }
 
@@ -76,7 +77,7 @@ export const useFoldersStore = create<FoldersState>((set, get) => {
       set({ loading: true, error: null })
       try {
         const folders = await getStorage().getFolders()
-        set({ folders, loading: false })
+        set({ folders: sortFolders(folders), loading: false })
       } catch (err) {
         set({ error: String(err), loading: false })
       }
@@ -106,17 +107,6 @@ export const useFoldersStore = create<FoldersState>((set, get) => {
     showOnly: (id) => savePatched(get().folders.map((f) => [f.id, { visible: f.id === id }])),
 
     showAllFolders: () => savePatched(get().folders.map((f) => [f.id, { visible: true }])),
-
-    move: async (id, direction) => {
-      const folders = get().folders
-      const i = folders.findIndex((f) => f.id === id)
-      const j = i + direction
-      if (i < 0 || j < 0 || j >= folders.length) return
-      // Renumber the whole list so ties (equal sort_order) can't block a move.
-      const order = folders.map((f) => f.id)
-      ;[order[i], order[j]] = [order[j], order[i]]
-      await savePatched(order.map((fid, index) => [fid, { sort_order: index }]))
-    },
 
     remove: async (id) => {
       await getStorage().deleteFolder(id)
