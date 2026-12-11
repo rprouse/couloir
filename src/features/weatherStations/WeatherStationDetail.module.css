@@ -8,6 +8,8 @@
 .title {
   margin: 0 0 var(--space-xs);
   font-size: 16px;
+  /* Clear of the detail panel's close button in the top-right corner. */
+  padding-right: calc(36px + var(--space-sm));
 }
 
 .dim,

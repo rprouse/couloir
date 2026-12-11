@@ -1,0 +1,26 @@
+/* Doubled class: panels style every `button` inside them (`.panel button`),
+   which would otherwise outrank a single class. */
+.close.close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: var(--color-danger);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.close.close:hover {
+  background: var(--color-danger);
+  filter: brightness(1.1);
+}
+
+.close.close:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}

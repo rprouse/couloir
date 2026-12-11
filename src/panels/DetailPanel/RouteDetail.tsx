@@ -70,7 +70,7 @@ function RouteView({ route }: { route: Route }): JSX.Element {
   return (
     <>
       <div className={styles.header}>
-        <h2 className={styles.heading}>{route.name}</h2>
+        <h2 className={styles.heading} title={route.name}>{route.name}</h2>
         <div className={styles.actions}>
           <IconButton
             icon="download"

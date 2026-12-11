@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import styles from './PhotoLightbox.module.css'
+import { CloseButton } from '../../components/CloseButton/CloseButton'
 
 interface Props {
   url: string
@@ -44,9 +45,7 @@ export function PhotoLightbox({ url, alt, onClose }: Props): JSX.Element {
         title={actualSize ? 'Click to fit the window' : 'Click for actual size'}
         onClick={() => setActualSize((v) => !v)}
       />
-      <button type="button" className={styles.close} onClick={onClose} aria-label="Close photo">
-        ×
-      </button>
+      <CloseButton className={styles.close} onClick={onClose} label="Close photo" />
     </div>,
     document.body,
   )

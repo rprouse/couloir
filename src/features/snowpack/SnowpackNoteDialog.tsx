@@ -17,6 +17,7 @@ import {
   type NoteDraft,
 } from './noteDraft'
 import styles from './SnowpackNoteDialog.module.css'
+import { CloseButton } from '../../components/CloseButton/CloseButton'
 
 // The compass buttons in a 3×3 grid, centre empty.
 const WIND_GRID: (CompassPoint | null)[] = ['NW', 'N', 'NE', 'W', null, 'E', 'SW', 'S', 'SE']
@@ -363,7 +364,7 @@ function Shell({
       <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="snowpack-note-title">
         <header className={styles.header}>
           <h2 id="snowpack-note-title" className={styles.title}>{title}</h2>
-          <button type="button" className={styles.close} onClick={onBackdrop} aria-label="Close">✕</button>
+          <CloseButton onClick={onBackdrop} />
         </header>
         {children}
       </div>

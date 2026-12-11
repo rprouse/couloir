@@ -58,7 +58,7 @@ function WaypointView({ wp }: { wp: Waypoint }): JSX.Element {
       <div className={styles.header}>
         <div className={shared.row}>
           <WaypointBadge icon={marker.icon} color={marker.color} size={28} label={iconLabel(marker.icon)} />
-          <h2 className={styles.heading}>{wp.name}</h2>
+          <h2 className={styles.heading} title={wp.name}>{wp.name}</h2>
         </div>
         <div className={styles.actions}>
           <IconButton

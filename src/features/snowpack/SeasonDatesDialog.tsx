@@ -3,6 +3,7 @@ import { useSeasonPhases, useSnowpackStore } from '../../store/snowpack'
 import { defaultSeason, seasonLabel, seasonRange } from './season'
 import { SnowpackNoteError } from './validate'
 import styles from './SnowpackNoteDialog.module.css'
+import { CloseButton } from '../../components/CloseButton/CloseButton'
 
 interface Props {
   season: string
@@ -75,7 +76,7 @@ export function SeasonDatesDialog({ season, onClose }: Props): JSX.Element {
       <div className={`${styles.dialog} ${styles.narrow}`} role="dialog" aria-modal="true" aria-labelledby="season-dates-title">
         <header className={styles.header}>
           <h2 id="season-dates-title" className={styles.title}>{seasonLabel(season)} season dates</h2>
-          <button type="button" className={styles.close} onClick={onClose} aria-label="Close">✕</button>
+          <CloseButton onClick={onClose} />
         </header>
         <form
           className={styles.form}

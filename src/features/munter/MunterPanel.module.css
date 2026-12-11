@@ -307,18 +307,6 @@
   font-size: 12px;
 }
 
-.panel .close {
-  align-self: flex-end;
-  background: var(--color-danger);
-  border: none;
-  padding: var(--space-sm) var(--space-md);
-}
-
-.panel .close:hover {
-  background: var(--color-danger);
-  filter: brightness(1.1);
-}
-
 @media (max-width: 640px) {
   .panel {
     position: fixed;

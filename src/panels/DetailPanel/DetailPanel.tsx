@@ -7,6 +7,7 @@ import { PhotoCreate } from './PhotoCreate'
 import { WaypointDetail } from './WaypointDetail'
 import { PhotoDetail } from './PhotoDetail'
 import { WeatherStationDetail } from '../../features/weatherStations/WeatherStationDetail'
+import { CloseButton } from '../../components/CloseButton/CloseButton'
 
 export function DetailPanel(): JSX.Element | null {
   const panel = useUiStore((s) => s.panel)
@@ -36,10 +37,8 @@ export function DetailPanel(): JSX.Element | null {
 
   return (
     <aside className={styles.panel} role="complementary" aria-label="Detail panel">
+      <CloseButton className={styles.close} onClick={closePanel} />
       {body}
-      <button type="button" className={styles.close} onClick={closePanel}>
-        Close
-      </button>
     </aside>
   )
 }

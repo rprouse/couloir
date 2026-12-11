@@ -61,15 +61,6 @@
   gap: var(--space-sm);
 }
 
-.close {
-  background: none;
-  border: none;
-  color: var(--color-text-dim);
-  font-size: 18px;
-  padding: var(--space-xs) var(--space-sm);
-  cursor: pointer;
-}
-
 .scroll {
   flex: 1;
   overflow-y: auto;

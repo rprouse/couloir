@@ -64,7 +64,7 @@ function TrackView({ track }: { track: Track }): JSX.Element {
   return (
     <>
       <div className={styles.header}>
-        <h2 className={styles.heading}>{track.name}</h2>
+        <h2 className={styles.heading} title={track.name}>{track.name}</h2>
         <div className={styles.actions}>
           <IconButton
             icon="download"
