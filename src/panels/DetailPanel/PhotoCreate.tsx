@@ -36,7 +36,6 @@ export function PhotoCreate(): JSX.Element {
   )
   const lat = useUiStore((s) => draftNumber(s.panel, 'lat'))
   const lng = useUiStore((s) => draftNumber(s.panel, 'lng'))
-  const closePanel = useUiStore((s) => s.closePanel)
   const openEntity = useUiStore((s) => s.openEntity)
   const add = usePhotosStore((s) => s.add)
   const map = useMap()
@@ -97,8 +96,7 @@ export function PhotoCreate(): JSX.Element {
       <div className={styles.header}>
         <h2 className={styles.heading}>New photo</h2>
         <div className={styles.actions}>
-          <button type="button" onClick={closePanel}>Cancel</button>
-          <button type="button" onClick={onSave} disabled={!canSave}>
+          <button type="button" className={styles.save} onClick={onSave} disabled={!canSave}>
             {saving ? 'Saving…' : 'Save'}
           </button>
         </div>

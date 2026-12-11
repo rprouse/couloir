@@ -12,6 +12,8 @@
   --color-danger: #ef4444;
   --color-warn: #f59e0b;
   --color-ok: #22c55e;
+  /* Save buttons: a darker green than --color-ok so white text reads on it. */
+  --color-save: #16a34a;
   --color-photo-frame: #ffffff;
   --color-marker-glyph: #ffffff;
   /* Translucent grey shared by every panel floating over the map. */

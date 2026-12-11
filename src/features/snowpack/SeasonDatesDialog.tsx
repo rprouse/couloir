@@ -105,8 +105,7 @@ export function SeasonDatesDialog({ season, onClose }: Props): JSX.Element {
           <div className={styles.footer}>
             <button type="button" className={styles.link} onClick={reset}>Reset to defaults</button>
             <div className={styles.footerActions}>
-              <button type="button" className={styles.secondary} onClick={onClose}>Cancel</button>
-              <button type="submit" className={styles.primary} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+              <button type="submit" className={styles.save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
             </div>
           </div>
         </form>

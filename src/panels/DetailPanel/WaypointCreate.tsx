@@ -25,7 +25,6 @@ import { CoordinatesField } from './CoordinatesField'
 // left blank for the user to enter (or leave null).
 export function WaypointCreate(): JSX.Element {
   const panel = useUiStore((s) => s.panel)
-  const closePanel = useUiStore((s) => s.closePanel)
   const openEntity = useUiStore((s) => s.openEntity)
   const add = useWaypointsStore((s) => s.add)
   const map = useMap()
@@ -102,15 +101,12 @@ export function WaypointCreate(): JSX.Element {
     }
   }
 
-  const onCancel = () => closePanel()
-
   return (
     <>
       <div className={styles.header}>
         <h2 className={styles.heading}>New waypoint</h2>
         <div className={styles.actions}>
-          <button type="button" onClick={onCancel}>Cancel</button>
-          <button type="button" onClick={onSave} disabled={!canSave}>Save</button>
+          <button type="button" className={styles.save} onClick={onSave} disabled={!canSave}>Save</button>
         </div>
       </div>
 
