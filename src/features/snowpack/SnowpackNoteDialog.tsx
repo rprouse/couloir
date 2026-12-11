@@ -329,8 +329,7 @@ function NoteForm(): JSX.Element | null {
                 )}
               </div>
               <div className={styles.footerActions}>
-                <button type="button" className={styles.secondary} onClick={requestClose}>Cancel</button>
-                <button type="submit" className={styles.primary} disabled={!canSave} title="Save (Ctrl+Enter)">
+                <button type="submit" className={styles.save} disabled={!canSave} title="Save (Ctrl+Enter)">
                   {busy ? 'Saving…' : 'Save'}
                 </button>
               </div>

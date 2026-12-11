@@ -6,6 +6,7 @@ import { useTagsStore } from '../../store/tags'
 import { setStorage } from '../../storage/provider'
 import { InMemoryStorageProvider } from '../../storage/memory'
 import { WaypointCreate } from './WaypointCreate'
+import { DetailPanel } from './DetailPanel'
 import { useFoldersStore } from '../../store/folders'
 import { getStorage } from '../../storage/provider'
 import { buildFolder } from '../../storage/contract'
@@ -89,9 +90,9 @@ describe('WaypointCreate', () => {
     expect(screen.getByRole('button', { name: /save/i })).toBeDisabled()
   })
 
-  it('returns the panel to idle on Cancel without writing to storage', () => {
-    render(<WaypointCreate />)
-    fireEvent.click(screen.getByRole('button', { name: /cancel/i }))
+  it('returns the panel to idle on Close without writing to storage', () => {
+    render(<DetailPanel />)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(useWaypointsStore.getState().waypoints).toHaveLength(0)
     expect(useUiStore.getState().panel.mode).toBe('idle')
   })

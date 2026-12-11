@@ -191,7 +191,7 @@ describe('SnowpackNoteDialog', () => {
   it('closes at once when nothing changed, and asks first when something did', () => {
     render(<SnowpackNoteDialog />)
     openCreate()
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
 
     openCreate()

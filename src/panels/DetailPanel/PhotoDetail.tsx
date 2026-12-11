@@ -173,7 +173,7 @@ function PhotoEdit({ photo }: { photo: Photo }): JSX.Element {
         <h2 className={styles.heading}>Edit photo</h2>
         <div className={styles.actions}>
           <button type="button" onClick={() => openEntity('photo', photo.id)}>Cancel</button>
-          <button type="button" onClick={onSave} disabled={!canSave}>Save</button>
+          <button type="button" className={styles.save} onClick={onSave} disabled={!canSave}>Save</button>
         </div>
       </div>
 

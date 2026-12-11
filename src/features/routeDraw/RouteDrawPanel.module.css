@@ -47,6 +47,17 @@
   filter: brightness(1.1);
 }
 
+.panel .save {
+  background: var(--color-save);
+  border-color: var(--color-save);
+  color: #ffffff;
+}
+
+.panel .save:hover:not(:disabled) {
+  background: var(--color-save);
+  filter: brightness(1.1);
+}
+
 .panel .danger {
   border-color: var(--color-danger);
   color: var(--color-danger);

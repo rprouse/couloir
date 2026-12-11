@@ -68,6 +68,23 @@
   background: var(--color-bg-0);
 }
 
+.actions .save {
+  background: var(--color-save);
+  border-color: var(--color-save);
+  color: #fff;
+  font-weight: 600;
+}
+
+.actions .save:hover:not(:disabled) {
+  background: var(--color-save);
+  filter: brightness(1.1);
+}
+
+.actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* Square icon button, same height as the text buttons beside it. */
 .actions .iconButton {
   display: inline-flex;

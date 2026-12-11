@@ -132,7 +132,7 @@ function DrawStep({ onNext }: { onNext: () => void }): JSX.Element {
           ) : (
             <button
               type="button"
-              className={styles.primary}
+              className={styles.save}
               onClick={() => void s.saveEdit()}
               disabled={!enough || s.saving || !s.dirty}
             >
@@ -212,7 +212,7 @@ function NewRouteDetails({ onBack }: { onBack: () => void }): JSX.Element {
 
       <div className={styles.footer}>
         <button type="button" onClick={onBack} disabled={saving}>Back</button>
-        <button type="button" className={styles.primary} onClick={onSave} disabled={!canSave}>
+        <button type="button" className={styles.save} onClick={onSave} disabled={!canSave}>
           {saving ? 'Saving…' : 'Save route'}
         </button>
       </div>

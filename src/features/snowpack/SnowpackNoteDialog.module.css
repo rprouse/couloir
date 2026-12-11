@@ -326,6 +326,7 @@
 }
 
 .primary,
+.save,
 .secondary,
 .danger {
   border-radius: var(--radius-sm);
@@ -342,7 +343,15 @@
   font-weight: 600;
 }
 
-.primary:disabled {
+.save {
+  background: var(--color-save);
+  border: 1px solid var(--color-save);
+  color: #fff;
+  font-weight: 600;
+}
+
+.primary:disabled,
+.save:disabled {
   opacity: 0.45;
   cursor: default;
 }

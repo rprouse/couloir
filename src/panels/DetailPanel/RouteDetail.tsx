@@ -201,7 +201,7 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
         <h2 className={styles.heading}>Edit route</h2>
         <div className={styles.actions}>
           <button type="button" onClick={onCancel}>Cancel</button>
-          <button type="button" onClick={onSave} disabled={!canSave}>
+          <button type="button" className={styles.save} onClick={onSave} disabled={!canSave}>
             Save
           </button>
         </div>

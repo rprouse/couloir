@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { act } from 'react'
 import { PhotoCreate } from './PhotoCreate'
+import { DetailPanel } from './DetailPanel'
 import { useUiStore } from '../../store/ui'
 import { usePhotosStore } from '../../store/photos'
 import { useTagsStore } from '../../store/tags'
@@ -81,10 +82,10 @@ describe('PhotoCreate', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
-  it('Cancel discards the pending photo', () => {
+  it('Close discards the pending photo', () => {
     openCreate()
-    render(<PhotoCreate />)
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    render(<DetailPanel />)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(useUiStore.getState().panel.mode).toBe('idle')
     expect(usePhotosStore.getState().photos).toHaveLength(0)
   })
