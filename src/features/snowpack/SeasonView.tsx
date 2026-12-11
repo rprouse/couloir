@@ -18,6 +18,7 @@ import {
 } from './season'
 import { formatNumber, noteChips, problemText, seasonStats } from './summary'
 import styles from './SeasonView.module.css'
+import { CloseButton } from '../../components/CloseButton/CloseButton'
 
 // Phase 25: the whole season's journal, full screen over the map. Opened from
 // the sidebar's Snow button through useSnowpackStore().openView().
@@ -135,7 +136,7 @@ function SeasonViewBody(): JSX.Element {
         <div className={styles.headerActions}>
           <button type="button" className={styles.secondary} onClick={() => setDatesOpen(true)}>Season dates…</button>
           <button type="button" className={styles.primary} onClick={addNote}>Add note</button>
-          <button ref={closeRef} type="button" className={styles.close} onClick={closeView} aria-label="Close snowpack journal">✕</button>
+          <CloseButton ref={closeRef} onClick={closeView} label="Close snowpack journal" />
         </div>
       </header>
 

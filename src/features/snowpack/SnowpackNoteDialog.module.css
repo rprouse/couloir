@@ -54,15 +54,6 @@
   font-weight: 600;
 }
 
-.close {
-  background: none;
-  border: none;
-  color: var(--color-text-dim);
-  font-size: 16px;
-  cursor: pointer;
-  padding: var(--space-xs);
-}
-
 .form {
   display: flex;
   flex-direction: column;

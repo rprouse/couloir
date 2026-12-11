@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './MunterPanel.module.css'
+import { CloseButton } from '../../components/CloseButton/CloseButton'
 import { useMunterStore, type ManualLeg } from '../../store/munter'
 import { useUiStore } from '../../store/ui'
 import { parseGpx } from '../../utils/gpx'
@@ -116,6 +117,7 @@ export function MunterPanel({ promptDuplicate }: Props): JSX.Element | null {
               if (file) void onFile(file)
             }}
           />
+          <CloseButton onClick={close} />
         </div>
       </div>
 
@@ -145,10 +147,6 @@ export function MunterPanel({ promptDuplicate }: Props): JSX.Element | null {
       ) : (
         <p className={styles.subtle}>This {source.kind} no longer exists.</p>
       )}
-
-      <button type="button" className={styles.close} onClick={close}>
-        Close
-      </button>
     </aside>
   )
 }

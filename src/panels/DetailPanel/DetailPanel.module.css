@@ -16,20 +16,41 @@
   color: var(--color-text);
 }
 
+.panel > .close {
+  position: absolute;
+  top: var(--space-lg);
+  right: var(--space-lg);
+}
+
+/* Buttons on top, beside the close button; the title below them gets the
+   panel's full width. */
 .header {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-sm);
+  flex-direction: column;
+  gap: var(--space-md);
 }
 
 .heading {
   margin: 0;
-  font-size: 16px;
+  min-width: 0;
+  font-size: 20px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Kept after the title in the markup (headings read first), drawn above it.
+   The padding keeps clear of the close button pinned in the corner. */
+.header > .actions {
+  order: -1;
+  min-height: 36px;
+  padding-right: calc(36px + var(--space-sm));
 }
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
 }
 
@@ -55,21 +76,6 @@
   padding: var(--space-sm);
 }
 
-.close {
-  align-self: flex-end;
-  background: var(--color-danger);
-  color: var(--color-text);
-  border: none;
-  border-radius: var(--radius-sm);
-  padding: var(--space-sm) var(--space-md);
-  cursor: pointer;
-  font: inherit;
-}
-
-.close:hover {
-  filter: brightness(1.1);
-}
-
 .subtle {
   color: var(--color-text-dim);
   font-size: 12px;
@@ -88,6 +94,11 @@
     padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom));
     z-index: 50;
     animation: sheet-up 160ms ease-out;
+  }
+
+  .panel > .close {
+    top: var(--space-md);
+    right: var(--space-md);
   }
 }
 

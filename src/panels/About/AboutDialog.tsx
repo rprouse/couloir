@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import styles from './AboutDialog.module.css'
+import { CloseButton } from '../../components/CloseButton/CloseButton'
 import { useUiStore } from '../../store/ui'
 import skierPhoto from '../../assets/about-skier.jpg'
 import { APP_VERSION } from '../../types'
@@ -42,6 +43,7 @@ export function AboutDialog(): JSX.Element | null {
         aria-modal="true"
         aria-labelledby="about-title"
       >
+        <CloseButton ref={closeRef} className={styles.close} onClick={close} />
         <div className={styles.text}>
           <header className={styles.brand}>
             <img className={styles.icon} src="/icons/icon.svg" alt="" />
@@ -68,9 +70,6 @@ export function AboutDialog(): JSX.Element | null {
               Version {APP_VERSION} · © {new Date().getFullYear()} Rob Prouse ·{' '}
               <a href={LICENSE_URL} target="_blank" rel="noreferrer">MIT License</a>
             </span>
-            <button ref={closeRef} type="button" className={styles.close} onClick={close}>
-              Close
-            </button>
           </footer>
         </div>
         <img
