@@ -42,6 +42,11 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
+/* display: flex above beats the browser's [hidden] rule, so restate it. */
+.popover[hidden] {
+  display: none;
+}
+
 .item {
   display: flex;
   align-items: center;
