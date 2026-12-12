@@ -31,7 +31,7 @@ const OVERLAY_OPACITY_DEFAULT = 0.6
 // ATES fills sit over the slope/aspect raster, so they default lighter.
 const ATES_OPACITY_DEFAULT = 0.45
 
-export type SidebarTab = 'layers' | 'search' | 'settings'
+export type SidebarTab = 'layers' | 'search' | 'tools' | 'settings'
 export type LayerKey = 'routes' | 'tracks' | 'waypoints' | 'photos'
 
 // Panel and placement state machines per ARCHITECTURE.md.

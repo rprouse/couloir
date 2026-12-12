@@ -137,6 +137,7 @@ couloir/
 │   │   ├── convert/           # Route ↔ track conversion from the edit form (takes the new type's default colour)
 │   │   ├── ates/              # ATES KMZ import (atesImport.ts) and its toast/layer/framing (runAtesImport.ts)
 │   │   ├── munter/            # Munter time calculator: maths (munter.ts), panel, coloured profile
+│   │   ├── temperature/       # Temperature by elevation: lapse-rate maths (lapseRate.ts), TemperaturePanel
 │   │   ├── routeDraw/         # Route drawing: line model (controls + filled-in segments), RouteDrawPanel
 │   │   ├── slopeProfile/      # Terrain slope under a route/track: sampling maths, summary, SlopeProfileSection
 │   │   ├── aspectSummary/     # Aspects and elevation bands a route/track crosses: maths, AspectRose, AspectSummarySection
@@ -543,13 +544,21 @@ Both fields are nullable when the GPX has no timestamps.
 
 A Munter-method time estimate (`src/features/munter/`): `time [h] = (distance [km] + elevation [m] / 100) / rate`, with fixed rates per travel mode and grade in `MUNTER_RATES` (Hiking 4 up / 6 down, Skiing 4 / 10, Bushwhacking 2 / 2). Metric only.
 
-- **Panel**: `MunterPanel` takes the detail panel's place on the right (`App.tsx` renders one or the other), so the map stays visible. Opened from the sidebar's Time button (manual legs), Estimate time on a route or track detail panel, or Load GPX… inside the panel. Opening another entity (a map click, a search result) closes it; ESC closes it first.
+- **Panel**: `MunterPanel` takes the detail panel's place on the right (`App.tsx` renders one or the other), so the map stays visible. Opened from the sidebar's Tools tab (manual legs), Estimate time on a route or track detail panel, or Load GPX… inside the panel. Opening another entity (a map click, a search result) closes it; ESC closes it first.
 - **State**: `useMunterStore` (`src/store/munter.ts`): open flag, source (`manual` / `route` / `track` / `file`), manual legs, per-leg edits for the current line, breaks, start time, split threshold and the hovered leg. Manual legs, breaks, start time and threshold are saved in `localStorage` (`couloir_munter_legs`, `couloir_munter_breaks`, `couloir_munter_start`, `couloir_munter_threshold`). Nothing goes to the server.
 - **Legs**: `splitLine()` splits a line into alternating uphill and downhill legs at its turning points, ignoring reversals smaller than the threshold (Settings, default 30 m); a smaller tail joins the last leg. A leg's elevation is the net change between its turning points. The user can change each leg's grade and travel mode (default Skiing); edits reset when the line or the threshold changes.
 - **Comparison**: for a track with timestamps, calculated travel time against `moving_time_s` and the total with breaks against `duration_s`. Per-leg actual times aren't available, since stored tracks keep no per-point timestamps.
 - **Loaded files**: parsed with `parseGpx` and held in the store with the `File`; Add to library calls `runImport`, so the duplicate prompt and toast apply.
 - **Profile**: `MunterProfile` draws the line as two Recharts areas, climbing in `--color-accent` and descending in `--color-accent-cool` (`lineProfile()` / `manualProfile()` put each point in the series for its leg's grade, both at a turning point). Manual legs plot a relative elevation from 0.
 - **Map**: `MunterLayer` (`munter-line`, `munter-highlight`) draws a loaded file that isn't in the library and the hovered leg (from a table row or the chart) in its grade colour; the chart hover also moves the profile hover marker. A loaded file is framed on load.
+
+## Temperature by Elevation
+
+`src/features/temperature/`. `temperatureProfile()` (`lapseRate.ts`, pure) gives a row every `STEP_M` from `BELOW_M` below a reading to `ABOVE_M` above it, at a constant lapse rate from `LAPSE_RATE_C_PER_KM`; `freezingLevelM()` gives the 0 °C crossing.
+
+- **Panel**: `TemperaturePanel` takes the detail panel's place like `MunterPanel` (it borrows that panel's frame through CSS `composes`). Opened from the Tools tab (`ToolsPanel`). `App.tsx` keeps one calculator open at a time, and opening another entity closes it; ESC closes it first.
+- **State**: `useTemperatureStore` (`src/store/temperature.ts`): open flag and the raw inputs, saved in `localStorage` under `couloir_temperature_inputs`. Nothing goes to the server.
+- **Graph**: a vertical-layout Recharts `LineChart`, elevation up the side, with reference lines at 0 °C and at the reading's altitude.
 
 ## Route Drawing
 
