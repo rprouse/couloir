@@ -7,6 +7,7 @@
 .field { composes: field from '../munter/MunterPanel.module.css'; }
 .tooltip { composes: tooltip from '../munter/MunterPanel.module.css'; }
 .num { composes: num from '../munter/MunterPanel.module.css'; }
+.error { composes: error from '../munter/MunterPanel.module.css'; }
 
 .header .subtle {
   margin: 2px 0 0;
@@ -77,6 +78,20 @@
 
 .table tr[data-reference='true'] .subtle {
   font-weight: normal;
+}
+
+.forecastButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.subtle a {
+  color: inherit;
+}
+
+.summary dt + dd ~ dt {
+  margin-top: var(--space-xs);
 }
 
 @media (max-width: 640px) {

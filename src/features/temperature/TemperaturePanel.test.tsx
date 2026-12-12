@@ -68,3 +68,36 @@ describe('TemperaturePanel', () => {
     expect(useTemperatureStore.getState().open).toBe(false)
   })
 })
+
+describe('TemperaturePanel forecasts', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useTemperatureStore.setState({
+      ...useTemperatureStore.getInitialState(),
+      open: true,
+      tempC: '-4.3',
+      altitudeM: '1840',
+      forecast: { place: 'map centre', point: { lng: -117, lat: 50, elevationM: 1840 }, time: Date.now(), tempC: -4.3, freezingM: 1300 },
+      forecastStatus: { status: 'idle' },
+    })
+  })
+
+  it('credits Open-Meteo and shows the forecast freezing level beside the calculated one', () => {
+    render(<TemperaturePanel />)
+    expect(screen.getByText(/at the map centre/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open-Meteo' })).toHaveAttribute('href', 'https://open-meteo.com/')
+    expect(screen.getByText('Forecast freezing level').nextElementSibling).toHaveTextContent('≈ 1300 m')
+  })
+
+  it('offers only the map centre without an open route', () => {
+    render(<TemperaturePanel />)
+    expect(screen.getByRole('button', { name: 'Forecast at map centre' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /route start/ })).not.toBeInTheDocument()
+  })
+
+  it('shows a failed forecast', () => {
+    useTemperatureStore.setState({ forecastStatus: { status: 'error', message: 'Open-Meteo returned 503' } })
+    render(<TemperaturePanel />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Open-Meteo returned 503')
+  })
+})
