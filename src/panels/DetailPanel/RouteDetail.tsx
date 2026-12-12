@@ -193,14 +193,12 @@ function RouteEdit({ route }: { route: Route }): JSX.Element {
     }
   }
 
-  const onCancel = () => openEntity('route', route.id)
 
   return (
     <>
       <div className={styles.header}>
         <h2 className={styles.heading}>Edit route</h2>
         <div className={styles.actions}>
-          <button type="button" onClick={onCancel}>Cancel</button>
           <button type="button" className={styles.save} onClick={onSave} disabled={!canSave}>
             Save
           </button>
