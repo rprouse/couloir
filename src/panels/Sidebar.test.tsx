@@ -24,7 +24,7 @@ describe('Sidebar', () => {
     render(<Sidebar panels={{}} />)
     const nav = screen.getByRole('navigation', { name: 'Sidebar tabs' })
     const labels = Array.from(nav.querySelectorAll('button > span:last-child'), (span) => span.textContent)
-    expect(labels).toEqual(['Layers', 'Search', 'Time', 'Draw', 'Snow', 'Settings', 'About'])
+    expect(labels).toEqual(['Layers', 'Search', 'Time', 'Create Route', 'Snow', 'Settings', 'About'])
   })
 
   it('the Time button opens the calculator on manual legs', async () => {
@@ -35,9 +35,9 @@ describe('Sidebar', () => {
     expect(useMunterStore.getState().source).toEqual({ kind: 'manual' })
   })
 
-  it('the Draw button starts drawing a new route', async () => {
+  it('the Create Route button starts drawing a new route', async () => {
     render(<Sidebar panels={{}} />)
-    const button = screen.getByRole('button', { name: /draw/i })
+    const button = screen.getByRole('button', { name: /create route/i })
     await userEvent.setup().click(button)
     expect(useRouteDrawStore.getState().session).toEqual({ kind: 'new' })
     expect(button).toHaveAttribute('aria-pressed', 'true')

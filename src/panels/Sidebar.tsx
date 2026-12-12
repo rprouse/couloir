@@ -94,7 +94,7 @@ export function Sidebar({ panels }: SidebarProps) {
           onClick={startDrawing}
         >
           <span aria-hidden="true" className={styles.tabIcon}>✎</span>
-          <span className={styles.tabLabel}>Draw</span>
+          <span className={styles.tabLabel}>Create Route</span>
         </button>
         {/* Not a tab: opens the snowpack journal's season view over the app. */}
         <button
