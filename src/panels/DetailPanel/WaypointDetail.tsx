@@ -193,14 +193,12 @@ function WaypointEdit({ wp }: { wp: Waypoint }): JSX.Element {
     }
   }
 
-  const onCancel = () => openEntity('waypoint', wp.id)
 
   return (
     <>
       <div className={styles.header}>
         <h2 className={styles.heading}>Edit waypoint</h2>
         <div className={styles.actions}>
-          <button type="button" onClick={onCancel}>Cancel</button>
           <button type="button" className={styles.save} onClick={onSave} disabled={!canSave}>Save</button>
         </div>
       </div>

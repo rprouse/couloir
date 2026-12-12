@@ -156,14 +156,12 @@ function TrackEdit({ track }: { track: Track }): JSX.Element {
       debug('track save failed', err)
     }
   }
-  const onCancel = () => openEntity('track', track.id)
 
   return (
     <>
       <div className={styles.header}>
         <h2 className={styles.heading}>Edit track</h2>
         <div className={styles.actions}>
-          <button type="button" onClick={onCancel}>Cancel</button>
           <button type="button" className={styles.save} onClick={onSave} disabled={!canSave}>Save</button>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { useTagsStore } from '../../store/tags'
 import { setStorage, getStorage } from '../../storage/provider'
 import { InMemoryStorageProvider } from '../../storage/memory'
 import { WaypointDetail } from './WaypointDetail'
+import { DetailPanel } from './DetailPanel'
 import type { Waypoint } from '../../types'
 import { downloadText } from '../../utils/download'
 
@@ -144,15 +145,17 @@ describe('WaypointDetail (edit)', () => {
     expect(screen.getByRole('button', { name: /save/i })).toBeDisabled()
   })
 
-  it('Cancel returns to view without writing', () => {
-    render(<WaypointDetail waypointId="w1" mode="edit" />)
-    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Discarded' } })
-    fireEvent.click(screen.getByRole('button', { name: /cancel/i }))
-    expect(useWaypointsStore.getState().waypoints[0].name).toBe('Summit Hut')
-    expect(useUiStore.getState().panel).toMatchObject({
-      mode: 'view',
-      entityId: 'w1',
+  it('Close drops the edits and closes the panel without writing', () => {
+    act(() => {
+      useUiStore.getState().openEntity('waypoint', 'w1')
+      useUiStore.getState().editCurrent()
     })
+    render(<DetailPanel />)
+    expect(screen.queryByRole('button', { name: /cancel/i })).toBeNull()
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Discarded' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(useWaypointsStore.getState().waypoints[0].name).toBe('Summit Hut')
+    expect(useUiStore.getState().panel.mode).toBe('idle')
   })
 
   it('disables Save when name is whitespace-only', () => {
