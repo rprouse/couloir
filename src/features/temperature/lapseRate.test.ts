@@ -1,4 +1,4 @@
-import { formatTempC, freezingLevelM, temperatureAt, temperatureProfile } from './lapseRate'
+import { elevationRange, formatTempC, freezingLevelM, temperatureAt, temperatureProfile } from './lapseRate'
 
 describe('temperatureAt', () => {
   it('cools by the lapse rate going up and warms going down', () => {
@@ -48,5 +48,15 @@ describe('formatTempC', () => {
     expect(formatTempC(-3.46)).toBe('−3.5 °C')
     expect(formatTempC(2)).toBe('2.0 °C')
     expect(formatTempC(-0.01)).toBe('0.0 °C')
+  })
+})
+
+describe('elevationRange', () => {
+  it('takes the lowest and highest Z, skipping points without one', () => {
+    expect(elevationRange([[0, 0, 1210.4], [0, 0], [0, 0, 2340.6], [0, 0, 1500]])).toEqual({ lowM: 1210, highM: 2341 })
+  })
+
+  it('is null for a line without elevations', () => {
+    expect(elevationRange([[0, 0], [1, 1]])).toBeNull()
   })
 })

@@ -46,6 +46,7 @@ The **Tools** tab in the sidebar holds the calculators.
 
 - Enter a temperature and the altitude it was read at; Couloir lists the temperature every 100 m from 1000 m below to 2000 m above, with a graph and the freezing level.
 - **Forecast at map centre** (or at an open route's start) fills in the reading from the forecast for now, and shows the forecast's own freezing level beside the calculated one.
+- The treeline band and, with a route open, its elevation range are shaded on the graph, with the temperatures at the route's low and high points.
 - Choose the lapse rate: standard atmosphere (6.5 °C/km), dry clear air (9.8 °C/km) or moist air in cloud (5 °C/km).
 
 ### Snowpack journal

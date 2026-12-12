@@ -76,6 +76,10 @@
   font-weight: 600;
 }
 
+.table tr[data-on-line='true'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
 .table tr[data-reference='true'] .subtle {
   font-weight: normal;
 }

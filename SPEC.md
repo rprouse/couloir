@@ -144,6 +144,7 @@ The sidebar's Tools tab lists the calculators: Time estimate and Temperature by 
 - The user enters a temperature (°C) and the altitude it was read at (m). The panel lists the temperature every 100 m, aligned on that altitude, from 1000 m below it to 2000 m above (rows below sea level are left out), with a graph of elevation against temperature and the freezing level.
 - A constant lapse rate, chosen from standard atmosphere (6.5 °C/km, default), dry clear air (9.8 °C/km) and moist air in cloud (5 °C/km). The panel notes that inversions break this.
 - **Forecast at map centre** fills in the reading from the multi-model forecast (median of GEM, ECMWF and GFS, via Open-Meteo) for the current hour at the map centre, at the terrain height there. With a route or track open behind the calculator, **Forecast at route start** does the same for its start. The forecast's own freezing level shows beside the calculated one, with the Open-Meteo credit; typing a reading drops the forecast.
+- The treeline band from Settings is shaded on the graph, with the temperatures at its top and bottom. With a route or track open behind the calculator, its elevation range is shaded too, its rows are marked in the table and the temperatures at its low and high points are listed.
 - The inputs are remembered in the browser; nothing is saved to the library.
 
 ### Snowpack Journal
