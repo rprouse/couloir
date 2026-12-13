@@ -72,7 +72,7 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 ### Routes
 
 - Import GPX route files (single or batch). Re-importing a file the user has already imported is detected by content hash and prompts: replace, skip, or import as a new copy.
-- Draw a new route on the map (Draw in the sidebar). Click or tap to add points at the end of the line, drag a point to move it, drag or click the small handle halfway along a stretch to insert a point, select a point and press Delete (or Remove point) to remove it, Reverse the direction, Undo and Redo (also Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y). Between the placed points the line is filled in every 20 m with elevations from the terrain, so the profile, gain/loss and time estimate follow the ground; the panel shows distance, gain, loss, a skiing Munter estimate and the profile as you draw. A new route is then named and filed (folder, tags, colour, ATES, technical difficulty). Its source reads "Drawn in Couloir".
+- Draw a new route on the map (Create Route in the sidebar). Click or tap to add points at the end of the line, drag a point to move it, drag or click the small handle halfway along a stretch to insert a point, select a point and press Delete (or Remove point) to remove it, Reverse the direction, Undo and Redo (also Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y). Between the placed points the line is filled in every 20 m with elevations from the terrain, so the profile, gain/loss and time estimate follow the ground; the panel shows distance, gain, loss, a skiing Munter estimate and the profile as you draw. A new route is then named and filed (folder, tags, colour, ATES, technical difficulty). Its source reads "Drawn in Couloir".
 - Edit line reshapes any route, including GPX imports. An imported route gets handles on a simplified set of its points; its original points are kept except next to a point that is moved, inserted or removed. Saving keeps the route's other fields, and re-importing the original GPX still offers Replace, which restores the file's line.
 - Cancel or Esc asks before throwing away changes (Esc first deselects a selected point).
 - Parse and store route geometry and metadata
@@ -125,15 +125,25 @@ All four data types are rendered as distinct map layers. Each layer can be toggl
 - Edit metadata and reposition the pin (drag it in edit mode, or type coordinates).
 - Delete photo and blob.
 
+### Tools
+
+The sidebar's Tools tab lists the calculators: Time estimate and Temperature by elevation. Each opens in a panel on the right of the map, one at a time.
+
 ### Time Calculator
 
 - Munter-method travel time: (distance in km + elevation change in m / 100) ÷ rate, with fixed rates for Hiking (4 up, 6 down), Skiing (4, 10) and Bushwhacking (2, 2). Metric only.
-- A panel on the right of the map, opened three ways: from the sidebar (type in uphill and downhill legs), from any route or track (Estimate time), or by loading a GPX file in the calculator, which can then be added to the library.
+- A panel on the right of the map, opened three ways: from Tools in the sidebar (type in uphill and downhill legs), from any route or track (Estimate time), or by loading a GPX file in the calculator, which can then be added to the library.
 - Routes and tracks are split into uphill and downhill legs at their high and low points, ignoring climbs and drops smaller than a threshold set in Settings (default 30 m). Each leg's travel mode and grade can be changed.
 - Breaks and a start time give a total and an estimated finish.
 - For a track with timestamps: calculated against actual moving time and elapsed time.
 - An elevation profile with climbs and descents in different colours. Hovering a leg or the profile highlights that leg on the map.
 - Manual legs, breaks, start time and the threshold are remembered in the browser; nothing is saved to the library.
+
+### Temperature by Elevation
+
+- The user enters a temperature (°C) and the altitude it was read at (m). The panel lists the temperature every 100 m, aligned on that altitude, from 1000 m below it to 2000 m above (rows below sea level are left out), with a graph of elevation against temperature and the freezing level.
+- A constant lapse rate, chosen from standard atmosphere (6.5 °C/km, default), dry clear air (9.8 °C/km) and moist air in cloud (5 °C/km). The panel notes that inversions break this.
+- The inputs are remembered in the browser; nothing is saved to the library.
 
 ### Snowpack Journal
 

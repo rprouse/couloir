@@ -1,6 +1,5 @@
 import styles from './Sidebar.module.css'
 import { useUiStore, type SidebarTab } from '../store/ui'
-import { useMunterStore } from '../store/munter'
 import { useRouteDrawStore } from '../store/routeDraw'
 import { useSnowpackStore } from '../store/snowpack'
 import { ReactNode } from 'react'
@@ -17,6 +16,8 @@ const TOP_TABS: ReadonlyArray<TabSpec> = [
   { id: 'layers', label: 'Layers', icon: '☰' },
   { id: 'search', label: 'Search', icon: '⌕' },
 ]
+// Calculators (time, temperature) live under Tools rather than a button each.
+const TOOLS_TAB: TabSpec = { id: 'tools', label: 'Tools', icon: '⚒' }
 const SETTINGS_TAB: TabSpec = { id: 'settings', label: 'Settings', icon: '⚙' }
 
 interface SidebarProps {
@@ -30,8 +31,6 @@ export function Sidebar({ panels }: SidebarProps) {
   const toggleSidebar = useUiStore((s) => s.toggleSidebar)
   const setSidebarCollapsed = useUiStore((s) => s.setSidebarCollapsed)
   const setAboutOpen = useUiStore((s) => s.setAboutOpen)
-  const munterOpen = useMunterStore((s) => s.open)
-  const openMunter = useMunterStore((s) => s.openManual)
   const drawing = useRouteDrawStore((s) => s.session !== null)
   const startDrawing = useRouteDrawStore((s) => s.startNew)
   const snowpackOpen = useSnowpackStore((s) => s.viewOpen)
@@ -76,16 +75,7 @@ export function Sidebar({ panels }: SidebarProps) {
       </header>
       <nav className={styles.tabs} aria-label="Sidebar tabs">
         {TOP_TABS.map(tabButton)}
-        {/* Not a tab: opens the time calculator over the map, on manual legs. */}
-        <button
-          type="button"
-          className={styles.tabButton}
-          aria-pressed={munterOpen}
-          onClick={openMunter}
-        >
-          <span aria-hidden="true" className={styles.tabIcon}>⏱</span>
-          <span className={styles.tabLabel}>Time</span>
-        </button>
+        {tabButton(TOOLS_TAB)}
         {/* Not a tab: starts drawing a new route on the map. */}
         <button
           type="button"
@@ -94,7 +84,7 @@ export function Sidebar({ panels }: SidebarProps) {
           onClick={startDrawing}
         >
           <span aria-hidden="true" className={styles.tabIcon}>✎</span>
-          <span className={styles.tabLabel}>Draw</span>
+          <span className={styles.tabLabel}>Create Route</span>
         </button>
         {/* Not a tab: opens the snowpack journal's season view over the app. */}
         <button

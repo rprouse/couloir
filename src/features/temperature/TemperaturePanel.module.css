@@ -1,0 +1,86 @@
+/* Same frame as the time calculator (and its phone sheet). */
+.panel { composes: panel from '../munter/MunterPanel.module.css'; width: 360px; }
+.header { composes: header from '../munter/MunterPanel.module.css'; }
+.heading { composes: heading from '../munter/MunterPanel.module.css'; }
+.subtle { composes: subtle from '../munter/MunterPanel.module.css'; }
+.section { composes: section from '../munter/MunterPanel.module.css'; }
+.field { composes: field from '../munter/MunterPanel.module.css'; }
+.tooltip { composes: tooltip from '../munter/MunterPanel.module.css'; }
+.num { composes: num from '../munter/MunterPanel.module.css'; }
+
+.header .subtle {
+  margin: 2px 0 0;
+}
+
+.inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.field input,
+.field select {
+  font-size: 14px;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.summary dt {
+  color: var(--color-text-dim);
+  font-weight: normal;
+  font-size: 13px;
+  align-self: center;
+}
+
+.summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  text-align: left;
+  font-weight: normal;
+  color: var(--color-text-dim);
+  font-size: 11px;
+  padding: 2px var(--space-xs);
+}
+
+.table td {
+  padding: 2px var(--space-xs);
+  white-space: nowrap;
+}
+
+.table tr[data-freezing='true'] .num {
+  color: var(--color-accent-cool);
+}
+
+.table tr[data-reference='true'] {
+  background: var(--color-bg-2);
+  font-weight: 600;
+}
+
+.table tr[data-reference='true'] .subtle {
+  font-weight: normal;
+}
+
+@media (max-width: 640px) {
+  .panel {
+    width: auto;
+  }
+}

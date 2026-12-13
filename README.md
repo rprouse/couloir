@@ -23,7 +23,7 @@ Couloir is **self-hosted**. A small server, one Docker container on a home serve
 ### Routes and tracks
 
 - **Routes** are planned lines; **tracks** are what you actually skied. Routes draw as thin dashed blue lines, tracks as thin dotted orange lines, and each one can have its own colour.
-- **Draw a route** on the map: click to add points, drag to move them, and Couloir fills in the line between them with elevations from the terrain, so the profile, gain and time estimate follow the ground. **Edit line** reshapes any route, imported ones included; only the stretch next to a moved point changes.
+- **Create a route** on the map (**Create Route** in the sidebar): click to add points, drag to move them, and Couloir fills in the line between them with elevations from the terrain, so the profile, gain and time estimate follow the ground. **Edit line** reshapes any route, imported ones included; only the stretch next to a moved point changes.
 - **GPX import**, one file or a batch, from a file picker or by dropping files on the map. Re-importing a file is caught by content hash, with a replace / skip / keep-both choice.
 - **Stats:** distance, elevation gain and loss. Tracks add recorded date, elapsed time and moving time; routes add an ATES rating and technical difficulty.
 - **Conditions** for a route on any day of the coming week: the avalanche forecast covering its trailhead (danger by elevation band, avalanche problems, highlights and travel advice from [Avalanche Canada](https://avalanche.ca/) or Parks Canada, with a link to the full bulletin), and an hourly weather forecast at the trailhead and the high point from three models side by side (GEM, ECMWF and GFS via [Open-Meteo](https://open-meteo.com/)): temperature, wind, precipitation, new snow by model and the freezing level.
@@ -31,12 +31,21 @@ Couloir is **self-hosted**. A small server, one Docker container on a home serve
 - **Convert** a route into a track or back, keeping its geometry, stats, tags and history.
 - **Download as GPX** to take a line into Gaia, CalTopo, a Garmin or a phone.
 
-### Time calculator
+### Tools
+
+The **Tools** tab in the sidebar holds the calculators.
+
+#### Time estimate
 
 - **Munter-method estimates** for skiing, hiking and bushwhacking, with breaks, a start time and a finish time.
 - Type in your own uphill and downhill legs, open it from any route or track, or load a GPX file (and add it to the library if you like).
 - Routes and tracks split into legs at their high and low points; change any leg's travel mode. Tracks compare the estimate with their actual moving and elapsed time.
 - An elevation profile with climbs and descents in different colours. Hover a leg to see it on the map.
+
+#### Temperature by elevation
+
+- Enter a temperature and the altitude it was read at; Couloir lists the temperature every 100 m from 1000 m below to 2000 m above, with a graph and the freezing level.
+- Choose the lapse rate: standard atmosphere (6.5 °C/km), dry clear air (9.8 °C/km) or moist air in cloud (5 °C/km).
 
 ### Snowpack journal
 

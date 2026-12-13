@@ -5,6 +5,7 @@ import { MapView } from './map/MapView'
 import { SettingsPanel } from './panels/SettingsPanel/SettingsPanel'
 import { LayerPanel } from './panels/LayerPanel/LayerPanel'
 import { SearchPanel } from './panels/SearchPanel/SearchPanel'
+import { ToolsPanel } from './panels/ToolsPanel/ToolsPanel'
 import { useEscapeKey } from './hooks/useEscapeKey'
 import { FileDropzone } from './components/FileDropzone/FileDropzone'
 import { DuplicatePrompt, type DuplicatePromptHandle } from './features/import/DuplicatePrompt'
@@ -21,6 +22,8 @@ import { MOBILE_QUERY, useMediaQuery } from './hooks/useMediaQuery'
 import { useUiStore } from './store/ui'
 import { useMunterStore } from './store/munter'
 import { MunterPanel } from './features/munter/MunterPanel'
+import { TemperaturePanel } from './features/temperature/TemperaturePanel'
+import { useTemperatureStore } from './store/temperature'
 import { RouteDrawPanel } from './features/routeDraw/RouteDrawPanel'
 import { useRouteDrawStore } from './store/routeDraw'
 import { useSnowpackStore } from './store/snowpack'
@@ -40,6 +43,8 @@ export default function App() {
   const panel = useUiStore((s) => s.panel)
   const munterOpen = useMunterStore((s) => s.open)
   const closeMunter = useMunterStore((s) => s.close)
+  const temperatureOpen = useTemperatureStore((s) => s.open)
+  const closeTemperature = useTemperatureStore((s) => s.close)
   const drawing = useRouteDrawStore((s) => s.session !== null)
   const snowpackOpen = useSnowpackStore((s) => s.viewOpen)
 
@@ -50,14 +55,23 @@ export default function App() {
     if (isMobile) setSidebarCollapsed(true)
   }, [isMobile, setSidebarCollapsed])
   useEffect(() => {
-    if (isMobile && (panelOpen || placementActive || munterOpen || snowpackOpen)) setSidebarCollapsed(true)
-  }, [isMobile, panelOpen, placementActive, munterOpen, snowpackOpen, setSidebarCollapsed])
+    if (isMobile && (panelOpen || placementActive || munterOpen || temperatureOpen || snowpackOpen)) setSidebarCollapsed(true)
+  }, [isMobile, panelOpen, placementActive, munterOpen, temperatureOpen, snowpackOpen, setSidebarCollapsed])
 
-  // The time calculator sits in the detail panel's place. Opening another
-  // entity (a click on the map, a search result) closes it to show the panel.
+  // The calculators sit in the detail panel's place. Opening another entity
+  // (a click on the map, a search result) closes them to show the panel.
   useEffect(() => {
     closeMunter()
-  }, [panel, closeMunter])
+    closeTemperature()
+  }, [panel, closeMunter, closeTemperature])
+
+  // One calculator at a time: opening one closes the other.
+  useEffect(() => {
+    if (munterOpen) closeTemperature()
+  }, [munterOpen, closeTemperature])
+  useEffect(() => {
+    if (temperatureOpen) closeMunter()
+  }, [temperatureOpen, closeMunter])
 
   // Stable callback so LayerPanel/dropzone don't re-bind on every render.
   // If the handle isn't ready (StrictMode double-render edge), the prompt
@@ -85,6 +99,7 @@ export default function App() {
         panels={{
           layers:   <LayerPanel promptDuplicate={promptDuplicate} />,
           search:   <SearchPanel />,
+          tools:    <ToolsPanel />,
           settings: <SettingsPanel />,
         }}
       />
@@ -101,6 +116,8 @@ export default function App() {
           <RouteDrawPanel />
         ) : munterOpen ? (
           <MunterPanel promptDuplicate={promptDuplicate} />
+        ) : temperatureOpen ? (
+          <TemperaturePanel />
         ) : (
           <DetailPanel />
         )}

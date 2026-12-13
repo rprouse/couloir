@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Sidebar } from './Sidebar'
 import { useUiStore } from '../store/ui'
-import { useMunterStore } from '../store/munter'
 import { useRouteDrawStore } from '../store/routeDraw'
 import { useSnowpackStore } from '../store/snowpack'
 
@@ -24,20 +23,19 @@ describe('Sidebar', () => {
     render(<Sidebar panels={{}} />)
     const nav = screen.getByRole('navigation', { name: 'Sidebar tabs' })
     const labels = Array.from(nav.querySelectorAll('button > span:last-child'), (span) => span.textContent)
-    expect(labels).toEqual(['Layers', 'Search', 'Time', 'Draw', 'Snow', 'Settings', 'About'])
+    expect(labels).toEqual(['Layers', 'Search', 'Tools', 'Create Route', 'Snow', 'Settings', 'About'])
   })
 
-  it('the Time button opens the calculator on manual legs', async () => {
-    useMunterStore.setState({ ...useMunterStore.getInitialState(), source: { kind: 'route', id: 'r1' } })
-    render(<Sidebar panels={{}} />)
-    await userEvent.setup().click(screen.getByRole('button', { name: /time/i }))
-    expect(useMunterStore.getState().open).toBe(true)
-    expect(useMunterStore.getState().source).toEqual({ kind: 'manual' })
+  it('the Tools tab shows the tools panel', async () => {
+    render(<Sidebar panels={{ tools: <div>TOOLS_PANEL</div> }} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: /tools/i }))
+    expect(useUiStore.getState().activeTab).toBe('tools')
+    expect(screen.getByText('TOOLS_PANEL')).toBeInTheDocument()
   })
 
-  it('the Draw button starts drawing a new route', async () => {
+  it('the Create Route button starts drawing a new route', async () => {
     render(<Sidebar panels={{}} />)
-    const button = screen.getByRole('button', { name: /draw/i })
+    const button = screen.getByRole('button', { name: /create route/i })
     await userEvent.setup().click(button)
     expect(useRouteDrawStore.getState().session).toEqual({ kind: 'new' })
     expect(button).toHaveAttribute('aria-pressed', 'true')
