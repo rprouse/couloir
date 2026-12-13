@@ -2,6 +2,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TemperaturePanel } from './TemperaturePanel'
 import { useTemperatureStore } from '../../store/temperature'
+import { useUiStore } from '../../store/ui'
+import { useRoutesStore } from '../../store/routes'
+import { useSettingsStore } from '../../store/settings'
+import type { Route } from '../../types'
 
 // recharts' ResponsiveContainer uses ResizeObserver, which jsdom lacks.
 window.ResizeObserver = class ResizeObserver {
@@ -66,5 +70,98 @@ describe('TemperaturePanel', () => {
     render(<TemperaturePanel />)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(useTemperatureStore.getState().open).toBe(false)
+  })
+})
+
+describe('TemperaturePanel forecasts', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useTemperatureStore.setState({
+      ...useTemperatureStore.getInitialState(),
+      open: true,
+      tempC: '-4.3',
+      altitudeM: '1840',
+      forecast: { place: 'map centre', point: { lng: -117, lat: 50, elevationM: 1840 }, time: Date.now(), tempC: -4.3, freezingM: 1300 },
+      forecastStatus: { status: 'idle' },
+    })
+  })
+
+  it('credits Open-Meteo and shows the forecast freezing level beside the calculated one', () => {
+    render(<TemperaturePanel />)
+    expect(screen.getByText(/at the map centre/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open-Meteo' })).toHaveAttribute('href', 'https://open-meteo.com/')
+    expect(screen.getByText('Forecast freezing level').nextElementSibling).toHaveTextContent('≈ 1300 m')
+  })
+
+  it('offers only the map centre without an open route', () => {
+    render(<TemperaturePanel />)
+    expect(screen.getByRole('button', { name: 'Forecast at map centre' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /route start/ })).not.toBeInTheDocument()
+  })
+
+  it('shows a failed forecast', () => {
+    useTemperatureStore.setState({ forecastStatus: { status: 'error', message: 'Open-Meteo returned 503' } })
+    render(<TemperaturePanel />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Open-Meteo returned 503')
+  })
+})
+
+describe('TemperaturePanel route and treeline', () => {
+  const route: Route = {
+    id: 'r1',
+    user_id: 'local',
+    name: 'Bonney',
+    description: '',
+    geojson: { type: 'LineString', coordinates: [[-117, 51, 1300], [-117, 51.01, 2500], [-117, 51.02, 2100]] },
+    source_hash: 'h',
+    source_filename: null,
+    color: '#2A7BE0',
+    ates: null,
+    technical_difficulty: null,
+    kind: 'tour',
+    distance_m: 2000,
+    elevation_gain_m: 1200,
+    elevation_loss_m: 400,
+    control_indices: null,
+    folder_id: null,
+    hidden: false,
+    tags: [],
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    useUiStore.setState(useUiStore.getInitialState())
+    useRoutesStore.setState({ routes: [route], loading: false, error: null })
+    useSettingsStore.setState({ treelineBand: { lowM: 1900, highM: 2300 } })
+    useTemperatureStore.setState({
+      ...useTemperatureStore.getInitialState(),
+      open: true,
+      tempC: '0',
+      altitudeM: '1300',
+      lapseRate: 'standard',
+      forecast: null,
+      forecastStatus: { status: 'idle' },
+    })
+  })
+
+  const summaryValue = (label: string) => screen.getByText(label).nextElementSibling?.textContent
+
+  it('gives the open route\'s low and high points and offers its start forecast', () => {
+    act(() => useUiStore.setState({ panel: { mode: 'view', entityType: 'route', entityId: 'r1' } }))
+    render(<TemperaturePanel />)
+    expect(summaryValue('Bonney: low point (1300 m)')).toBe('0.0 °C')
+    expect(summaryValue('Bonney: high point (2500 m)')).toBe('−7.8 °C')
+    expect(screen.getByRole('button', { name: 'Forecast at route start' })).toBeInTheDocument()
+    const rows = within(screen.getByRole('table', { name: 'Temperature by elevation' })).getAllByRole('row').slice(1)
+    const onLine = rows.filter((r) => r.getAttribute('data-on-line') === 'true')
+    expect(onLine).toHaveLength(13)
+  })
+
+  it('gives the temperature across the treeline band', () => {
+    render(<TemperaturePanel />)
+    expect(summaryValue('Treeline (1900–2300 m)')).toBe('−6.5 °C to −3.9 °C')
+    expect(screen.queryByText(/low point/)).not.toBeInTheDocument()
   })
 })

@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { LineStringZ } from '../types'
 import { conditionsPoints, type ConditionsPoint, type RouteConditionsPoints } from '../features/conditions/routePoints'
-import { fetchWeatherForecast, type WeatherForecast } from '../features/conditions/weatherForecast'
+import type { WeatherForecast } from '../features/conditions/weatherForecast'
+import { loadPointWeather } from '../features/conditions/pointWeather'
 import { fetchAvalancheForecast, type AvalancheForecast } from '../features/conditions/avalancheForecast'
 import { cacheGet, cacheSet } from '../features/conditions/conditionsCache'
 import { debug } from '../utils/debug'
@@ -55,8 +56,6 @@ function readOpen(): boolean {
 }
 
 const avalancheKey = (p: ConditionsPoint) => `avalanche:${p.lat.toFixed(3)},${p.lng.toFixed(3)}`
-const weatherKey = (p: ConditionsPoint) =>
-  `weather:${p.lat.toFixed(3)},${p.lng.toFixed(3)},${Math.round(p.elevationM)}`
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err))
 const isAbort = (err: unknown) => err instanceof Error && err.name === 'AbortError'
@@ -117,14 +116,8 @@ export const useConditionsStore = create<ConditionsState>((set, get) => ({
     }
 
     const loadWeather = async (id: WeatherPointId, point: ConditionsPoint) => {
-      const key = weatherKey(point)
       try {
-        let data = cacheGet<WeatherForecast>(key)
-        if (data === undefined) {
-          data = await fetchWeatherForecast(point, fetchNow, mine.signal)
-          cacheSet(key, data)
-        }
-        const loaded = data
+        const loaded = await loadPointWeather(point, fetchNow, mine.signal)
         if (current()) set((st) => ({ weather: { ...st.weather, [id]: { status: 'ready', data: loaded, error: null } } }))
       } catch (err) {
         if (!current() || isAbort(err)) return

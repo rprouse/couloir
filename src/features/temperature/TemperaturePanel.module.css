@@ -7,6 +7,7 @@
 .field { composes: field from '../munter/MunterPanel.module.css'; }
 .tooltip { composes: tooltip from '../munter/MunterPanel.module.css'; }
 .num { composes: num from '../munter/MunterPanel.module.css'; }
+.error { composes: error from '../munter/MunterPanel.module.css'; }
 
 .header .subtle {
   margin: 2px 0 0;
@@ -14,7 +15,9 @@
 
 .inputs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …): a plain 1fr won't shrink below a number input's natural
+     width, which made the two columns wider than the panel. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
 }
 
@@ -24,12 +27,16 @@
 
 .field input,
 .field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   font-size: 14px;
 }
 
 .summary {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-sm);
   margin: 0;
   font-size: 15px;
   font-weight: 600;
@@ -75,8 +82,26 @@
   font-weight: 600;
 }
 
+.table tr[data-on-line='true'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
 .table tr[data-reference='true'] .subtle {
   font-weight: normal;
+}
+
+.forecastButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.subtle a {
+  color: inherit;
+}
+
+.summary dt + dd ~ dt {
+  margin-top: var(--space-xs);
 }
 
 @media (max-width: 640px) {

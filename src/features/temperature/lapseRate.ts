@@ -56,6 +56,24 @@ export function freezingLevelM(tempC: number, altitudeM: number, rateCPerKm: num
   return level < 0 ? null : level
 }
 
+export interface ElevationRange {
+  lowM: number
+  highM: number
+}
+
+/** The lowest and highest elevation along a line, from its Z values, or null without any. */
+export function elevationRange(coordinates: readonly (readonly number[])[]): ElevationRange | null {
+  let lowM = Infinity
+  let highM = -Infinity
+  for (const c of coordinates) {
+    const z = c[2]
+    if (typeof z !== 'number' || !Number.isFinite(z)) continue
+    lowM = Math.min(lowM, z)
+    highM = Math.max(highM, z)
+  }
+  return lowM <= highM ? { lowM: Math.round(lowM), highM: Math.round(highM) } : null
+}
+
 /** "-3.5 °C", with a true minus sign and no "-0.0". */
 export function formatTempC(tempC: number): string {
   const rounded = Math.round(tempC * 10) / 10

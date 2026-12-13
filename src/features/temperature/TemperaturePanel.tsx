@@ -1,8 +1,14 @@
 import { useEffect, useMemo } from 'react'
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import styles from './TemperaturePanel.module.css'
 import { CloseButton } from '../../components/CloseButton/CloseButton'
-import { useTemperatureStore } from '../../store/temperature'
+import { useTemperatureStore, type TemperatureForecast } from '../../store/temperature'
+import { getMap } from '../../hooks/useMap'
+import { getDemSampler } from '../../map/dem'
+import { conditionsPoints } from '../conditions/routePoints'
+import { useOpenLine } from './useOpenLine'
+import { useSettingsStore } from '../../store/settings'
+import type { TreelineBand } from '../aspectSummary/aspectSummary'
 import { formatElevationM } from '../../utils/format'
 import {
   ABOVE_M,
@@ -11,9 +17,12 @@ import {
   LAPSE_RATE_C_PER_KM,
   LAPSE_RATE_LABELS,
   STEP_M,
+  elevationRange,
   formatTempC,
   freezingLevelM,
+  temperatureAt,
   temperatureProfile,
+  type ElevationRange,
   type LapseRate,
   type TemperatureRow,
 } from './lapseRate'
@@ -35,6 +44,13 @@ export function TemperaturePanel(): JSX.Element | null {
   const setTempC = useTemperatureStore((s) => s.setTempC)
   const setAltitudeM = useTemperatureStore((s) => s.setAltitudeM)
   const setLapseRate = useTemperatureStore((s) => s.setLapseRate)
+  const forecast = useTemperatureStore((s) => s.forecast)
+  const forecastStatus = useTemperatureStore((s) => s.forecastStatus)
+  const fillFromForecast = useTemperatureStore((s) => s.fillFromForecast)
+  const forecastFailed = useTemperatureStore((s) => s.forecastFailed)
+  const line = useOpenLine()
+  const treeline = useSettingsStore((s) => s.treelineBand)
+  const lineRange = useMemo(() => (line ? elevationRange(line.geojson.coordinates) : null), [line?.geojson])
 
   // ESC closes the calculator. Captured on document so the global handler
   // doesn't also close the detail panel hidden behind it.
@@ -62,6 +78,24 @@ export function TemperaturePanel(): JSX.Element | null {
   if (!open) return null
 
   const freezing = valid ? freezingLevelM(tempC, altitudeM, rate) : null
+  const loading = forecastStatus.status === 'loading'
+  const routeStart = line ? conditionsPoints(line.geojson)?.trailhead ?? null : null
+
+  const forecastAtMapCentre = async () => {
+    const map = getMap()
+    if (!map) return forecastFailed('The map isn\'t ready yet.')
+    const { lng, lat } = map.getCenter()
+    let elevation: number | null = null
+    try {
+      ;[elevation] = await getDemSampler().sample([[lng, lat]])
+    } catch {
+      elevation = null
+    }
+    if (elevation === null || elevation === undefined) {
+      return forecastFailed('Couldn\'t read the terrain height at the map centre.')
+    }
+    await fillFromForecast('map centre', { lng, lat, elevationM: elevation })
+  }
 
   return (
     <aside className={styles.panel} role="complementary" aria-label="Temperature calculator">
@@ -109,6 +143,26 @@ export function TemperaturePanel(): JSX.Element | null {
         </label>
       </div>
 
+      <div className={styles.forecastButtons}>
+        <button type="button" disabled={loading} onClick={() => void forecastAtMapCentre()}>
+          Forecast at map centre
+        </button>
+        {routeStart && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void fillFromForecast('route start', routeStart)}
+          >
+            Forecast at {line?.kind ?? 'route'} start
+          </button>
+        )}
+      </div>
+      {loading && <p className={styles.subtle}>Getting the forecast…</p>}
+      {forecastStatus.status === 'error' && (
+        <p role="alert" className={styles.error}>Couldn't get the forecast: {forecastStatus.message}</p>
+      )}
+      {forecast && <ForecastNote forecast={forecast} lineName={line?.name ?? null} />}
+
       {!valid ? (
         <p className={styles.subtle}>Enter a temperature and the altitude it was read at.</p>
       ) : (
@@ -116,11 +170,35 @@ export function TemperaturePanel(): JSX.Element | null {
           <dl className={styles.summary}>
             <dt>Freezing level</dt>
             <dd>{freezing === null ? 'Below sea level' : `≈ ${formatElevationM(Math.round(freezing))}`}</dd>
+            {line && lineRange && (
+              <>
+                <dt>{line.name}: low point ({formatElevationM(lineRange.lowM)})</dt>
+                <dd>{formatTempC(temperatureAt(tempC, altitudeM, rate, lineRange.lowM))}</dd>
+                <dt>{line.name}: high point ({formatElevationM(lineRange.highM)})</dt>
+                <dd>{formatTempC(temperatureAt(tempC, altitudeM, rate, lineRange.highM))}</dd>
+              </>
+            )}
+            <dt>Treeline ({treeline.lowM}–{treeline.highM} m)</dt>
+            <dd>
+              {formatTempC(temperatureAt(tempC, altitudeM, rate, treeline.highM))} to{' '}
+              {formatTempC(temperatureAt(tempC, altitudeM, rate, treeline.lowM))}
+            </dd>
+            {forecast && forecast.freezingM !== null && (
+              <>
+                <dt>Forecast freezing level</dt>
+                <dd>{forecast.freezingM <= 0 ? 'At the surface' : `≈ ${formatElevationM(forecast.freezingM)}`}</dd>
+              </>
+            )}
           </dl>
 
           <section className={styles.section}>
             <h3>Graph</h3>
-            <TemperatureChart rows={rows} altitudeM={altitudeM} />
+            <TemperatureChart
+              rows={rows}
+              altitudeM={altitudeM}
+              line={line && lineRange ? { name: line.name, ...lineRange } : null}
+              treeline={treeline}
+            />
           </section>
 
           <section className={styles.section}>
@@ -138,6 +216,7 @@ export function TemperaturePanel(): JSX.Element | null {
                     key={row.elevationM}
                     data-reference={row.reference ? 'true' : 'false'}
                     data-freezing={row.tempC < 0 ? 'true' : 'false'}
+                    data-on-line={lineRange && row.elevationM >= lineRange.lowM && row.elevationM <= lineRange.highM ? 'true' : 'false'}
                   >
                     <td>{formatElevationM(row.elevationM)}{row.reference && <span className={styles.subtle}> · reading</span>}</td>
                     <td className={styles.num}>{formatTempC(row.tempC)}</td>
@@ -156,8 +235,31 @@ export function TemperaturePanel(): JSX.Element | null {
   )
 }
 
+const clockFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
+
+// Where a forecast reading came from, with Open-Meteo's credit (CC BY).
+function ForecastNote({ forecast, lineName }: { forecast: TemperatureForecast; lineName: string | null }): JSX.Element {
+  const where = forecast.place === 'route start' && lineName ? `the start of ${lineName}` : `the ${forecast.place}`
+  return (
+    <p className={styles.subtle}>
+      Forecast for {clockFormat.format(forecast.time)} at {where} ({formatElevationM(forecast.point.elevationM)}):
+      the median of the GEM, ECMWF and GFS models. Weather:{' '}
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0).
+      A big gap between the two freezing levels suggests an inversion.
+    </p>
+  )
+}
+
 // Elevation up the side, temperature along the bottom, like a sounding.
-function TemperatureChart({ rows, altitudeM }: { rows: TemperatureRow[]; altitudeM: number }): JSX.Element {
+interface ChartProps {
+  rows: TemperatureRow[]
+  altitudeM: number
+  /** The open route's or track's elevation range, shaded. */
+  line: (ElevationRange & { name: string }) | null
+  treeline: TreelineBand
+}
+
+function TemperatureChart({ rows, altitudeM, line, treeline }: ChartProps): JSX.Element {
   const data = useMemo(() => [...rows].reverse(), [rows])
   return (
     <div data-testid="temperature-chart">
@@ -181,6 +283,27 @@ function TemperatureChart({ rows, altitudeM }: { rows: TemperatureRow[]; altitud
             tick={{ fontSize: 11 }}
             width={60}
           />
+          <ReferenceArea
+            y1={treeline.lowM}
+            y2={treeline.highM}
+            ifOverflow="hidden"
+            fill="var(--color-ok)"
+            fillOpacity={0.12}
+            stroke="none"
+            label={{ value: 'Treeline', position: 'insideBottomLeft', fill: 'var(--color-ok)', fontSize: 11 }}
+          />
+          {line && (
+            <ReferenceArea
+              y1={line.lowM}
+              y2={line.highM}
+              ifOverflow="hidden"
+              fill="var(--color-accent)"
+              fillOpacity={0.12}
+              stroke="var(--color-accent)"
+              strokeOpacity={0.4}
+              label={{ value: line.name, position: 'insideTopLeft', fill: 'var(--color-accent)', fontSize: 11 }}
+            />
+          )}
           <ReferenceLine
             x={0}
             stroke="var(--color-accent-cool)"

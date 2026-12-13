@@ -558,7 +558,9 @@ A Munter-method time estimate (`src/features/munter/`): `time [h] = (distance [k
 
 - **Panel**: `TemperaturePanel` takes the detail panel's place like `MunterPanel` (it borrows that panel's frame through CSS `composes`). Opened from the Tools tab (`ToolsPanel`). `App.tsx` keeps one calculator open at a time, and opening another entity closes it; ESC closes it first.
 - **State**: `useTemperatureStore` (`src/store/temperature.ts`): open flag and the raw inputs, saved in `localStorage` under `couloir_temperature_inputs`. Nothing goes to the server.
-- **Graph**: a vertical-layout Recharts `LineChart`, elevation up the side, with reference lines at 0 °C and at the reading's altitude.
+- **Forecast**: `fillFromForecast(place, point)` loads the route conditions' multi-model forecast for the point through `loadPointWeather()` (`src/features/conditions/pointWeather.ts`, shared with `useConditionsStore` and its 30-minute cache) and takes the blend's hour nearest now. The map centre's height comes from the DEM sampler; a route's start from `conditionsPoints()`. The panel credits Open-Meteo. Typing a reading drops the forecast.
+- **Graph**: a vertical-layout Recharts `LineChart`, elevation up the side, with reference lines at 0 °C and at the reading's altitude, and shaded `ReferenceArea`s for the settings store's `treelineBand` and the open line's `elevationRange()`.
+- **Open line**: `useOpenLine()` reads the route or track the detail panel holds behind the calculator (the panel state stays while a calculator covers it).
 
 ## Route Drawing
 
