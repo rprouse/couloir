@@ -15,7 +15,9 @@
 
 .inputs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …): a plain 1fr won't shrink below a number input's natural
+     width, which made the two columns wider than the panel. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
 }
 
@@ -25,12 +27,16 @@
 
 .field input,
 .field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   font-size: 14px;
 }
 
 .summary {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-sm);
   margin: 0;
   font-size: 15px;
   font-weight: 600;
