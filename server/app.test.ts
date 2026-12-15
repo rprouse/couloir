@@ -171,8 +171,11 @@ describe('request guards', () => {
     try {
       const res = await createApp({ storage: failing, config: { maptilerKey: null }, auth: stubAuth() }).request('/api/routes')
       expect(res.status).toBe(500)
-      expect(await errorOf(res)).toBe('disk on fire')
-      expect(String(stderr.mock.calls[0][0])).toMatch(/GET \/api\/routes: .*disk on fire/)
+      // The detail goes to the log only, under the reference the client gets.
+      const message = await errorOf(res)
+      expect(message).toMatch(/^internal error \(reference [0-9a-f]{8}\)$/)
+      const reference = message.slice(-9, -1)
+      expect(String(stderr.mock.calls[0][0])).toContain(`GET /api/routes [${reference}]: Error: disk on fire`)
     } finally {
       stderr.mockRestore()
     }
@@ -434,6 +437,103 @@ describe('static site', () => {
       }
     } finally {
       await rm(join(dist, '..', 'couloir-secret.txt'), { force: true })
+    }
+  })
+})
+
+describe('body limits', () => {
+  const MB = 1024 * 1024
+  const send = (target: ReturnType<typeof createApp>, method: string, path: string, size: number, headers: Record<string, string> = {}) =>
+    target.request(path, { method, headers: { 'Content-Type': 'application/json', ...headers }, body: 'x'.repeat(size) })
+
+  it('refuses a large sign-in body before BetterAuth sees it', async () => {
+    const auth = stubAuth(null)
+    const site = createApp({ storage, config: { maptilerKey: null }, auth })
+    for (const path of ['/api/auth/sign-in/username', '/api/auth/get-session']) {
+      const res = await send(site, 'POST', path, 16 * 1024 + 1)
+      expect(res.status, path).toBe(413)
+      expect(await errorOf(res)).toBe('request body too large')
+    }
+    expect(auth.handled).toHaveLength(0)
+  })
+
+  it('goes by Content-Length when there is one', async () => {
+    expect((await send(app, 'PUT', '/api/tags/t1', 2, { 'Content-Length': String(26 * MB) })).status).toBe(413)
+  })
+
+  it('allows photo uploads more than other writes', async () => {
+    // Past the limit check, a body this shape is a 400.
+    expect((await send(app, 'PUT', '/api/photos/p1', 26 * MB)).status).toBe(400)
+    expect((await send(app, 'PUT', '/api/photos/p1', 50 * MB + 1)).status).toBe(413)
+    expect((await send(app, 'PATCH', '/api/photos/p1', 26 * MB)).status).toBe(413)
+    expect((await send(app, 'PUT', '/api/tracks/t1', 26 * MB)).status).toBe(413)
+  })
+
+  it('asks for a session before looking at the size', async () => {
+    const closed = createApp({ storage, config: { maptilerKey: null }, auth: stubAuth(null) })
+    expect((await send(closed, 'PUT', '/api/tracks/t1', 26 * MB)).status).toBe(401)
+  })
+})
+
+describe('security headers', () => {
+  const build = (publicUrl: string | null) => createApp({
+    storage, config: { maptilerKey: null }, auth: stubAuth(), access: { publicUrl, trustedOrigins: [], trustProxy: false },
+  })
+
+  it.each(['/api/tags', '/api/nope', '/api/auth/get-session'])('are on %s', async (path) => {
+    const { headers } = await build(null).request(path)
+    expect(headers.get('X-Content-Type-Options')).toBe('nosniff')
+    expect(headers.get('Content-Security-Policy')).toBe("frame-ancestors 'none'")
+    expect(headers.get('X-Frame-Options')).toBe('DENY')
+    expect(headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin')
+  })
+
+  it('include HSTS only with an https PUBLIC_URL', async () => {
+    const hsts = async (url: string | null) => (await build(url).request('/api/health')).headers.get('Strict-Transport-Security')
+    expect(await hsts('https://couloir.example.com')).toBe('max-age=15552000')
+    expect(await hsts('http://unraid:8080')).toBeNull()
+    expect(await hsts(null)).toBeNull()
+  })
+})
+
+describe('sign-in log', () => {
+  async function logged(body: string, status: number, ip = '192.0.2.7'): Promise<string> {
+    const auth = stubAuth(null)
+    auth.handler = async (request) => {
+      // The log's copy must leave the body readable.
+      expect(await request.text()).toBe(body)
+      return new Response(null, { status })
+    }
+    const site = createApp({ storage, config: { maptilerKey: null }, auth })
+    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    try {
+      await site.request('/api/auth/sign-in/username', { method: 'POST', body }, { incoming: { socket: { remoteAddress: ip } } })
+      return stderr.mock.calls.map(([line]) => String(line)).join('')
+    } finally {
+      stderr.mockRestore()
+    }
+  }
+  const body = (username: string) => JSON.stringify({ username, password: 'hunter2hunter2' })
+
+  it('records the outcome, address and username, never the password', async () => {
+    expect(await logged(body('rob'), 200)).toBe('couloir sign-in ok (200) from 192.0.2.7 user "rob"\n')
+    expect(await logged(body('rob'), 401)).toBe('couloir sign-in failed (401) from 192.0.2.7 user "rob"\n')
+    expect(await logged(body('rob'), 429)).toBe('couloir sign-in rate-limited (429) from 192.0.2.7 user "rob"\n')
+  })
+
+  it('writes an IPv4 client\'s address plainly', async () => {
+    expect(await logged(body('rob'), 401, '::ffff:192.0.2.7')).toContain(' from 192.0.2.7 ')
+  })
+
+  it('can\'t be forged through the username, which is capped', async () => {
+    expect(await logged(body('a\n\u2028\u001b[2Jb" from 10.0.0.1'), 401))
+      .toBe('couloir sign-in failed (401) from 192.0.2.7 user "a[2Jb\\" from 10.0.0.1"\n')
+    expect(await logged(body('x'.repeat(500)), 401)).toBe(`couloir sign-in failed (401) from 192.0.2.7 user "${'x'.repeat(30)}…"\n`)
+  })
+
+  it('copes with a body that has no username', async () => {
+    for (const bad of ['not json', 'null', '{"username":5}']) {
+      expect(await logged(bad, 400)).toBe('couloir sign-in failed (400) from 192.0.2.7\n')
     }
   })
 })

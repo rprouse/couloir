@@ -35,7 +35,7 @@ To build locally instead: `docker build -t couloir:local .`
    - **Maptiler API key** (optional). Signed-in browsers that haven't entered their own key use this one, so a new computer goes straight to the map.
    - **Public URL** and **Behind a proxy**: leave empty and `0` for now. Set them when you make Couloir reachable from the internet ([below](#from-the-internet)).
    - **Backups to keep** `14` (under *Show more settings*, with *Other trusted addresses* and *Session secret*)
-4. **Apply.** The template runs the container as `99:100` (nobody:users), the usual owner of appdata, so the files it creates are manageable from shares.
+4. **Apply.** The template runs the container as `99:100` (nobody:users), the usual owner of appdata, so the files it creates are manageable from shares. The exceptions are `auth-secret`, `auth.db` and the `auth-*.db` snapshots, which only that user can read. The template also limits the container to 2 GB of memory (`--memory 2g` in *Extra Parameters*).
 5. Create your account (Unraid terminal, or the container's console):
    ```sh
    docker exec -it couloir node dist-server/cli.js user add rob
@@ -49,6 +49,7 @@ Open `http://<unraid-ip>:8080` and sign in.
 ```sh
 docker run -d --name couloir --restart unless-stopped \
   --user 99:100 \
+  --memory 2g \
   -p 8080:8080 \
   -v /mnt/user/appdata/couloir:/data \
   -e MAPTILER_KEY=your-key \
@@ -91,7 +92,11 @@ Sessions last 60 days and renew as you use them, so a phone stays signed in. **S
 
 Five wrong passwords in a minute from one address blocks that address for the rest of the minute ("Too many attempts, try again in a minute.").
 
+The container log has a line for each sign-in attempt, e.g. `couloir sign-in failed (401) from 203.0.113.7 user "rob"` (`ok`, `failed` or `rate-limited`). The address is only right when **Behind a proxy** matches your setup.
+
 ## Backups
+
+**Don't export the data folder as a share others can read.** It holds the password hashes and the session key (`auth.db`, `auth-secret`, `backups/auth-*.db`). Couloir makes those files readable only by the user it runs as, but copies made by other tools may not keep that.
 
 - **Daily database snapshots.** At startup and every 24 hours the server writes a consistent copy of each database to `backups/couloir-YYYYMMDD.db` and `backups/auth-YYYYMMDD.db` (UTC date) and keeps the newest `BACKUP_KEEP` of each. To take them now (before an update, say):
   ```sh
@@ -108,7 +113,7 @@ Restoring is done on the server, not in the app:
   ```sh
   docker exec -it couloir node dist-server/cli.js restore /data/couloir-backup-2026-12-06.zip
   ```
-  It shows what the ZIP holds and asks before writing. A restore *merges*: an item in the ZIP replaces the library's copy only when the ZIP's copy is newer, new items are added, and nothing is deleted. The container can keep running. Reload Couloir in the browser afterwards. Add `--yes` to skip the question (for scripts). Delete the ZIP from the appdata folder when you're done.
+  It shows what the ZIP holds and asks before writing. A restore *merges*: an item in the ZIP replaces the library's copy only when the ZIP's copy is newer, new items are added, and nothing is deleted. The container can keep running. Reload Couloir in the browser afterwards. Add `--yes` to skip the question (for scripts). Delete the ZIP from the appdata folder when you're done. The restore holds the whole ZIP in memory, so for a large library raise the container's limit first (`docker update --memory 8g --memory-swap 8g couloir`); applying the template again puts it back.
 
 ## Reaching it from other computers
 
@@ -131,12 +136,13 @@ Couloir is then at `https://<unraid-machine-name>.<your-tailnet>.ts.net` with a 
 Couloir can face the internet once it's behind HTTPS. Use one public address for it, set **Public URL** to that address, and set **Behind a proxy** to `1`.
 
 - **Cloudflare Tunnel (no port forwarding).** Run `cloudflared` (the *Cloudflared* app on Unraid, or a container), create a tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels), and add a public hostname such as `couloir.example.com` pointing at `http://<unraid-ip>:8080`. Then set `PUBLIC_URL=https://couloir.example.com` and `TRUST_PROXY=1`.
-- **A reverse proxy you already run** (SWAG, Nginx Proxy Manager) with a real certificate (Let's Encrypt). Proxy `https://couloir.example.com` to `http://<unraid-ip>:8080`, and set `PUBLIC_URL` and `TRUST_PROXY=1` the same way. Photo uploads can be several MB each, so raise the proxy's body-size limit (for nginx, `client_max_body_size 50m;`). The proxy must add the visitor's address to `X-Forwarded-For` (both of these do by default). Forward only 443 to the proxy, never 8080 to Couloir.
+- **A reverse proxy you already run** (SWAG, Nginx Proxy Manager) with a real certificate (Let's Encrypt). Proxy `https://couloir.example.com` to `http://<unraid-ip>:8080`, and set `PUBLIC_URL` and `TRUST_PROXY=1` the same way. Photo uploads can be several MB each, so raise the proxy's body-size limit (for nginx, `client_max_body_size 50m;`). Couloir itself refuses photo uploads over 50 MB and other writes over 25 MB (413). The proxy must add the visitor's address to `X-Forwarded-For` (both of these do by default). Forward only 443 to the proxy, never 8080 to Couloir.
 
 Once **Public URL** is set:
 
 - **Sign in through that address, at home too.** The session cookie is marked *Secure*, so browsers won't keep it on plain `http://<unraid-ip>:8080`, and sign-ins from other addresses are refused. To keep a second HTTPS address working, such as your Tailscale name, add it to **Other trusted addresses** (`TRUSTED_ORIGINS`).
 - With **Behind a proxy** on, anyone who reaches port 8080 directly could fake their address to the sign-in rate limit. Keep 8080 on the LAN only, as above.
+- **With an `https://` address, browsers remember to use HTTPS for that hostname for 180 days** (HSTS), on every port. Use a hostname that serves nothing over plain `http://`.
 
 ## Updating
 
@@ -148,7 +154,8 @@ If a browser shows an old version after an update, reload it. The app checks for
 
 ## Troubleshooting
 
-- **Logs:** Docker tab → couloir → Logs. Startup prints the data directory, whether a Maptiler key is set, the sign-in mode and each backup. Failed sign-ins and refused requests appear as `couloir auth warn: …`. Errors are prefixed `[couloir]`.
+- **Logs:** Docker tab → couloir → Logs. Startup prints the data directory, whether a Maptiler key is set, the sign-in mode and each backup. Sign-in attempts appear as `couloir sign-in …`, and BetterAuth's own warnings as `couloir auth warn: …`. Errors are prefixed `[couloir]`.
+- **"internal error (reference 1a2b3c4d)":** search the log for the reference to see what went wrong.
 - **Signing in does nothing, or the app signs out straight away:** the address in the browser doesn't match **Public URL**, or it's plain `http://` while **Public URL** is set. Open Couloir at exactly the Public URL, or add the address you use to **Other trusted addresses** (it must be `https://`).
 - **"cross-origin request refused" (403):** the request came from an address Couloir doesn't trust. Same fix as above.
 - **Everyone shares the sign-in limit, or "Too many attempts" for no reason:** Couloir sees only the proxy's address. Set **Behind a proxy** to `1`.

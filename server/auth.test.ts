@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { getMigrations } from 'better-auth/db/migration'
@@ -89,6 +89,27 @@ describe('createAuth', () => {
     const a = await setup()
     const res = await a.appAuth.handler(request('/sign-up/email', { email: 'a@example.com', password: PASSWORD, name: 'A' }))
     expect(res.status).toBe(400)
+  })
+
+  it('has no email sign-in or username check', async () => {
+    const a = await setup()
+    await createAccount(a.auth, { username: 'rob', password: PASSWORD })
+    const email = await a.appAuth.handler(request('/sign-in/email', { email: 'rob@users.couloir.invalid', password: PASSWORD }))
+    expect(email.status).toBe(404)
+    expect((await a.appAuth.handler(request('/is-username-available', { username: 'rob' }))).status).toBe(404)
+    expect((await signIn(a)).status).toBe(200)
+  })
+
+  it.skipIf(process.platform === 'win32')('keeps auth.db readable by its owner only, an existing one included', async () => {
+    const mode = async (file: string) => (await stat(join(dir, file))).mode & 0o777
+    const first = await setup()
+    await createAccount(first.auth, { username: 'rob', password: PASSWORD })
+    for (const file of ['auth.db', 'auth.db-wal', 'auth.db-shm']) expect(await mode(file), file).toBe(0o600)
+    first.close()
+    await chmod(join(dir, 'auth.db'), 0o644)
+    const second = await setup()
+    expect(await mode('auth.db')).toBe(0o600)
+    expect((await signIn(second)).status).toBe(200)
   })
 
   it('returns null for no cookie or a made-up one', async () => {

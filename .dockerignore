@@ -4,6 +4,8 @@ dist
 dist-server
 data
 coverage
+graphify-out
+.env*
 .git
 .github
 .claude

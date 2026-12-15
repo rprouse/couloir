@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildRoute } from '../src/storage/contract'
@@ -208,6 +208,19 @@ describe('auth.db alongside the library', () => {
     expect(files).toEqual([join(backupDir, 'couloir-20261026.db'), join(backupDir, 'auth-20261026.db')])
     expect(routeNamesIn(files[0])).toEqual(['Snapshot me'])
     expect(usernamesIn(files[1])).toEqual(['rob'])
+  })
+
+  it.skipIf(process.platform === 'win32')('makes auth snapshots owner-only, older ones included, and leaves the library\'s alone', async () => {
+    await mkdir(backupDir, { recursive: true })
+    const old = join(backupDir, 'auth-20261020.db')
+    await writeFile(old, '')
+    await chmod(old, 0o644)
+    const { files, failures } = await backupNow([library, { name: 'auth', db: auth }], backupDir, 14, new Date('2026-10-26T00:00:00Z'))
+    expect(failures).toEqual([])
+    const mode = async (file: string) => (await stat(file)).mode & 0o777
+    expect(await mode(files[0])).toBe(0o666 & ~process.umask())
+    expect(await mode(files[1])).toBe(0o600)
+    expect(await mode(old)).toBe(0o600)
   })
 
   it('snapshots auth.db while a BetterAuth transaction is open', async () => {

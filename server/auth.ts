@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { betterAuth } from 'better-auth'
 import { getMigrations } from 'better-auth/db/migration'
 import { username as usernamePlugin } from 'better-auth/plugins/username'
+import { ensurePrivateFile, restrictToOwner } from './privateFile'
 import { DatabaseSync } from './sqlite'
 
 // Sign-in for Couloir (Phase 23), on BetterAuth. Accounts and sessions live in
@@ -132,6 +133,10 @@ function buildAuth(db: InstanceType<typeof DatabaseSync>, opts: AuthOptions) {
     basePath: '/api/auth',
     trustedOrigins: (request) => allowedOrigins(opts, request?.url),
     telemetry: { enabled: false },
+    // Endpoints Couloir doesn't use. Email sign-in comes with emailAndPassword
+    // and would sit outside the sign-in rate limit below; the username check
+    // tells anyone which accounts exist.
+    disabledPaths: ['/sign-in/email', '/is-username-available'],
     emailAndPassword: {
       enabled: true,
       // Accounts are made with the server CLI only.
@@ -182,6 +187,10 @@ export interface CouloirAuth {
 
 export function createAuth(opts: AuthOptions): CouloirAuth {
   const dbPath = join(opts.dataDir, AUTH_DB_FILE)
+  ensurePrivateFile(dbPath)
+  // Also tightens files from before this was done. SQLite gives new -wal and
+  // -shm files the database's own mode.
+  for (const suffix of ['', '-wal', '-shm']) restrictToOwner(`${dbPath}${suffix}`)
   const db = new DatabaseSync(dbPath)
   db.exec('PRAGMA journal_mode = WAL')
   db.exec('PRAGMA busy_timeout = 5000')
@@ -206,6 +215,8 @@ export function createAuth(opts: AuthOptions): CouloirAuth {
       // From a connection of its own: BetterAuth may have a transaction open
       // on the main one, and VACUUM can't run inside a transaction. WAL lets
       // this reader see the last committed state while BetterAuth writes.
+      // VACUUM INTO accepts an existing empty file, and keeps its mode.
+      ensurePrivateFile(targetPath)
       const reader = new DatabaseSync(dbPath, { readOnly: true })
       try {
         reader.prepare('VACUUM INTO ?').run(targetPath)

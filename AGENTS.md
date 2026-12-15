@@ -74,7 +74,9 @@ On Node 25+, Node's built-in `localStorage` shadows jsdom's and breaks every tes
 - One SQLite connection serves every request. Keep `NodeSqlBackend.tx()` synchronous from `BEGIN` to `COMMIT`; an `await` inside it lets another request's statements into the transaction.
 - Validate any id before it reaches a file path (`server/app.ts` does this for every route).
 - Schema changes are new numbered files in `src/storage/migrations/`, plus a bump to `SCHEMA_VERSION`. Never edit an applied migration.
-- Log server errors with `logError()` (`server/log.ts`, stderr = container log).
+- Log server errors with `logError()` (`server/log.ts`, stderr = container log). Pass request text through `forLog()` first, and never log a request body. Unexpected errors reach the client only as a reference; throw `HTTPException` for a message the user should see.
+- Request bodies are size-limited in `server/app.ts` (`limitBody()`): a new route that needs more than 25 MB gets its own limit there, after the session guard. Create files holding account data through `server/privateFile.ts`.
+- When adding a BetterAuth plugin or option, check which endpoints it opens and add unused ones to `disabledPaths` (`server/auth.ts`).
 - Sign-in lives in `server/auth.ts` (BetterAuth on its own `DATA_DIR/auth.db`, migrated by BetterAuth, never by `src/storage/migrations`). `createApp` takes `auth: AppAuth`, never the BetterAuth instance; route tests pass `stubAuth()` (`server/testAuth.ts`). The signed-in user is `c.get('user')` (typed by `AppEnv`); Phase 24's per-user queries start from it. Read `PUBLIC_URL`, `TRUSTED_ORIGINS` and `TRUST_PROXY` only through `settingsFromEnv()`, and trusted origins only through `allowedOrigins()`.
 - The client IP BetterAuth rate-limits by comes only from the server (`x-couloir-client-ip`, set in `server/app.ts` after stripping any copy the client sent). Never point BetterAuth at a header the client controls.
 - Server entries (`main.ts`, `cliMain.ts`) never use top-level `await`: the bundle inlines BetterAuth's dynamic imports after the entry code. Keep `@opentelemetry/api` external in `vite.server.config.ts`.
