@@ -1,6 +1,7 @@
 import { mkdir, readdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { logError } from './log'
+import { restrictToOwner } from './privateFile'
 
 // Daily database snapshots in {DATA_DIR}/backups: couloir-YYYYMMDD.db for the
 // library and auth-YYYYMMDD.db for accounts and sessions, each kept and pruned
@@ -46,6 +47,12 @@ export async function snapshot(target: BackupTarget, dir: string, now: Date): Pr
   return file
 }
 
+/** Make every auth snapshot in `dir` owner-only, including ones from before new ones were created that way. */
+async function restrictAuthSnapshots(dir: string): Promise<void> {
+  const pattern = backupFilePattern('auth')
+  for (const file of await readdir(dir)) if (pattern.test(file)) restrictToOwner(join(dir, file))
+}
+
 /** Delete all but the newest `keep` of `name`'s snapshots in `dir`. Returns the names removed. */
 export async function prune(dir: string, name: BackupName, keep: number): Promise<string[]> {
   const pattern = backupFilePattern(name)
@@ -75,6 +82,7 @@ export async function backupNow(targets: BackupTarget[], dir: string, keep: numb
     try {
       result.files.push(await snapshot(target, dir, now))
       result.removed.push(...(await prune(dir, target.name, keep)))
+      if (target.name === 'auth') await restrictAuthSnapshots(dir)
     } catch (error) {
       result.failures.push({ name: target.name, error })
     }

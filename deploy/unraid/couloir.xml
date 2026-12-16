@@ -12,7 +12,7 @@
   <Category>Tools:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <Icon>https://raw.githubusercontent.com/rprouse/couloir/main/public/icons/icon-192.png</Icon>
-  <ExtraParams>--user 99:100</ExtraParams>
+  <ExtraParams>--user 99:100 --memory 2g</ExtraParams>
   <Config Name="Web UI port" Target="8080" Default="8080" Mode="tcp" Description="Port the app and API are served on." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/couloir" Mode="rw" Description="Library (couloir.db), accounts (auth.db, auth-secret), photos/ and daily backups/. Back this folder up." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/couloir</Config>
   <Config Name="Maptiler API key" Target="MAPTILER_KEY" Default="" Mode="" Description="Optional. Used by signed-in browsers that haven't entered their own key." Type="Variable" Display="always" Required="false" Mask="true"></Config>

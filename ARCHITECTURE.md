@@ -287,7 +287,7 @@ DATA_DIR (/data in Docker)
 
 ### API
 
-One route per `StorageProvider` method, plus BetterAuth's endpoints under `/api/auth/`. Everything except `/api/health` and `/api/auth/*` needs a session (`401 { error: 'sign in required' }`; see "Sign-in" below). Writes return `204`; missing entities and blobs `404 { error }`; bad input `400 { error }`; anything else `500 { error }`, logged to stderr.
+One route per `StorageProvider` method, plus BetterAuth's endpoints under `/api/auth/`. Everything except `/api/health` and `/api/auth/*` needs a session (`401 { error: 'sign in required' }`; see "Sign-in" below). Writes return `204`; missing entities and blobs `404 { error }`; bad input `400 { error }`; an oversized body `413 { error }`; anything else `500 { error: 'internal error (reference …)' }`, with the real error logged to stderr under the same reference. Bodies are limited to 16 KB under `/api/auth/`, 50 MB for a photo upload and 25 MB otherwise (`limitBody()` in `server/app.ts`); the library limits apply after the session check. Every response carries `nosniff`, `frame-ancestors 'none'` and a referrer policy, plus HSTS when `PUBLIC_URL` is https (`securityHeaders()`).
 
 | Method | Path | |
 |---|---|---|
@@ -346,6 +346,9 @@ Every `/api` request needs a session except `/api/health` and BetterAuth's own `
   2. **`/api/auth/*` → BetterAuth**, after the server replaces `x-couloir-client-ip` with the client's address: the socket's, or with `TRUST_PROXY` the rightmost `X-Forwarded-For` entry (`unknown` if there's none). BetterAuth rate-limits by that header only (sign-in: 5 a minute per address), so a client can't fake its way around the limit.
   3. **Guard.** `auth.getUser()`, then `401` or `c.set('user', user)` (typed by `AppEnv`), for Phase 24's per-user queries.
 - **Access settings** (`settingsFromEnv()`): `PUBLIC_URL` (the one public https address: trusted origin, BetterAuth's `baseURL`, Secure cookies), `TRUSTED_ORIGINS`, `TRUST_PROXY`. Without `PUBLIC_URL` (LAN mode) the request's own host is trusted over http or https, since behind `tailscale serve` or an HTTPS proxy the server sees http while the browser's `Origin` says https. `allowedOrigins()` feeds both the origin check and BetterAuth's `trustedOrigins`. The startup log says which mode is in effect (`describeAccess()`).
+- **Unused BetterAuth endpoints are off** (`disabledPaths` in `server/auth.ts`): email sign-in, which would sit outside the sign-in rate limit, and the username availability check.
+- **Sign-in log**: one line per attempt with the status, client address and username (`logSignIn()`), cleaned by `forLog()`. The body is never logged.
+- **File modes**: `auth.db` and its snapshots are `0600` (`server/privateFile.ts`), set per file rather than by a umask so the library and photos stay manageable from shares.
 - **Secret**: `BETTER_AUTH_SECRET`, else `DATA_DIR/auth-secret`, generated once (`loadSecret()`), so sessions survive restarts and image updates.
 - **Browser**: `src/features/auth/authApi.ts` calls the endpoints with `fetch` (no `better-auth/client` in the bundle). `useAuthStore` (`checking` | `signedIn` | `signedOut` | `unreachable`) and `AuthGate`, which wraps `<App />` in `main.tsx`, show the loading, sign-in or unreachable screen until signed in. `check()` and `signIn()` call `loadLibrary()` (the server's Maptiler key, then every store's load); `signOut()` and any `401` (`HttpStorageProvider`'s `onUnauthorized` → `markSignedOut()`) call `resetLibrary()`, which empties the library stores and closes what's open, so the next person on that browser never sees the last one's library. Settings → Account shows the username and **Sign out**.
 

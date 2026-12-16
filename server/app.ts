@@ -1,6 +1,9 @@
+import { randomBytes } from 'node:crypto'
 import { Hono } from 'hono'
 import type { Context } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
+import { secureHeaders } from 'hono/secure-headers'
 import { serveStatic } from '@hono/node-server/serve-static'
 import type { StorageProvider } from '../src/storage/interface'
 import { SCHEMA_VERSION } from '../src/storage/migrations'
@@ -8,7 +11,7 @@ import type { AtesArea, EntityType, Folder, Photo, Route, SnowpackNote, Tag, Tra
 import { isSeasonKey } from '../src/features/snowpack/season'
 import { parseSnowpackNote, parseSnowpackSeason, SnowpackNoteError } from '../src/features/snowpack/validate'
 import { allowedOrigins, CLIENT_IP_HEADER, type AccessSettings, type AppAuth, type SessionUser } from './auth'
-import { logError } from './log'
+import { forLog, logError, logSignIn } from './log'
 
 export interface AppConfig {
   /** Served to clients that have no key of their own. Null when unset. */
@@ -42,6 +45,17 @@ const BLOB_HEADERS = {
   'Content-Type': 'image/jpeg',
   'Cache-Control': 'private, max-age=31536000, immutable',
 }
+
+const KB = 1024
+const MB = 1024 * KB
+// Largest request bodies accepted. Sign-in is open to anyone, so its limit is
+// tight. A long track or ATES area is a few MB of JSON. The photo limit matches
+// the proxy advice in docs/DEPLOY.md.
+const AUTH_BODY_LIMIT = 16 * KB
+const JSON_BODY_LIMIT = 25 * MB
+const PHOTO_BODY_LIMIT = 50 * MB
+const PHOTO_UPLOAD_PATH = /^\/api\/photos\/[^/]+$/
+const HSTS_MAX_AGE_S = 180 * 24 * 60 * 60
 
 const API_PATH = /^\/api(\/|$)/
 const HAS_EXTENSION = /\.[^/]+$/
@@ -168,6 +182,39 @@ function withClientIp(c: Context, trustProxy: boolean): Request {
   return new Request(c.req.raw, { headers })
 }
 
+function limitBody(maxSize: number) {
+  return bodyLimit({ maxSize, onError: (c) => c.json({ error: 'request body too large' }, 413) })
+}
+
+/** The username in a sign-in body, for the log. Null when there isn't one. Nothing else in the body is ever logged. */
+async function usernameIn(request: Request): Promise<string | null> {
+  try {
+    const { username } = (await request.json()) as { username?: unknown }
+    return typeof username === 'string' ? username : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Headers for every response. The only CSP directive is frame-ancestors: a full
+ * policy has to be tried against MapLibre and the map services first (#72).
+ * Cross-origin requests still send the origin as referrer, since a Maptiler key
+ * can be restricted by site. HSTS only with an https PUBLIC_URL, so plain-HTTP
+ * LAN use keeps working, and never for other subdomains.
+ */
+function securityHeaders(access: AccessSettings) {
+  return secureHeaders({
+    contentSecurityPolicy: { frameAncestors: ["'none'"] },
+    xFrameOptions: 'DENY',
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    strictTransportSecurity: access.publicUrl?.startsWith('https:') ? `max-age=${HSTS_MAX_AGE_S}` : false,
+    // Ignored, with a console warning, on plain-HTTP addresses.
+    crossOriginOpenerPolicy: false,
+    originAgentCluster: false,
+  })
+}
+
 /**
  * The Couloir JSON/blob API: one route per StorageProvider method under /api,
  * plus the built SPA when `staticDir` is given. Takes a provider rather than a
@@ -190,6 +237,8 @@ export function createApp({ storage, config, auth, access = LAN_ACCESS, staticDi
 }): Hono<AppEnv> {
   const app = new Hono<AppEnv>()
 
+  app.use('*', securityHeaders(access))
+
   // --- Access ---------------------------------------------------------------
 
   // Cross-site requests can't change anything, sign-in included: BetterAuth's
@@ -206,6 +255,14 @@ export function createApp({ storage, config, auth, access = LAN_ACCESS, staticDi
     return next()
   })
 
+  app.use('/api/auth/*', limitBody(AUTH_BODY_LIMIT))
+  app.post('/api/auth/sign-in/username', async (c) => {
+    const request = withClientIp(c, access.trustProxy)
+    const username = await usernameIn(request.clone())
+    const res = await auth.handler(request)
+    logSignIn(res.status, clientIp(c, access.trustProxy), username)
+    return res
+  })
   app.all('/api/auth/*', (c) => auth.handler(withClientIp(c, access.trustProxy)))
 
   app.use('/api/*', async (c, next) => {
@@ -215,6 +272,12 @@ export function createApp({ storage, config, auth, access = LAN_ACCESS, staticDi
     c.set('user', user)
     return next()
   })
+
+  // After the session check, so a signed-out request's body is never read.
+  const limitJson = limitBody(JSON_BODY_LIMIT)
+  const limitPhoto = limitBody(PHOTO_BODY_LIMIT)
+  app.use('/api/*', (c, next) =>
+    (c.req.method === 'PUT' && PHOTO_UPLOAD_PATH.test(c.req.path) ? limitPhoto : limitJson)(c, next))
 
   app.get('/api/health', (c) => c.json({ ok: true, schemaVersion: SCHEMA_VERSION }))
   app.get('/api/config', (c) => c.json({ maptilerKey: config.maptilerKey }))
@@ -384,8 +447,11 @@ export function createApp({ storage, config, auth, access = LAN_ACCESS, staticDi
   app.notFound((c) => c.json({ error: 'not found' }, 404))
   app.onError((err, c) => {
     if (err instanceof HTTPException) return c.json({ error: err.message }, err.status)
-    logError(`${c.req.method} ${c.req.path}`, err)
-    return c.json({ error: err instanceof Error ? err.message : String(err) }, 500)
+    // The message can name tables, constraints and server paths, so it goes to
+    // the log only, under a reference the user can quote.
+    const reference = randomBytes(4).toString('hex')
+    logError(`${c.req.method} ${forLog(c.req.path, 200)} [${reference}]`, err)
+    return c.json({ error: `internal error (reference ${reference})` }, 500)
   })
 
   return app
